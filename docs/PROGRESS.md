@@ -1,13 +1,14 @@
 # TravelFit session handoff
 
-**15 December 2026 · Phase 0, HLD and LLD approved · Task 2.3 implemented and verified locally**
+**15 December 2026 · Phase 0, HLD and LLD approved · Task 2.4 implemented and verified locally**
 
 Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md) and [LLD](LLD.md).
 
-- D01–D64 approved. Task 2.2 accepted at `0e2d182` on main, matching local origin/main at preflight. Task 2.3 remains unstaged. No commit or push without explicit approval.
-- [Catalogue repository](../apps/api/src/catalogue/repository.ts) reads eligible releases, destination summaries and batched raw claims. See [LLD](LLD.md#storage-and-replay) and [local checks](../db/local/README.md#repository-checks--task-23). Migration 003 adds visit duration. All three checksums match both databases. No existing migrations changed.
-- The test database retains four synthetic releases and 42 claims for reader visibility checks. Reuse them. Development has zero catalogue rows. Do not reprovision or reset either database.
-- Node 24 via `nvm use`. Both database connectivity checks passed. `npm run db:test` passed 14 schema tests and 16 repository tests. `npm run check` passed strict engine and API type checks plus all 102 engine tests.
-- Stop for owner review. Evidence resolution, controlled historical replay, snapshot construction, auditor integration, ingestion and HTTP remain pending. No real data, Express, frontend or cloud setup.
+- D01–D65 approved. Task 2.3 accepted at `96a6a52` on main, matching local origin/main at preflight. Task 2.4 remains unstaged. No commit or push without explicit approval.
+- [Evidence resolution and replay](LLD.md#evidence-resolution-and-replay--task-24) connects one eligible catalogue read to the independent Trip Auditor. [Synthetic acceptance](../apps/api/test/audit.db.test.ts) verified ₹1,250 known, ₹50 over cap, unknown return fare and 13:55–14:15 return. Corrected inputs give `meets_checked`.
+- Node 24 via `nvm use`. Baseline 132 passed. Final `npm run check` passed strict types, 102 engine and 26 pure API tests. Pure API tests also passed under UTC and America/Los_Angeles. `npm run db:test` passed 14 schema, 16 repository and 7 database-to-audit tests. Total 165.
+- Both connectivity and runtime checks passed. All three migration hashes matched both databases. Development has zero catalogue rows. Test retains four synthetic releases and 42 claims. Reuse them. Never reprovision or reset for this task.
+- Reviewed tracked changes and new files. Git-visible scan found no local credentials, matching secret patterns or restricted datasets. Migration files and Git index unchanged.
+- Stop for owner review of Task 2.4, including expiry equality, dated closure and same-day boundaries. Guest HTTP, UI, real ingestion and controlled replay of withdrawn releases remain outside this task.
 
-**Ownership exercise** — Explain why joining claims by attraction ID alone would mix releases. Trace the free, unknown and absent fee cases from SQL to TypeScript.
+**Ownership exercise** — Trace both `tf23_edges` prices for C to the unresolved fee. Predict what happens to the subtotal and verdict if one claim expires, then test it with a pure fixture.

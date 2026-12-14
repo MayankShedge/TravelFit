@@ -67,8 +67,14 @@ function waitUntil(arrival: Time, planned: EpochMinute, opening?: EpochMinute): 
   return { earliest, range };
 }
 
-export function evaluateSchedule(input: ScheduleInput): ScheduleResult {
+export class VisitDateError extends RangeError {
+  readonly code = "UNSUPPORTED_VISIT_DATE";
+  constructor() { super("UNSUPPORTED_VISIT_DATE"); }
+}
+
+export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): ScheduleResult {
   validateSchedule(input);
+  if (visitWindow) span(epochMinute(visitWindow[0]), epochMinute(visitWindow[1]));
   const { depart, deadline, stops, legs } = input;
   const projections: StopProjection[] = [];
   const evidence: Evidence[] = [];
@@ -138,6 +144,14 @@ export function evaluateSchedule(input: ScheduleInput): ScheduleResult {
 
     const start = waitUntil(arrival, planned, window?.open);
     const completion = finishVisit(start, duration);
+    if (visitWindow) {
+      // Even after a gap, the visit must fit at its earliest possible start.
+      // With known arrivals, check the full projected range. Never infer an ETA.
+      const startBound = start.range?.[1] ?? start.earliest;
+      if (planned < visitWindow[0] || (duration?.[1] ?? 1) > visitWindow[1] - startBound) {
+        throw new VisitDateError();
+      }
+    }
     if (window) {
       if (window.ticketCutoff !== null) checkLimit(start, window.ticketCutoff, "TICKET_CUTOFF",
         path + ".start", hoursRefs, "Ticket purchase", "Check the ticket cutoff");

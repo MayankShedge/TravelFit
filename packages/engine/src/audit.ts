@@ -1,6 +1,7 @@
 import { evaluateBudget, type BudgetFinding, type BudgetResult, type Expense } from "./budget.js";
 import type { Fact } from "./domain/fact.js";
 import type { Paise } from "./domain/money.js";
+import type { Span } from "./domain/span.js";
 import type { EpochMinute } from "./domain/time.js";
 import { evaluateSchedule, type ScheduleResult, type TemporalFinding } from "./schedule.js";
 import type { ScheduleStop, WindowRule } from "./schedule-input.js";
@@ -35,7 +36,9 @@ interface Replay {
 }
 
 export interface Snapshot extends Replay {
-  readonly entries: ReadonlyMap<string, CatalogueEntry>;
+  readonly entries: Pick<ReadonlyMap<string, CatalogueEntry>, "get">;
+  /** Inclusive applicability bounds for dated entries, when supplied. */
+  readonly visitWindow?: Span<EpochMinute>;
 }
 
 type Finding = BudgetFinding | TemporalFinding;
@@ -57,8 +60,8 @@ export interface AuditResult extends Replay {
 export const RULES_VERSION = "audit-1";
 
 function validateSnapshot({ version, rulesVersion, asOf, entries }: Snapshot): void {
-  if (typeof version !== "string" || !version.trim() || !(entries instanceof Map)) {
-    throw new TypeError("Expected a versioned catalogue map");
+  if (typeof version !== "string" || !version.trim() || typeof entries?.get !== "function") {
+    throw new TypeError("Expected a versioned catalogue lookup");
   }
   if (rulesVersion !== RULES_VERSION) throw new RangeError("Unsupported audit rules version");
   // Only explicit UTC instants. Round-trip to reject normalized invalid dates such as Feb 30.
@@ -129,7 +132,8 @@ export function audit(trip: Trip, snapshot: Snapshot): AuditResult {
   expenses.push(expense("extrasPaise", trip.extras));
 
   // Scheduling validates n + 1 legs. Every expected charge now has a slot, even if unpriced.
-  const schedule = evaluateSchedule({ depart: trip.depart, deadline: trip.deadline, stops, legs: trip.legs });
+  const schedule = evaluateSchedule({ depart: trip.depart, deadline: trip.deadline, stops, legs: trip.legs },
+    snapshot.visitWindow);
   const budget = evaluateBudget({ capPaise: trip.cap, expenses, collectionComplete: true });
   // Keep the link from each charge to its sources even when subtotal citations coincide.
   const costEvidence = expenses.map(({ path, cost }) => Object.freeze({

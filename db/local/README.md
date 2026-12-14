@@ -63,7 +63,7 @@ See [storage and replay](../../docs/LLD.md#storage-and-replay) for versioning an
 
 ## Repository checks · Task 2.3
 
-After migration 003, run `npm run db:test:repository` for just the typed retrieval suite. `npm run db:test` runs the schema suite first and then the repository suite. Both use test credentials only. The repository defaults to real data. Synthetic mode is available only with `openCatalogue("test", "synthetic")`. Close the shared pool with `await repository.close()` at shutdown.
+After migration 003, run `npm run db:test:repository` for typed retrieval and [database-to-auditor acceptance tests](../../apps/api/test/audit.db.test.ts). `npm run db:test` also runs the schema suite first. Both use test credentials only. The repository defaults to real data. Synthetic mode is available only with `openCatalogue("test", "synthetic")`. Close the shared pool with `await repository.close()` at shutdown.
 
 The [test loader](../../apps/api/test/fixture.ts) commits the [synthetic fixture](../test/synthetic.sql) once under the test migrator. This lets an independent test reader check real row-level security. Repeated runs reuse the same four releases. A partial set fails closed. Temporary probes roll back. Never delete immutable fixtures, disable protections or run this loader on development. Use a new fixture version for corrections.
 

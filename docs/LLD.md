@@ -28,7 +28,8 @@ type Trip = { depart: EpochMinute, deadline: EpochMinute, cap: Paise,
 type WindowRule = { open: EpochMinute, close: EpochMinute, lastEntry?: EpochMinute,
   ticketCutoff?: EpochMinute, closed: boolean }
 type Snapshot = { version: string, asOf: string, rulesVersion: string,
-  entries: ReadonlyMap<string, { fee: Fact<Span<Paise>>, hours: Fact<WindowRule> }> }
+  visitWindow?: Span<EpochMinute>,
+  entries: { get(id: string): { fee: Fact<Span<Paise>>, hours: Fact<WindowRule> } | undefined } }
 type Finding = { code: string, status: 'conflict' | 'unknown' | 'advisory',
   path: string, refs: readonly string[], reason: string, action: string }
 type Result = { verdict: 'conflict' | 'needs_confirmation' | 'meets_checked',
@@ -55,17 +56,30 @@ Use ordered, checksum-tracked SQL files, each applied transactionally once. Corr
 
 Create a draft with null published_at. Write entries and claims, then set published_at in the same transaction. Child edits increment draft_revision on the parent row, serializing edits with publication. Publication requires entries, cleared sources for every claim and at most 16 claims per field per entry. Published data is frozen except for one-way withdrawn_at. Runtime policies hide drafts and withdrawn versions of releases, entries and claims, and hide uncleared sources. Identity and access tables remain readable. Application-level public mode must still exclude synthetic data.
 
-Store unknown as SQL NULL with status unknown. A free admission is [0,0] in paise. Competing claims have different IDs. Expiry and disagreement are derived later. SQL checks basic payload shape and inclusive validity dates. Full hours validation and resolution remain pending.
+Store unknown as SQL NULL with status unknown. A free admission is [0,0] in paise. Competing claims have different IDs. Expiry and disagreement are derived later. SQL checks basic payload shape and inclusive validity dates. The application validates complete windows and resolves claims on read.
 
 **Read boundary · Task 2.3.** [Repository](../apps/api/src/catalogue/repository.ts) pools up to four local runtime connections with a five-second connect and one-second statement timeout. Real releases are the default. Synthetic reads require explicit test mode. Release selection is exact. Missing, draft, withdrawn and ineligible versions share RELEASE_UNAVAILABLE to avoid disclosing hidden records. Historical replay requires separate authorization. No privilege escalation or fallback to the latest release.
 
-[SQL](../apps/api/src/catalogue/queries.ts) returns sorted summaries or details for up to ten supplied IDs in one query per operation. Repeated IDs fetch one record. Preserve visit order and occurrence counts separately. Missing members fail the batch. [Zod mapping](../apps/api/src/catalogue/records.ts) validates source metadata, decimal-degree coordinates, local dates, UTC instants with microseconds, fee and visit ranges, and single-window local HH:mm hours with explicit null cutoffs. Claims retain original status. Review deadlines and disagreements are inputs to later resolution.
+[SQL](../apps/api/src/catalogue/queries.ts) returns sorted summaries or details for up to ten supplied IDs in one query per operation. Repeated IDs fetch one record. Preserve visit order and occurrence counts separately. Missing members fail the batch. [Zod mapping](../apps/api/src/catalogue/records.ts) validates source metadata, decimal-degree coordinates, local dates, UTC instants with microseconds, fee and visit ranges, and single-window local HH:mm hours with explicit null cutoffs. Claims retain original status. Review deadlines and disagreements feed the resolver below.
 
 Use Zod to check fee and hours payloads on publication and read. Publish entries, source revisions and claims atomically. Freeze referenced labels, access data and source revisions. Deny changes to published records. Keep withdrawal status separately so revoked data cannot be served. Index claim lookup by version, attraction and field. One parameterized join loads selected entries and claims at the requested version. Small snapshots trade storage for consistent reads.
 
-The server supplies one UTC asOf per request. Resolve by scope and travel date, then freshness. Preserve conflicting IDs and stale reports. A verified dated closure overrides ordinary hours. Equally applicable disagreements remain unresolved. Missing or reported-only evidence cannot establish a pass. A missing cutoff is unrestricted only if the source establishes no separate cutoff. Otherwise mark admission uncertain. Limit to 16 claims per field per entry at publication. Reject overflow rather than truncate.
+### Evidence resolution and replay · Task 2.4
 
-Return version, asOf and rulesVersion. Reproduce via an internal test harness with the same normalized draft, immutable release, evaluation instant and matching rules revision. Convert stored rows to a fresh read-only snapshot. Guests must retain inputs to replay. No raw guest history or public clock override. Reject stale client versions on new checks to prevent mixing releases.
+[Resolver](../apps/api/src/catalogue/evidence.ts) policy `evidence-1` for review. Each attraction and field is independent. Keep original cleared claims, status, values, sources and exclusion reasons in diagnostics, ordered by field then ASCII claim ID. No score or source ranking.
+
+1. Require source clearance. For a restricted input retain only IDs, field and restriction. Apply `validFrom ≤ travel date ≤ validTo`, then `checkedAt ≤ asOf < reviewBy`. Treat equality at review as expired conservatively. Compare UTC text at six fractional digits, padding the supplied seconds or milliseconds. Time since verification never breaks ties.
+2. An explicit unknown supplies no competing value. If no current value remains, return unknown for a current explicit gap, otherwise expired for applicable stale claims, otherwise unknown with no supporting IDs. A current value can coexist with excluded claims.
+3. Only a verified single-date closure supersedes broader opening hours. An opening specific to that same day competes. All remaining values must agree exactly, including both range endpoints and all cutoffs. Any disagreement, even with a report, gives an unresolved conflict with all competing IDs.
+4. For equal values require an actual verified claim for verified status, otherwise use an available estimate, otherwise reported without a usable value. An estimated closure stays unknown because the engine treats closure as a hard violation. A single local HH:mm window uses the travel date and +05:30. Explicit null means no separate cutoff. Reject missing keys and unsupported windows. Store uncertain hours as unknown.
+5. [Snapshot builder and coordinator](../apps/api/src/catalogue/snapshot.ts) use one exact-version batch statement under runtime policies. Withdrawal before its read snapshot blocks selection. Later withdrawals block subsequent reads. Reject substitutions and publication after `asOf`. The private lookup exposes only `get`, with detached frozen values. Deduplicate reads while retaining charges and duration choices per occurrence. Only explicit `"catalogue"` selects a recommendation. Guest durations remain assumptions, including when they differ. Unresolved guest inputs stay unresolved.
+6. Validate same-day inputs and bound visits to that local day, including known projected ranges. With gaps, check what can be established at the earliest possible start and keep unknown projections unresolved. Reject unsupported visit rollover. A late return alone can cross midnight.
+
+Replay `audit(trip, snapshot)` with the frozen normalized trip, release, dataset, publication instant, date, zone, server-supplied `asOf`, resolver and engine revisions. Guests retain their drafts. No guest history, public clock override or withdrawn-release retrieval. The future HTTP boundary must reject stale client versions on new checks.
+
+With n visits, C total claims and at most k claims per attraction, sorting and evaluation take O(n + C log(k+1)) time and O(n + C) space. The 16-per-field cap bounds k at 48.
+
+**Trace** — In [the acceptance test](../apps/api/test/audit.db.test.ts), follow `tf23_demo` → `tf23_A_fee` from `tf23_primary` → `snapshot.evidence.tf23_A` → `stops[0].fee` in `result.costEvidence` → `OVER_CAP.refs`. Each occurrence contributes 25,000 paise even when the reference is cited once.
 
 ## HTTP contracts
 
@@ -135,7 +149,7 @@ Missing duration makes dependent projections null. Internally, non-negative jour
 
 **Property assumptions.** With fixed order, commitments, windows, breaks and safe integer sums, addition and maximum preserve endpoint order. Increasing duration bounds cannot advance either return bound. Waiting may absorb a delay. The deadline only classifies the result, so relaxing it cannot worsen a deadline finding. Missing durations cannot establish a pass. Replay uses the same normalized inputs without mutation.
 
-**Unified audit · Task 1.4.** `audit(trip, snapshot)` accepts a read-only catalogue Map of resolved entries, a version, UTC `asOf` (seconds or milliseconds with Z) and matching `rulesVersion` (`audit-1`). Supply visit durations as facts. Missing IDs and malformed facts are errors. Omitted fee, leg cost or extras become unknown. One admission per occurrence, one charge per leg and one extras slot give 2n + 2 expected expenses. The caller must exclude fares and admissions from extras.
+**Unified audit · Task 1.4.** `audit(trip, snapshot)` accepts a catalogue lookup of resolved entries, a version, UTC `asOf` (seconds or milliseconds with Z) and matching `rulesVersion` (`audit-1`). Supply visit durations as facts. Missing IDs and malformed facts are errors. Omitted fee, leg cost or extras become unknown. One admission per occurrence, one charge per leg and one extras slot give 2n + 2 expected expenses. The caller must exclude fares and admissions from extras.
 
 Both evaluator results are retained. The frozen summary includes per-charge evidence, known cost bounds, completeness, return projection and replay metadata. Findings follow incoming leg then visit, return leg, budget and deadline, ordered by code within each group. The engine uses `COST_UNRESOLVED` for missing fares. The HTTP example illustrates future presentation. Retain the original normalized trip and matching immutable snapshot for replay. Metadata alone cannot reconstruct them.
 
