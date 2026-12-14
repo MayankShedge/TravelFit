@@ -1,0 +1,11 @@
+{
+  "name": "travelfit",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test --workspaces",
+    "check": "npm run typecheck && npm test"
+  }
+}

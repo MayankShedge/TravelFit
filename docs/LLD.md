@@ -1,0 +1,148 @@
+# First guest audit · Low-level design
+
+**Approved · 14 December 2026.** Implements the first slice of [HLD](HLD.md) and [FR01–07](PRD.md#requirements-and-traceability). One traveller enters four ordered visits, five directed journeys, an INR cap and a return deadline. Edit and recheck without saving. No independent transport verification.
+
+## Boundaries and types
+
+One npm workspace with one lockfile and strict TypeScript. Create directories only as needed.
+
+| Proposed path | Owns | Reason and cost |
+|---|---|---|
+| `packages/engine/src` | Domain, interval arithmetic, cost, schedule, verdict and tests | Pure functions enable replay. Requires a normalization boundary. |
+| `packages/contracts/src` | Zod wire schemas and inferred client types | Prevents API drift. No engine or SQL dependencies. |
+| `apps/api/src` | Express routes, audit service, catalogue repository and evidence resolver | One request coordinator. Keep mapping out of rules. |
+| `apps/web/src` | React form, API client and result views | Session memory only. Reload loses guest drafts. |
+| `db/migrations`, `tests/fixtures`, `tests/e2e` | SQL history, synthetic inputs and Playwright journeys | Repeatable tests without private research data. |
+
+Interfaces below describe responsibilities. Domain numbers are distinct branded safe integers. No packages, web globals, filesystem, database, randomness, timers or environment reads inside the engine.
+
+```ts
+type Span<T> = readonly [T, T] // inclusive bounds, exact when equal
+type Fact<T> =
+  | { kind: 'verified' | 'estimate' | 'traveller', value: T, refs: readonly string[] }
+  | { kind: 'unknown' | 'expired' | 'conflict' | 'reported', refs: readonly string[] }
+type Visit = { id: string, start: EpochMinute, duration: Minutes, breakAfter: Minutes }
+type Leg = { duration: Fact<Span<Minutes>>, cost: Fact<Span<Paise>> }
+type Trip = { depart: EpochMinute, deadline: EpochMinute, cap: Paise,
+  extras: Fact<Span<Paise>>, stops: readonly Visit[], legs: readonly Leg[] }
+type WindowRule = { open: EpochMinute, close: EpochMinute, lastEntry?: EpochMinute,
+  ticketCutoff?: EpochMinute, closed: boolean }
+type Snapshot = { version: string, asOf: string, rulesVersion: string,
+  entries: ReadonlyMap<string, { fee: Fact<Span<Paise>>, hours: Fact<WindowRule> }> }
+type Finding = { code: string, status: 'conflict' | 'unknown' | 'advisory',
+  path: string, refs: readonly string[], reason: string, action: string }
+type Result = { verdict: 'conflict' | 'needs_confirmation' | 'meets_checked',
+  knownCostPaise: Span<Paise>, costComplete: boolean,
+  returnAt: Span<EpochMinute> | null, findings: readonly Finding[] }
+declare function audit(trip: Trip, snapshot: Snapshot): Result
+```
+
+- Wire dates use ISO local date and explicit offset timestamps to minute precision, with IANA zone Asia/Kolkata and +05:30. Validate real dates, offset, same input day and deadline after departure. Use absolute epoch minutes internally. Calculated arrivals may roll past midnight. Never wrap at 24 hours. Only v1 admission limits input to one day.
+- Parse INR decimal text directly into paise using digits and at most two fractional places. Reject negatives, exponential notation, unsafe totals and reversed ranges. No floating-point currency conversion. Exact values use identical endpoints. Null means unspecified, never free or instantaneous.
+- Visit ID is the catalogue attraction ID. Array position identifies each occurrence. Leg 0 leaves the origin, leg i connects adjacent visits and leg n returns home. Origin is implicit because the guest supplies complete leg times and costs, including waits and access. Extras cover all non-admission, non-leg expenses. The single visitor uses standard adult entry requiring a ticket. Unsupported tariff or multiple incompatible windows remain unresolved.
+
+## Storage and replay
+
+Use ordered, checksum-tracked SQL files, each applied transactionally once. Correct errors with a new migration. Use separate migration and SELECT-only runtime roles. No guest or trip tables.
+
+| Migration | Minimum columns and constraints |
+|---|---|
+| 001_catalogue | Enable PostGIS. destination(id text PK, name, zone), attraction(id text PK, destination_id FK, name), access_point(id text PK, attraction_id FK, kind, label, location geography(Point,4326) nullable). Separate entrance, parking and transit. No spatial index before proximity queries. |
+| 002_evidence | source(id text PK, citation, reuse_basis, cleared boolean). release(version text PK, published_at timestamptz, dataset real or synthetic). entry(version, attraction_id, entrance_id, display_name, zone) with composite PK on version and attraction, matching FKs. claim(version, attraction_id, claim_id, source_id, field, value jsonb, status, valid_from date, valid_to date, checked_at timestamptz, review_by timestamptz). Composite FK to entry, FK to source and PK on version and claim_id. Check field, status, date and review ordering. |
+
+Use Zod to check fee and hours payloads on publication and read. Publish entries, source revisions and claims atomically. Freeze referenced labels, access data and source revisions. Deny changes to published records. Keep withdrawal status separately so revoked data cannot be served. Index claim lookup by version, attraction and field. One parameterized join loads selected entries and claims at the requested version. Small snapshots trade storage for consistent reads.
+
+The server supplies one UTC asOf per request. Resolve by scope and travel date, then freshness. Preserve conflicting IDs and stale reports. A verified dated closure overrides ordinary hours. Equally applicable disagreements remain unresolved. Missing or reported-only evidence cannot establish a pass. A missing cutoff is unrestricted only if the source establishes no separate cutoff. Otherwise mark admission uncertain. Limit to 16 claims per field per entry at publication. Reject overflow rather than truncate.
+
+Return version, asOf and rulesVersion. Reproduce via an internal test harness with the same normalized draft, immutable release, evaluation instant and matching rules revision. Convert stored rows to a fresh read-only snapshot. Guests must retain inputs to replay. No raw guest history or public clock override. Reject stale client versions on new checks to prevent mixing releases.
+
+## HTTP contracts
+
+Same-origin JSON. These abbreviated catalogue results and the full audit example use **synthetic** data only. The fixture has four open entries A–D, 09:00–18:00, no separate cutoffs and ₹250 admission each. Never seed from the private pilot. Isolate fixtures in test or explicitly labelled local demo databases. Public mode must refuse synthetic releases and uncleared sources.
+
+**GET /api/v1/catalogue** returns 200, latest eligible release, sorted by ID. Each option identifies the entrance to which supplied travel times must refer. Fetch claim details only for the audit.
+
+```json
+{"version":"demo-1","dataset":"synthetic","items":[
+ {"id":"A","name":"Demo A","entrance":"A gate"},
+ {"id":"B","name":"Demo B","entrance":"B gate"},
+ {"id":"C","name":"Demo C","entrance":"C gate"},
+ {"id":"D","name":"Demo D","entrance":"D gate"}]}
+```
+
+**POST /api/v1/audits** is read-only. Strict objects, required fields, 1–10 visits at this boundary, n+1 legs. Form defaults to four. Duration values 1–1,440 minutes per visit, 0–1,440 per leg or break. Each monetary input 0–100,000,000 paise. Allow null for leg durations, fares and extras. Keep unsorted planned times in supplied order to expose conflicts.
+
+```json
+{
+ "version":"demo-1","date":"2026-12-20","zone":"Asia/Kolkata",
+ "depart":"2026-12-20T09:00+05:30","deadline":"2026-12-20T14:00+05:30",
+ "capPaise":120000,"extrasPaise":[5000,5000],
+ "stops":[
+  {"id":"A","start":"2026-12-20T09:30+05:30","duration":45,"breakAfter":0},
+  {"id":"B","start":"2026-12-20T10:30+05:30","duration":45,"breakAfter":0},
+  {"id":"C","start":"2026-12-20T11:30+05:30","duration":45,"breakAfter":0},
+  {"id":"D","start":"2026-12-20T12:30+05:30","duration":45,"breakAfter":0}
+ ],
+ "legs":[
+  {"duration":[30,30],"costPaise":[5000,5000]},
+  {"duration":[15,15],"costPaise":[5000,5000]},
+  {"duration":[15,15],"costPaise":[5000,5000]},
+  {"duration":[15,15],"costPaise":[5000,5000]},
+  {"duration":[40,60],"costPaise":null}
+ ]
+}
+```
+
+**200** for every evaluated trip. The API formats times and attaches replay metadata and the referenced catalogue evidence. Guest inputs use field paths rather than external citations.
+
+```json
+{
+ "version":"demo-1","dataset":"synthetic","rulesVersion":"audit-1","asOf":"2026-12-14T09:00:00Z",
+ "verdict":"conflict","knownCostPaise":[125000,125000],"costComplete":false,
+ "returnAt":["2026-12-20T13:55+05:30","2026-12-20T14:15+05:30"],
+ "findings":[
+  {"code":"FARE_UNKNOWN","status":"unknown","path":"legs[4].costPaise","refs":[],"reason":"Return fare missing","action":"Enter the return fare"},
+  {"code":"OVER_CAP","status":"conflict","path":"capPaise","refs":["A-fee","B-fee","C-fee","D-fee"],"reason":"Known minimum exceeds cap by 5000 paise","action":"Review expenses or cap"},
+  {"code":"RETURN_RANGE","status":"unknown","path":"deadline","refs":["legs[4].duration"],"reason":"Return may be 15 minutes late","action":"Confirm return duration"}
+ ],
+ "evidence":[{"ids":["A-fee","B-fee","C-fee","D-fee"],"source":"Synthetic fixture","status":"synthetic","valuePaise":25000}]
+}
+```
+
+## Calculation order and recovery
+
+1. Validate shape before I/O. Load one release, resolve claims and capture inputs as traveller assumptions. For each applicable limit, compare both bounds. A minimum above a maximum is a conflict, a straddle needs confirmation, equality passes. A confirmed closure is a conflict even without arrival data.
+2. Iterate in order from departure. Add incoming leg bounds. Flag late arrival relative to the original start, then project each start as max(arrival, planned start, supported opening time). Report an early planned visit separately. Check cutoffs at projected entry, closing at visit end. Add break after exit. Never overwrite the draft. If arrival becomes unknown, stop projecting dependent times and still check explicit planned overlaps, closures and costs. Missing limits leave checks unresolved. Return times describe the supplied schedule under stated assumptions.
+3. Add return bounds and compare with deadline. Sum supported admission per occurrence, leg and extras bounds once. Show the known subtotal separately. A missing fare leaves the total incomplete even if the known minimum already violates the cap. Record estimates and assumptions in the display. Never call an estimated result verified.
+4. Stable order by visit or leg index, then budget, then return, with code as tie-break. Any conflict dominates unknowns, otherwise unresolved mandatory checks give needs_confirmation, else meets_checked. Keep all issues. Linear work in stops and claims.
+
+**Approved guardrails for the slice.** Reject compressed bodies, non-JSON and payloads over 16 KiB. Bound IDs to 64 ASCII letters, digits, underscore or hyphen. No public writes or arbitrary queries. Limit per client to 30 audits and 60 catalogue reads per minute using a bounded expiring counter in one process. Trust only configured proxy hops. Limit to eight simultaneous audits, 1 s database statement timeout and 3 s overall request deadline with cancellation. The engine uses bounded input and work, never an internal timer. Shared IPs can hit these conservative caps. Reassess before scaling.
+
+Return JSON errors with code, message, optional field path and request ID. Use 400 malformed, 413 oversized, 415 unsupported encoding or media, 422 invalid fields or unknown IDs, 409 changed release (refresh and reconfirm), 429 throttled with Retry-After, 503 unavailable or timed out and 500 unexpected. No stack traces or raw drafts in logs. Keep draft on failure. Send no-store for audits. A failure must never display a successful verdict.
+
+## UI and tests
+
+AuditPage owns one useReducer for draft, catalogue, field errors, request state and last result. TripFields, StopList, LegFields and FindingsPanel receive props. Use stable row keys. Editing invalidates old findings and affected legs. Cancel obsolete requests and ignore stale responses. Display uncertainty in text, format paise as INR, focus the first error and support keyboard editing. Local state avoids a global store but does not survive reload.
+
+| Layer | Required evidence before slice sign-off |
+|---|---|
+| Vitest | Replay the worked example. Check exact cap, ₹0.01, zero versus missing, stale and contradictory claims, ticket cutoff, closure, overlap, unknown return and midnight rollover. |
+| fast-check | Identical snapshots repeat without mutation. Increasing a cap cannot create an overrun. Increasing a duration cannot advance projected return. Removing a known fare cannot turn incomplete evidence into a confident pass. |
+| PostgreSQL + Supertest | Apply migrations to isolated test DB, verify constraints, read permissions and release isolation. Test valid requests, stale version, malformed ranges, wrong leg count, size, throttling, timeout and blocked synthetic publication. |
+| Playwright | Enter fixture, inspect both issues, change deadline to 14:15, supply zero return fare and raise cap to ₹1,250. Recheck that no original conflict remains. Simulate outage and edit while pending. |
+
+## Approved implementation order
+
+1. Pin Node 24, initialize local Git and npm workspace with only engine, strict TypeScript and tests. Exclude secrets and private pilot material before staging anything. No remote push. Test interval comparison and cost aggregation first.
+2. Add schedule propagation and ordered replay tests, including one and four stops. Explain why late bounds and unknown amounts behave differently.
+3. Add local PostgreSQL/PostGIS, migration scripts, isolated fixtures and parameterized catalogue reads. Trace a source join and test immutable releases.
+4. Add shared Zod contracts, Express handlers, guards and Supertest cases. Verify both operations before UI work.
+5. Add React, Vite and Tailwind, then Playwright. Demonstrate correction and retry end to end. Review rights separately before using real records. Re-estimate remaining preview work.
+
+Later increments own discovery, greedy selection, profiles, group splitting, maps, routing adapters, AI and deployment. No optimizer or repair code belongs in this slice.
+
+### Staged local prerequisites
+
+- Step 1 uses existing Git and nvm. Install Node 24 via nvm with bundled npm. Pin the resolved patch. Add TypeScript, @types/node, Vitest and fast-check as development dependencies. No global npm packages.
+- Step 3 uses Postgres.app with a PostgreSQL server, matching PostGIS extension and psql on PATH. Verify PostGIS availability and roles in separate local development and test databases before using pg and @types/pg.
+- Step 4 adds Express, Zod, Supertest and relevant type packages. Step 5 adds React, React DOM, Vite, React plugin, Tailwind Vite integration, types and Playwright with Chromium. No Docker, paid account or inference key required.

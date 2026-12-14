@@ -1,0 +1,103 @@
+# TravelFit decision log
+
+## Approved · 14 December 2026
+
+These decisions govern planning. Approval does not imply implementation or verified coverage.
+
+| ID | Decision | Reason or consequence |
+|---|---|---|
+| D01 | Use Codex exclusively within VS Code. Retain GitHub as the versioned source of truth. | Replaces the split workflow. Keep session context in the project. |
+| D02 | Release both generation and auditing together with structured entry and shared deterministic checks. Initial AI deferral superseded by D15 and D20. | Establish a testable baseline and consistent results across journeys. |
+| D03 | Same-day limit narrowed to internal scope by D19. Start with Maharashtra trips from Mumbai and Navi Mumbai by car and supported public transport. One organizer enters the party’s requirements. | Validate return journeys and transfers before promising coverage. |
+| D04 | Distinguish verified facts, estimates, observations and unknowns. Never silently relax mandatory requirements. | Incomplete evidence must remain visible. |
+| D05 | Target zero mandatory recurring costs. Verify terms and avoid automatic paid fallback. | Restrict or pause unavailable features. |
+| D06 | Plan around 5–7 hours weekly. Teach and review one increment at a time. Seek owner approval for major choices. | Finish Phase 0 review before detailed design or setup. |
+| D07 | Maintain the eight documents indexed in the [README](../README.md). | PROGRESS.md replaces PROJECT_STATUS.md. The working agreement is in PROJECT_CONTEXT.md. |
+
+## Phase 0.2 approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D08 | Solve personalized trip feasibility. Rejecting an unsuitable trip can be a successful outcome. |
+| D09 | Prioritize Mumbai and Navi Mumbai residents organizing constrained Maharashtra trips across solo, friends and family settings. |
+| D10 | Offer Discover, Plan and Audit with shared inputs and checks. |
+| D11 | Enforce hard constraints before optimizing soft preferences. Never silently relax a requirement. |
+| D12 | Explain individual findings without an aggregate feasibility score that could hide a critical conflict. |
+| D13 | One organizer enters individual budgets. Split shared expenses equally initially and check each person's total. |
+| D14 | Ask about functional needs directly. Age alone cannot establish mobility needs. |
+| D15 | Keep manual entry. Target reviewed AI text extraction in the expanded MVP if feasible. Prefer minimal corrections and re-audit edits deterministically. |
+| D16 | Preserve unknown, stale and contradictory evidence. Distinguish unresolved checks, search limits and proven infeasibility. |
+| D17 | Measure informed decisions and engineering correctness using the [PRD targets](PRD.md#success-criteria). Results await testing. |
+| D18 | Seek 5–8 consenting planners in parallel. Pending interviews do not block development or establish demand. |
+| D19 | Design for multiple days now. Validate day trips internally before adding two-to-three-day weekends without booking integrations. |
+| D20 | Require stateful agentic AI, grounded retrieval, controlled replanning, tracing and evaluation for the public flagship after deterministic testing. |
+| D21 | Keep documentation short and actionable. Link to authoritative detail and preserve decisions across sessions. |
+
+## Phase 0.3 approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D22 | Focus on personalized regional feasibility. Claim superiority only after implementation and comparative testing. |
+| D23 | Check complete chains including return legs only where reliable, legally usable zero-cost data supports them. Otherwise identify gaps or use labelled traveller inputs. |
+| D24 | Propagate unresolved evidence through dependent checks, including each person's budget. |
+| D25 | Satisfy hard requirements and preserve fixed commitments before minimizing disruption. Never silently relax them. Re-audit the whole revision. |
+| D26 | Reveal optional inputs progressively to reduce onboarding effort. |
+| D27 | Keep structured planning and auditing operational independently of AI. |
+| D28 | Use reproducible benchmarks with fixed inputs, dated evidence, baseline results and explicit unsupported cases. |
+
+## Phase 0.4 approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D29 | Target 6–10 reviewed attractions internally, 15–20 expanded and 25–30 or more at flagship. Prioritize useful corridors, maintenance capacity, rights and public usability gates over counts. |
+| D30 | Start with Lonavala and Mumbai controls. Matheran and Alibaug remain stress cases pending verification. |
+| D31 | Support cars, traveller-supplied leg times and curated transit connections. Require date-specific reliable, permitted evidence before claiming independent coverage. |
+| D32 | Prefer CC0 coordinates and licensed data. Check terms, attribution and permission before acquisition and publication. |
+| D33 | Track evidence per claim with source, scope, date and competing values. Distinguish verified facts, estimates, traveller assumptions, reports, conflicts and unknowns. Use justified ranges for costs and times. |
+| D34 | Separate geographical destinations, attractions, visitor entrances, parking gateways and transit stops. A pin cannot prove access. |
+| D35 | Check opening intervals, ticket deadlines, last entry, closures and temporary restrictions separately. |
+| D36 | Track freshness and downgrade expired evidence. Keep unresolved mandatory checks visible throughout dependent results. |
+| D37 | Compare routing options and inspect actual GTFS feeds in 0.6 before choosing providers. Keep manual fallback. No production approval granted. |
+
+**Approved investigation only.** Assess the flagship catalogue assistant against manual review effort, permission and zero-cost limits. Require human verification of changes. AI output alone never verifies a claim.
+
+## Phase 0.5 approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D38 | Freeze FR01–15, NFR01–07, AT01–23, release scopes, public coverage gate and exclusions. Build shared constraint checks and the auditor before optimization. Require an actual blocker and owner review for scope changes. |
+| D39 | Keep provisional warm p95 targets of 1 s audit and 5 s generation. Evaluate four sizes, memory, runtime, solution quality and correctness. Experiments cannot establish production performance. |
+
+## Phase 0.6 approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D40 | One modular monolith, one primary database and an independent TypeScript engine. Keep external I/O outside deterministic rules. |
+| D41 | React, TypeScript, Vite, Tailwind CSS and Leaflet. Maps enhance the list and never block core workflows. |
+| D42 | Node.js 24 LTS, Express REST and Zod validation at trust boundaries. |
+| D43 | PostgreSQL and PostGIS replace the MongoDB candidate. Use parameterized SQL through pg and versioned migrations. Learn joins, constraints, transactions, spatial indexes and query plans directly. |
+| D44 | Build deterministic evaluation and fixed-order Trip Auditor before any optimization. |
+| D45 | Greedy baseline, then feasibility-pruned backtracking, then bounded optimization. Report candidate validity separately from proof and budget termination. |
+| D46 | Repair last. Protect hard constraints and commitments before minimizing removals and timing shifts. Re-audit the full plan. |
+| D47 | GTFS optional behind transport adapters. Require rights, calendar and operator checks. Never depend on it for first use. |
+| D48 | Haversine only for filtering. Curated ranges and traveller times first. Hosted routing and local OSRM remain optional. |
+| D49 | Provider-independent AI. Evaluate Groq first. No paid fallback or automatic routing of private input to another provider. |
+| D50 | LangGraph.js for flagship stateful workflows, bounded replanning and human review. Automated catalogue upkeep remains conditional. |
+| D51 | SQL filters and text search first. Only adopt pgvector for demonstrated retrieval gaps. |
+| D52 | Evaluate Render Free and Supabase Free against account-specific quotas and billing settings. Supabase Auth conditional on verified JWTs and enforced ownership and roles. |
+| D53 | Vitest, fast-check, Supertest and Playwright. Retain synthetic experiments for teaching and replay. Production targets remain unmeasured. |
+| D54 | Defer distributed services, queues and caches until a measured need justifies them. |
+
+## High-level design approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D55 | Approve [HLD](HLD.md), guest-first boundaries and the four-stop audit as the first vertical slice. Keep stop count outside the engine's architecture. |
+| D56 | Approve the [60–94 hour deterministic Portfolio Preview](ROADMAP.md#portfolio-preview) as the first demonstration target. Public hosting and AI paste are conditional additions. |
+| D57 | Use explicit dates, time zones, consistent duration units and integer minor currency units. Replay from immutable versioned evidence without external I/O or implicit time. Separate synthetic and rights-cleared data. Bound requests, execution and abuse. |
+
+## First audit LLD approved · 14 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D58 | Approve the [LLD](LLD.md), including workspace boundaries, evidence replay, API safeguards, guest workflows, tests and incremental sequence. Task 1.1 authorizes only the local foundation and engine values. Publishing requires explicit approval. |

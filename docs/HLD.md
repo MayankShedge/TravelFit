@@ -1,0 +1,122 @@
+# TravelFit · High-level design
+
+**Approved · 14 December 2026.** [Decisions](DECISIONS.md) fix the stack and [requirements](PRD.md) fix release gates. The [preview](ROADMAP.md#portfolio-preview) demonstrates a subset. The approved boundaries guide the [first audit LLD](LLD.md). Four stops are the first scenario. The engine accepts variable-length trips.
+
+## System boundary
+
+A traveller uses a web client to explore, plan or check a trip. TravelFit evaluates submitted assumptions and reviewed evidence. Operators remain responsible for service availability. TravelFit makes no bookings or guarantees.
+
+```mermaid
+flowchart LR
+  T[Traveller] --> UI[React web client]
+  UI -->|HTTPS REST| API
+  subgraph Service[One Node and Express deployment]
+    API[Zod and access checks] --> UC[Discover / Plan / Audit]
+    UC --> C[Catalogue and evidence]
+    UC --> L[Journey legs]
+    UC --> E[Pure TypeScript engine]
+    UC -.-> P[Private trips later]
+    W[Flagship workflow] --> UC
+  end
+  C --> DB[(PostgreSQL + PostGIS)]
+  P --> DB
+  L -.-> R[Optional transport adapters]
+  API -.-> A[Conditional identity provider]
+  W -.-> AI[Optional inference and permitted sources]
+  H[Reviewer later] -.-> W
+```
+
+- **Client** — React, Vite and Tailwind own accessible forms, ordered stops, pending edits and results. Leaflet later complements the list. No authoritative verdicts or provider secrets in the browser.
+- **API and use cases** — Node 24, Express, Zod. Validate input bounds and identity, normalize dated times and money, gather a consistent snapshot, invoke the engine and return findings. Modules call each other in process. No internal network services.
+- **Catalogue and transport** — attach scoped, dated claims and review status. Resolve each directed leg with origin, destination, mode and departure context. Return time and cost ranges, provenance and gaps. Start with supplied or curated legs. Optional GTFS, OSRM or hosted adapters return the same information. Never infer a reverse leg or a road time from straight-line distance.
+- **Engine** — no database, clock, HTTP or LLM calls. Receive explicit evaluation time, requirements, ordered stops or candidates, legs and evidence. Share interval, cost, opening, transfer and traveller checks across all three flows. Return structured findings with affected item, arithmetic, source or assumption, uncertainty and next action. Same snapshot and tie-breaks give repeatable results.
+
+## First vertical slice · Audit
+
+One guest, same-day Maharashtra trip, four ordered stops, five directed legs including outbound and return, one INR cap and a return deadline. Include departure, dated planned starts, durations, costs, breaks and known operational limits. Accept explicit unknowns. Limit the first form to one traveller. No login, trip storage, map, optimizer, agents or routing service.
+
+```mermaid
+sequenceDiagram
+  actor Guest
+  participant UI as Web form
+  participant API as Audit use case
+  participant DB as Catalogue SQL
+  participant E as Shared engine
+  UI->>API: Request reviewed attraction options
+  API->>DB: Read permitted catalogue
+  DB-->>API: Choices and evidence status
+  API-->>UI: Display selectable stops
+  Guest->>UI: Enter four stops, leg inputs, cap and deadline
+  UI->>API: Submit structured guest draft
+  API->>API: Validate and normalize
+  API->>DB: Load scoped claims and versions for selected IDs
+  DB-->>API: Evidence snapshot
+  API->>E: Evaluate fixed order with supplied legs
+  E-->>API: Findings, totals, arrival range and gaps
+  API-->>UI: Return explanation without saving guest data
+  UI-->>Guest: Inspect each conflict, edit and resubmit
+```
+
+**Worked acceptance case, synthetic.** Depart 09:00. Four 45-minute visits start at 09:30, 10:30, 11:30 and 12:30. Allow 30 minutes outbound and 15 minutes between stops. The last visit ends at 13:15. A 40–60 minute return yields 13:55–14:15 against a 14:00 deadline, so return needs confirmation. Known costs of ₹1,250 exceed a ₹1,200 cap by ₹50 even with an unknown return fare. Show both findings and an overall conflict. Changing the deadline to 14:15 resolves only the timing check under those assumptions.
+
+**Minimum build** — initial migrations and cleared seed set, read-only SQL catalogue access, list and audit operations, supplied-leg normalization, pure evaluator, form and findings view, automated tests. A late arrival must propagate to subsequent stops without silently moving fixed commitments. No generated repair in this slice.
+
+## Discover and Plan flows
+
+```mermaid
+flowchart TD
+  D[Discover: guest enters limits and interests] --> Q[API filters reviewed catalogue]
+  Q --> J[Resolve relevant legs and claims]
+  J --> S[Shared checks on candidate visits]
+  S --> U[UI compares eligible and uncertain options with reasons]
+  U --> P[Plan: confirm shortlist and constraints]
+  P --> B[API builds dated evidence and leg snapshot]
+  B --> G[Planner constructs candidates]
+  G --> V[Fixed-order auditor checks each proposed result]
+  V --> F[UI shows itinerary, gaps and search status]
+  F -->|Edit inputs| P
+```
+
+Discover returns exclusion reasons even for an empty shortlist. Screening a single stop cannot certify a whole trip. Plan also accepts direct entry. Preview greedy selection respects mandatory stops and uses only available connections. If skipping a stop creates a new leg, ask for it or mark the suggestion conditional. Never reuse the old segment's duration.
+
+**Search progression** — evaluator → fixed audit → greedy → feasibility-pruned backtracking → bounded search → repair. Keep candidate verdict separate from search termination.
+
+| Evidence at termination | Report |
+|---|---|
+| Valid incumbent and work limit reached | Feasible under checked assumptions, budget exhausted, optimality unknown |
+| No incumbent and work limit reached | Budget exhausted, no solution found yet |
+| Complete proof under a fully specified model | Proven optimal for stated objective or proven infeasible, as applicable |
+| Essential evidence missing | Conditional result with gaps. Never infer infeasibility from missing data alone |
+
+Later repairs preserve hard requirements and fixed commitments, minimize optional removals then time shifts, replay the entire revision and require acceptance. Conflicting fixed requirements go back to the traveller.
+
+## Data and trust boundaries
+
+```mermaid
+erDiagram
+  DESTINATION ||--o{ ATTRACTION : contains
+  ATTRACTION ||--o{ CLAIM : has
+  SOURCE ||--o{ CLAIM : supports
+  ATTRACTION }o--o{ ACCESS_POINT : uses
+  ACCOUNT ||--o{ TRIP : owns
+  TRIP ||--|{ PARTICIPANT : includes
+  TRIP ||--|{ DAY : spans
+  DAY ||--o{ STOP : orders
+  STOP }o--o| ATTRACTION : matches
+  TRIP ||--o{ LEG : connects
+```
+
+- Start with catalogue entities only. Entrances, parking gateways and transit stops are distinct access points. Later legs reference endpoints and dated times. Participants can be organizer-entered without accounts. Store scope, source, review date, expiry, reuse permission and conflicting claims separately. Keep evidence versions for later replay.
+- Use versioned migrations, parameterized SQL via pg, foreign keys and transactions for related writes. Teach joins through attraction-to-source reads. Add spatial GiST and query-plan checks when proximity filtering warrants them. One database lowers operating cost but shares a resource budget.
+- Guest drafts remain session-scoped and unsaved. For private features validate token signature using trusted keys, expected algorithm, issuer, audience and expiry. Derive identity from the verified subject. Scope each operation to the owner and check reviewer roles separately. Restrict database privileges and use row policies with verified identity context where applicable. Supabase Auth depends on account quotas and access tests.
+- With consent, AI may propose an editable extraction. Validate and confirm before audit. Flagship LangGraph.js retrieves permitted evidence, checkpoints redacted state in PostgreSQL, proposes bounded changes and invokes the same audit. Resume idempotently. Only users accept revisions. Only authorized reviewers promote supported catalogue claims. No provider writes directly.
+
+## Failure, deployment and verification
+
+Invalid input returns field errors. A valid but infeasible draft returns findings. Missing or expired claims propagate to dependent checks. Database failure returns a retryable error and preserves browser edits. Never imply a successful audit on failure. Map, routing or AI failure falls back to list, manual legs or structured input. Bound request sizes, rates and search work.
+
+Local first. A conditional portfolio deployment serves the Vite build and API together with one managed database. Check free account capacity, cold starts, rights, public gates and billing safeguards first. No paid fallback. One process keeps deployment simple but search can block requests. Measure before adding worker threads. Log request IDs, timings, rule counts, cutoffs and provider failures without personal inputs, tokens or itineraries.
+
+Test fixed cases and interval boundaries with Vitest, invariants with fast-check, SQL and API behaviour with Supertest against isolated data, and guest edit/recheck with Playwright. Exercise stale evidence, false zeroes, conflicting fees, late connections and outages. Retain [synthetic benchmarks](FEASIBILITY.md) separately. Repeat AT19 on real workflows before performance claims.
+
+**Implementation** — follow the approved [audit LLD](LLD.md). Leave optimizer, repair and future schemas for their increments.
