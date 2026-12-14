@@ -1,14 +1,15 @@
 {
   "name": "travelfit",
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/*", "apps/api"],
   "engines": { "node": "24.x" },
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test --workspaces",
+    "test": "npm test --workspaces --if-present",
     "check": "npm run typecheck && npm test",
     "db:migrate": "node db/migrate.mjs",
-    "db:test": "node --test db/test/catalogue.test.mjs",
+    "db:test": "node --test db/test/catalogue.test.mjs && npm run db:test:repository",
+    "db:test:repository": "npm run test:db --workspace @travelfit/api",
     "db:check:dev": "node db/local/check.mjs dev",
     "db:check:test": "node db/local/check.mjs test"
   },

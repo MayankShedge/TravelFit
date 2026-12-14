@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 2.2 catalogue schema and migrations complete. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
+**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 2.3 [catalogue repository](apps/api/src/catalogue/repository.ts) complete. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
 
 ## Check the engine
 
@@ -12,7 +12,7 @@ From the root with nvm loaded, use `nvm install` on a fresh machine or `nvm use`
 
 ## Local database checks
 
-See [PostgreSQL and PostGIS setup](db/local/README.md) for isolated development and test checks. Run `npm run db:test` for the separate test-database suite. It applies pending migrations to test and rolls back the synthetic fixtures.
+See [PostgreSQL and PostGIS setup](db/local/README.md) for isolated development and test checks. Run `npm run db:test` for the separate test-database suite. It applies pending migrations to test, rolls back temporary probes and reuses a committed synthetic catalogue only in the test database.
 
 ## Where to start
 

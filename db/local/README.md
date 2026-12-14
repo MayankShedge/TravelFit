@@ -57,6 +57,30 @@ npm run db:migrate -- dev
 
 The [runner](../migrations.mjs) accepts only explicit local targets, checks the session and schema owner, then takes a transaction-scoped advisory lock. A second runner fails fast. The ordered files and SHA-256 checksums must match the prefix recorded in `travelfit.schema_migration`. Pending SQL and ledger inserts commit together or roll back together. Use consecutive three-digit filenames. Preserve applied files byte-for-byte, including line endings. Never put transaction control or nontransactional statements in a migration. Add corrections as new migrations. A checksum detects drift against the database ledger, which remains under control of the trusted schema owner.
 
-The [database suite](../test/catalogue.test.mjs) applies pending files only to test. Synthetic rows live inside rolled-back test transactions. Savepoints isolate expected errors. A forced row-security check inside a savepoint lets the owner test visibility of its own uncommitted fixtures without persisting them. Runtime permissions are checked separately with the real test reader. No schema resets or development fixtures.
+The [schema suite](../test/catalogue.test.mjs) applies pending files only to test. Synthetic rows live inside rolled-back test transactions. Savepoints isolate expected errors. A forced row-security check inside a savepoint lets the owner test visibility of its own uncommitted fixtures without persisting them. Runtime permissions are checked separately with the real test reader. No schema resets or development fixtures.
 
 See [storage and replay](../../docs/LLD.md#storage-and-replay) for versioning and access rules.
+
+## Repository checks · Task 2.3
+
+After migration 003, run `npm run db:test:repository` for just the typed retrieval suite. `npm run db:test` runs the schema suite first and then the repository suite. Both use test credentials only. The repository defaults to real data. Synthetic mode is available only with `openCatalogue("test", "synthetic")`. Close the shared pool with `await repository.close()` at shutdown.
+
+The [test loader](../../apps/api/test/fixture.ts) commits the [synthetic fixture](../test/synthetic.sql) once under the test migrator. This lets an independent test reader check real row-level security. Repeated runs reuse the same four releases. A partial set fails closed. Temporary probes roll back. Never delete immutable fixtures, disable protections or run this loader on development. Use a new fixture version for corrections.
+
+- `tf23_demo` has four ₹250 admissions, 45-minute estimates and 09:00–18:00 hours.
+- `tf23_edges` covers free, unknown, conflicting, absent and past-review claims, an alternate entrance and admission cutoffs.
+- `tf23_draft` and `tf23_withdrawn` are invisible to the runtime reader.
+
+To inspect the join with test runtime credentials, open `psql -X -h /tmp -p 5432 -U travelfit_test_app -d travelfit_test` and run the following. This simplified query shows why matching the version matters.
+
+```sql
+SELECT e.version, e.attraction_id, c.claim_id, c.status, c.value, s.citation
+FROM travelfit.entry e
+LEFT JOIN travelfit.claim c
+  ON c.version = e.version AND c.attraction_id = e.attraction_id
+LEFT JOIN travelfit.source s ON s.id = c.source_id
+WHERE e.version = 'tf23_edges'
+ORDER BY e.attraction_id, c.field, c.claim_id;
+```
+
+A null claim ID means no claim exists. A non-null claim ID with unknown status and null value represents an explicit gap. A free fee has value [0,0].
