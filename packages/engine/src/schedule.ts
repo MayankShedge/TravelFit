@@ -1,0 +1,174 @@
+import { minutes, type Minutes } from "./domain/duration.js";
+import type { Fact } from "./domain/fact.js";
+import { span, type Span } from "./domain/span.js";
+import { addMinutes, advance, epochMinute, type EpochMinute } from "./domain/time.js";
+import {
+  durationBounds, readFact, validateSchedule, visitBounds, windowRule, type ScheduleInput,
+} from "./schedule-input.js";
+
+type Range = Span<EpochMinute>;
+type Code = "UNRESOLVED" | "ASSUMPTION" | "OVERLAP" | "LATE_ARRIVAL" | "CLOSED" |
+  "BEFORE_OPEN" | "LAST_ENTRY" | "TICKET_CUTOFF" | "AFTER_CLOSE" |
+  "RETURN_LATE" | "RETURN_RANGE" | "RETURN_UNKNOWN";
+
+export interface TemporalFinding {
+  readonly code: Code;
+  readonly status: "conflict" | "unknown" | "advisory";
+  readonly path: string;
+  readonly refs: readonly string[];
+  readonly reason: string;
+  readonly action: string;
+}
+
+export interface StopProjection {
+  readonly plannedStart: EpochMinute;
+  readonly arrival: Range | null;
+  readonly start: Range | null;
+  readonly completion: Range | null;
+}
+
+interface Evidence {
+  readonly path: string;
+  readonly kind: Fact<unknown>["kind"];
+  readonly refs: readonly string[];
+}
+
+export interface ScheduleResult {
+  readonly verdict: "conflict" | "needs_confirmation" | "meets_checked";
+  readonly stops: readonly StopProjection[];
+  readonly returnAt: Range | null;
+  readonly evidence: readonly Evidence[];
+  readonly findings: readonly TemporalFinding[];
+}
+
+// After a gap the lower bound can still prove lateness, but cannot predict an arrival.
+interface Time {
+  readonly earliest: EpochMinute;
+  readonly range: Range | null;
+}
+
+function after(time: Time, duration: Span<Minutes> | null): Time {
+  if (duration === null) return { earliest: time.earliest, range: null };
+  if (time.range === null) return { earliest: addMinutes(time.earliest, duration[0]), range: null };
+  const range = advance(time.range, duration);
+  return { earliest: range[0], range };
+}
+
+function finishVisit(start: Time, duration: Span<Minutes> | null): Time {
+  // A visit occupies at least one minute, even when its actual length is missing.
+  if (duration === null) return { earliest: addMinutes(start.earliest, minutes(1)), range: null };
+  return after(start, duration);
+}
+
+function waitUntil(arrival: Time, planned: EpochMinute, opening?: EpochMinute): Time {
+  const limit = Math.max(planned, opening ?? planned);
+  const earliest = epochMinute(Math.max(arrival.earliest, limit));
+  const range = arrival.range && span(earliest, epochMinute(Math.max(arrival.range[1], limit)));
+  return { earliest, range };
+}
+
+export function evaluateSchedule(input: ScheduleInput): ScheduleResult {
+  validateSchedule(input);
+  const { depart, deadline, stops, legs } = input;
+  const projections: StopProjection[] = [];
+  const evidence: Evidence[] = [];
+  const findings: TemporalFinding[] = [];
+
+  function report(code: Code, status: TemporalFinding["status"], path: string,
+                  refs: readonly string[], reason: string, action: string) {
+    findings.push(Object.freeze({ code, status, path, refs: Object.freeze([...refs]), reason, action }));
+  }
+
+  function resolve<T>(path: string, fact: Fact<T>, validate: (value: T) => T): T | null {
+    const value = readFact(fact, validate);
+    const refs = Object.freeze([...fact.refs]);
+    evidence.push(Object.freeze({ path, kind: fact.kind, refs }));
+    if (value === null) {
+      report("UNRESOLVED", "unknown", path, refs, `Evidence is ${fact.kind}`, "Confirm this field");
+    } else if (fact.kind !== "verified") {
+      report("ASSUMPTION", "advisory", path, refs,
+        fact.kind === "estimate" ? "Using an estimate" : "Using traveller input", "Check this assumption");
+    }
+    return value;
+  }
+
+  function checkLimit(time: Time, limit: EpochMinute, code: Code, path: string,
+                      refs: readonly string[], label: string, action: string) {
+    if (time.earliest > limit) {
+      report(code, "conflict", path, refs, `${label} at least ${time.earliest - limit} min late`, action);
+    } else if (time.range && time.range[1] > limit) {
+      report(code === "RETURN_LATE" ? "RETURN_RANGE" : code, "unknown", path, refs,
+        `${label} may be ${time.range[1] - limit} min late`, action);
+    }
+  }
+
+  function journey(index: number): Span<Minutes> | null {
+    const leg = legs[index];
+    if (!leg) throw new TypeError("Missing journey leg");
+    return resolve(`legs[${index}].duration`, leg.duration, durationBounds);
+  }
+
+  let ready: Time = { earliest: depart, range: span(depart, depart) };
+  let previousEnd: Time | undefined;
+  for (const [i, stop] of stops.entries()) {
+    const path = `stops[${i}]`;
+    const planned = epochMinute(stop.start);
+    const pause = minutes(stop.breakAfter);
+    const arrival = after(ready, journey(i));
+    const duration = resolve(path + ".duration", stop.duration, visitBounds);
+    const hours = resolve(path + ".hours", stop.hours, windowRule);
+    const hoursRefs = stop.hours.refs.length ? stop.hours.refs : [path + ".hours"];
+
+    // Check the submitted commitments independently of accumulated delays.
+    if (previousEnd) {
+      checkLimit(previousEnd, planned, "OVERLAP", path + ".start",
+        [`stops[${i - 1}].duration`, `stops[${i - 1}].breakAfter`],
+        "Previous visit and break finish", "Review the planned gap");
+    }
+    checkLimit(arrival, planned, "LATE_ARRIVAL", path + ".start",
+      [`legs[${i}].duration`], "Arrival", "Review departure and preceding travel");
+
+    const window = hours?.closed === false ? hours : null;
+    if (hours?.closed) {
+      report("CLOSED", "conflict", path + ".hours", hoursRefs, "Closed for this visit", "Check another date");
+    } else if (window && planned < window.open) {
+      report("BEFORE_OPEN", "conflict", path + ".start", hoursRefs,
+        `Planned start is ${window.open - planned} min before opening`, "Review the planned start");
+    }
+
+    const start = waitUntil(arrival, planned, window?.open);
+    const completion = finishVisit(start, duration);
+    if (window) {
+      if (window.ticketCutoff !== null) checkLimit(start, window.ticketCutoff, "TICKET_CUTOFF",
+        path + ".start", hoursRefs, "Ticket purchase", "Check the ticket cutoff");
+      if (window.lastEntry !== null) checkLimit(start, window.lastEntry, "LAST_ENTRY",
+        path + ".start", hoursRefs, "Entry", "Check last admission");
+      checkLimit(completion, window.close, "AFTER_CLOSE", path + ".duration",
+        hoursRefs, "Exit", "Check closing time and visit length");
+    }
+
+    projections.push(Object.freeze({
+      plannedStart: planned, arrival: arrival.range, start: start.range, completion: completion.range,
+    }));
+    const rest = span(pause, pause);
+    const submitted = { earliest: planned, range: span(planned, planned) };
+    previousEnd = after(finishVisit(submitted, duration), rest);
+    ready = after(completion, rest);
+  }
+
+  const home = after(ready, journey(stops.length));
+  const returnPath = `legs[${stops.length}].duration`;
+  checkLimit(home, deadline, "RETURN_LATE", "deadline", [returnPath], "Return", "Review the return journey");
+  if (!home.range) {
+    const gaps = findings.filter(f => f.code === "UNRESOLVED" && f.path.endsWith(".duration"));
+    report("RETURN_UNKNOWN", "unknown", "deadline", gaps.map(f => f.path),
+      "Return time cannot be projected", "Confirm missing durations");
+  }
+
+  const verdict = findings.some(f => f.status === "conflict") ? "conflict"
+    : findings.some(f => f.status === "unknown") ? "needs_confirmation" : "meets_checked";
+  return Object.freeze({
+    verdict, stops: Object.freeze(projections), returnAt: home.range,
+    evidence: Object.freeze(evidence), findings: Object.freeze(findings),
+  });
+}

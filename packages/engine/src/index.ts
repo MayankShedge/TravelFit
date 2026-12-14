@@ -5,3 +5,6 @@ export type { Fact } from "./domain/fact.js";
 export {
   evaluateBudget, type BudgetFinding, type BudgetInput, type BudgetResult, type Expense,
 } from "./budget.js";
+export { epochMinute, addMinutes, type EpochMinute } from "./domain/time.js";
+export type { ScheduleInput, ScheduleStop, WindowRule } from "./schedule-input.js";
+export { evaluateSchedule, type ScheduleResult, type StopProjection, type TemporalFinding } from "./schedule.js";

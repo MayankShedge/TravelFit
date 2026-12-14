@@ -40,7 +40,7 @@ Basic offline itinerary access and collaboration are post-MVP candidates only. K
 
 | Phase | Outcome and exit check |
 |---|---|
-| 1 | HLD and [audit LLD](LLD.md) approved. Tasks 1.1–1.2 complete through single-traveller budget evaluation. Represent dated events, cross-midnight intervals and daily versus trip-wide limits. Build the four-stop guest audit first, then complete the preview before adding private profiles and persistence. |
+| 1 | HLD and [audit LLD](LLD.md) approved. Tasks 1.1–1.3 complete through budget and fixed-order schedule evaluation, including midnight rollover. Daily versus trip-wide limits remain future work. Build the four-stop guest audit first, then complete the preview before adding private profiles and persistence. |
 | 2A–2B · Internal engineering MVP | Deliver Discover, Plan and Audit for same-day car and public transport plans with labelled traveller inputs or curated connections. Validate manual entry, deterministic checks and optimization against shared test cases before expansion. |
 | 2C · Expanded functional MVP | Add two-to-three-day weekends, overnight transitions and daily budgets. Test midnight boundaries and return dates. Include reviewed pasted-text extraction if accuracy, privacy and zero-cost operation are feasible. Record blockers and retain manual entry. |
 | 3 · Public portfolio-ready flagship | Deploy evidence-grounded retrieval, stateful agentic execution and bounded replanning. Trace evidence and changes, require user review and re-audit deterministically. Evaluate against the deterministic baseline, including missing evidence and provider outages. |

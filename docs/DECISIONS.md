@@ -107,3 +107,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | ID | Decision and rationale |
 |---|---|
 | D59 | Owner accepted Task 1.1 at private checkpoint `dd84364` and authorized Task 1.2 only. Evaluate one budget with safe range arithmetic, labelled assumptions and explicit gaps. A known minimum over the cap takes precedence over missing costs. Further development, commits and pushes require approval. |
+| D60 | Owner approved Task 1.2 at checkpoint `e051bae` and authorized Task 1.3 only. Distinguish absolute epoch minutes from durations, preserve fixed commitments, propagate uncertainty, and check return deadlines and basic normalized admission rules independently of providers. No audit integration, commit or push authorized. |
