@@ -8,3 +8,6 @@ export {
 export { epochMinute, addMinutes, type EpochMinute } from "./domain/time.js";
 export type { ScheduleInput, ScheduleStop, WindowRule } from "./schedule-input.js";
 export { evaluateSchedule, type ScheduleResult, type StopProjection, type TemporalFinding } from "./schedule.js";
+export {
+  audit, RULES_VERSION, type AuditResult, type CatalogueEntry, type Leg, type Snapshot, type Trip, type Visit,
+} from "./audit.js";

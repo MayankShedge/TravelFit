@@ -14,7 +14,7 @@ One npm workspace with one lockfile and strict TypeScript. Create directories on
 | `apps/web/src` | React form, API client and result views | Session memory only. Reload loses guest drafts. |
 | `db/migrations`, `tests/fixtures`, `tests/e2e` | SQL history, synthetic inputs and Playwright journeys | Repeatable tests without private research data. |
 
-Interfaces below describe responsibilities. Domain numbers are distinct branded safe integers. No packages, web globals, filesystem, database, randomness, timers or environment reads inside the engine.
+The sketches below describe responsibilities. See the implemented [audit types](../packages/engine/src/audit.ts) for the normalized engine contract. Domain numbers are distinct branded safe integers. No packages, web globals, filesystem, database, randomness, timers or environment reads inside the engine.
 
 ```ts
 type Span<T> = readonly [T, T] // inclusive bounds, exact when equal
@@ -123,6 +123,10 @@ Same-origin JSON. These abbreviated catalogue results and the full audit example
 Missing duration makes dependent projections null. Internally, non-negative journeys and positive visits still give a lower bound for independently provable violations. Findings reference paths or citations. The evidence list maps paths to classifications and references, including assumptions. No evidence resolution or calendar parsing occurs here.
 
 **Property assumptions.** With fixed order, commitments, windows, breaks and safe integer sums, addition and maximum preserve endpoint order. Increasing duration bounds cannot advance either return bound. Waiting may absorb a delay. The deadline only classifies the result, so relaxing it cannot worsen a deadline finding. Missing durations cannot establish a pass. Replay uses the same normalized inputs without mutation.
+
+**Unified audit · Task 1.4.** `audit(trip, snapshot)` accepts a read-only catalogue Map of resolved entries, a version, UTC `asOf` (seconds or milliseconds with Z) and matching `rulesVersion` (`audit-1`). Supply visit durations as facts. Missing IDs and malformed facts are errors. Omitted fee, leg cost or extras become unknown. One admission per occurrence, one charge per leg and one extras slot give 2n + 2 expected expenses. The caller must exclude fares and admissions from extras.
+
+Both evaluator results are retained. The frozen summary includes per-charge evidence, known cost bounds, completeness, return projection and replay metadata. Findings follow incoming leg then visit, return leg, budget and deadline, ordered by code within each group. The engine uses `COST_UNRESOLVED` for missing fares. The HTTP example illustrates future presentation. Retain the original normalized trip and matching immutable snapshot for replay. Metadata alone cannot reconstruct them.
 
 **Approved guardrails for the slice.** Reject compressed bodies, non-JSON and payloads over 16 KiB. Bound IDs to 64 ASCII letters, digits, underscore or hyphen. No public writes or arbitrary queries. Limit per client to 30 audits and 60 catalogue reads per minute using a bounded expiring counter in one process. Trust only configured proxy hops. Limit to eight simultaneous audits, 1 s database statement timeout and 3 s overall request deadline with cancellation. The engine uses bounded input and work, never an internal timer. Shared IPs can hit these conservative caps. Reassess before scaling.
 
