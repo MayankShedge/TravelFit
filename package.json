@@ -7,6 +7,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
     "check": "npm run typecheck && npm test",
+    "db:migrate": "node db/migrate.mjs",
+    "db:test": "node --test db/test/catalogue.test.mjs",
     "db:check:dev": "node db/local/check.mjs dev",
     "db:check:test": "node db/local/check.mjs test"
   },

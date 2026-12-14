@@ -1,8 +1,5 @@
 // Local smoke check only. Never accept an arbitrary connection URL or default target.
-import { readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { parseEnv } from "node:util";
+import { localConfig } from "./connection.mjs";
 import { Pool } from "pg";
 
 const target = process.argv[2];
@@ -16,17 +13,8 @@ const user = `${database}_app`;
 const other = target === "test" ? "travelfit_dev" : "travelfit_test";
 
 async function check() {
-  const file = join(homedir(), ".config", "travelfit", user + ".env");
-  const info = statSync(file);
-  if (info.uid !== process.getuid() || (info.mode & 0o077) !== 0) {
-    throw new Error("Unsafe credential file permissions");
-  }
-  const { PGPASSWORD: password } = parseEnv(readFileSync(file, "utf8"));
-  if (!password) throw new Error("Missing password");
-
   const pool = new Pool({
-    host: "/tmp", port: 5432, user, database, password, ssl: false,
-    max: 1, connectionTimeoutMillis: 5000, statement_timeout: 3000,
+    ...localConfig(target, "app"), max: 1, statement_timeout: 3000,
   });
   try {
     const { rows: [row] } = await pool.query(`

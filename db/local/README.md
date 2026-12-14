@@ -43,3 +43,20 @@ psql -X -h /tmp -p 5432 -U travelfit_test_app -d travelfit_test -f db/local/spat
 These controls protect against configuration mistakes. The local macOS account controls all four files and has administrator access through Postgres.app. Keep production credentials out of this environment.
 
 References: [PostgreSQL authentication](https://www.postgresql.org/docs/17/auth-pg-hba-conf.html), [PostGIS distance](https://postgis.net/docs/ST_Distance.html), [node-postgres queries](https://node-postgres.com/features/queries).
+
+## Catalogue migrations · Task 2.2
+
+Use the existing local setup. Never repeat provisioning on an existing cluster. Run from the project root, test first.
+
+```sh
+npm run db:migrate -- test
+npm run db:test
+# Only after reviewing the passing tests
+npm run db:migrate -- dev
+```
+
+The [runner](../migrations.mjs) accepts only explicit local targets, checks the session and schema owner, then takes a transaction-scoped advisory lock. A second runner fails fast. The ordered files and SHA-256 checksums must match the prefix recorded in `travelfit.schema_migration`. Pending SQL and ledger inserts commit together or roll back together. Use consecutive three-digit filenames. Preserve applied files byte-for-byte, including line endings. Never put transaction control or nontransactional statements in a migration. Add corrections as new migrations. A checksum detects drift against the database ledger, which remains under control of the trusted schema owner.
+
+The [database suite](../test/catalogue.test.mjs) applies pending files only to test. Synthetic rows live inside rolled-back test transactions. Savepoints isolate expected errors. A forced row-security check inside a savepoint lets the owner test visibility of its own uncommitted fixtures without persisting them. Runtime permissions are checked separately with the real test reader. No schema resets or development fixtures.
+
+See [storage and replay](../../docs/LLD.md#storage-and-replay) for versioning and access rules.
