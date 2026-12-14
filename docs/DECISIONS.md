@@ -101,3 +101,9 @@ These decisions govern planning. Approval does not imply implementation or verif
 | ID | Decision and rationale |
 |---|---|
 | D58 | Approve the [LLD](LLD.md), including workspace boundaries, evidence replay, API safeguards, guest workflows, tests and incremental sequence. Task 1.1 authorizes only the local foundation and engine values. Publishing requires explicit approval. |
+
+## Increment 1 · 15 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D59 | Owner accepted Task 1.1 at private checkpoint `dd84364` and authorized Task 1.2 only. Evaluate one budget with safe range arithmetic, labelled assumptions and explicit gaps. A known minimum over the cap takes precedence over missing costs. Further development, commits and pushes require approval. |

@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 1.1 complete. Primary validation pending.** See the [technical review](docs/FEASIBILITY.md) and isolated research scripts. Only the [engine value types](packages/engine/src/index.ts) and tests are implemented.
+**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 1.2 complete. Primary validation pending.** The engine includes [domain types](packages/engine/src/index.ts) and a [deterministic budget evaluator](packages/engine/src/budget.ts). See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
 
 ## Check the engine
 
@@ -22,4 +22,4 @@ From the root with nvm loaded, use `nvm install` on a fresh machine or `nvm use`
 | [Data sources](docs/DATA_SOURCES.md) | Trace research leads and evidence requirements |
 | [Codex instructions](AGENTS.md) | Follow the session and documentation workflow |
 
-Development takes place in Codex within VS Code. Git is local only. Publishing requires separate approval.
+Development takes place in Codex within VS Code. The GitHub repository is private. Commits and pushes require explicit approval.
