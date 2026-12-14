@@ -6,6 +6,11 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "db:check:dev": "node db/local/check.mjs dev",
+    "db:check:test": "node db/local/check.mjs test"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1"
   }
 }

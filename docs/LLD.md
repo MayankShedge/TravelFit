@@ -47,7 +47,7 @@ Use ordered, checksum-tracked SQL files, each applied transactionally once. Corr
 
 | Migration | Minimum columns and constraints |
 |---|---|
-| 001_catalogue | Enable PostGIS. destination(id text PK, name, zone), attraction(id text PK, destination_id FK, name), access_point(id text PK, attraction_id FK, kind, label, location geography(Point,4326) nullable). Separate entrance, parking and transit. No spatial index before proximity queries. |
+| 001_catalogue | Require administrator-provisioned PostGIS. destination(id text PK, name, zone), attraction(id text PK, destination_id FK, name), access_point(id text PK, attraction_id FK, kind, label, location geography(Point,4326) nullable). Separate entrance, parking and transit. No spatial index before proximity queries. |
 | 002_evidence | source(id text PK, citation, reuse_basis, cleared boolean). release(version text PK, published_at timestamptz, dataset real or synthetic). entry(version, attraction_id, entrance_id, display_name, zone) with composite PK on version and attraction, matching FKs. claim(version, attraction_id, claim_id, source_id, field, value jsonb, status, valid_from date, valid_to date, checked_at timestamptz, review_by timestamptz). Composite FK to entry, FK to source and PK on version and claim_id. Check field, status, date and review ordering. |
 
 Use Zod to check fee and hours payloads on publication and read. Publish entries, source revisions and claims atomically. Freeze referenced labels, access data and source revisions. Deny changes to published records. Keep withdrawal status separately so revoked data cannot be served. Index claim lookup by version, attraction and field. One parameterized join loads selected entries and claims at the requested version. Small snapshots trade storage for consistent reads.
@@ -156,5 +156,5 @@ Later increments own discovery, greedy selection, profiles, group splitting, map
 ### Staged local prerequisites
 
 - Step 1 uses existing Git and nvm. Install Node 24 via nvm with bundled npm. Pin the resolved patch. Add TypeScript, @types/node, Vitest and fast-check as development dependencies. No global npm packages.
-- Step 3 uses Postgres.app with a PostgreSQL server, matching PostGIS extension and psql on PATH. Verify PostGIS availability and roles in separate local development and test databases before using pg and @types/pg.
+- Step 3 uses Postgres.app with a PostgreSQL server, matching PostGIS extension and psql on PATH. See [local setup](../db/local/README.md) for verified roles and PostGIS in isolated development and test databases. The local JavaScript probe uses pg. Add @types/pg when a TypeScript consumer needs it.
 - Step 4 adds Express, Zod, Supertest and relevant type packages. Step 5 adds React, React DOM, Vite, React plugin, Tailwind Vite integration, types and Playwright with Chromium. No Docker, paid account or inference key required.
