@@ -244,3 +244,12 @@ Trace a fee through [synthetic SQL](../db/test/synthetic.sql), the [resolver](..
 No unresolved blocker for local synthetic use. This technical check does not replace primary traveller validation.
 
 **Bounded local sample** · Chrome 159, production Vite preview on loopback, Node 24.24.0, local PostgreSQL 17.12/PostGIS 3.5.6, synthetic demo. One run, no load test. Load event 37.6 ms, catalogue ready 99.9 ms from navigation, refresh 56.8 ms, four-stop report 107.5 ms, tenth blank visit 60.0 ms. Interaction timings include Playwright actions and two animation frames. One GET per load or refresh and one POST per check plus browser preflight. Production JS 347.15 kB (106.11 kB gzip), CSS 20.53 kB (6.23 kB gzip). No production latency or scalability claim.
+
+## Temporary guest audit
+
+Task 5.3.1 · [Contracts](API.md#guest-only-contracts) → [auditGuest](../apps/api/src/audits/guest.ts) → [audit](../packages/engine/src/audit.ts) → [shared projection](../apps/api/src/audits/shared.ts). No database, clock, Express or AI dependency. Validation creates a detached value. Use opaque per-visit IDs as keys, never names. The caller retains names for display. Do not log raw inputs or validation exceptions.
+
+- The catalogue adapter still resolves one published version. The guest adapter builds a private Map of recursively frozen entries. Only a frozen get-only lookup escapes because freezing a Map alone cannot prevent set or delete. The normalized trip and snapshot are frozen. Only the parsed response is for eventual transport.
+- Admission flows from feePaise through checked paise and span constructors to a traveller fact. The engine charges that occurrence once at stops[i].fee, then evaluateBudget sums known bounds. Null becomes unknown and leaves the total incomplete. Keep extras separate.
+- The scheduler accepts the existing atomic WindowRule fact or a fields variant. Resolve each limit through the same evidence recorder before comparing times. Explicit absence contributes a traveller advisory. Unknown contributes a mandatory gap. Both skip just that limit. A known closing violation survives an unknown cutoff. No change to catalogue null semantics.
+- For replay supply the same input, UTC asOf, guest-1 normalization and audit-1 rules. The engine version slot identifies guest input semantics in this mode. No stored release or recoverable history. Future extraction must produce a user-reviewed draft through the same strict boundary.

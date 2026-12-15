@@ -4,7 +4,7 @@ import type { Paise } from "./domain/money.js";
 import type { Span } from "./domain/span.js";
 import type { EpochMinute } from "./domain/time.js";
 import { evaluateSchedule, type ScheduleResult, type TemporalFinding } from "./schedule.js";
-import type { ScheduleStop, WindowRule } from "./schedule-input.js";
+import type { ScheduleStop } from "./schedule-input.js";
 
 export interface Visit extends Omit<ScheduleStop, "hours"> {
   readonly id: string;
@@ -26,7 +26,7 @@ export interface Trip {
 
 export interface CatalogueEntry {
   readonly fee?: Expense["cost"];
-  readonly hours: Fact<WindowRule>;
+  readonly hours: ScheduleStop["hours"];
 }
 
 interface Replay {
@@ -61,7 +61,7 @@ export const RULES_VERSION = "audit-1";
 
 function validateSnapshot({ version, rulesVersion, asOf, entries }: Snapshot): void {
   if (typeof version !== "string" || !version.trim() || typeof entries?.get !== "function") {
-    throw new TypeError("Expected a versioned catalogue lookup");
+    throw new TypeError("Expected a versioned snapshot lookup");
   }
   if (rulesVersion !== RULES_VERSION) throw new RangeError("Unsupported audit rules version");
   // Only explicit UTC instants. Round-trip to reject normalized invalid dates such as Feb 30.

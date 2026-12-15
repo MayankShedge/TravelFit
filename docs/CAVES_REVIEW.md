@@ -1,6 +1,6 @@
 # Bhaja and Karla · Task 5.2 · 16 December 2026 IST
 
-**Decision requested** — keep ingestion and publication blocked. Build a guest-only audit first, subject to approval. Stop desk research until new evidence arrives. [Technical comparison](#guest-audit-options) below.
+**Approved at 1bc65c1** — ingestion and publication remain blocked. Option B selected. See [guest implementation](LLD.md#temporary-guest-audit). Stop desk research until new evidence arrives. [Technical comparison](#guest-audit-options) below.
 
 ## Two bounded passes
 
@@ -66,13 +66,13 @@ The current [editor](../apps/web/src/main.tsx) requires a populated catalogue. [
 
 | | A · Fill catalogue gaps | B · Guest-only itinerary |
 |---|---|---|
-| Request | Keep release and IDs. Add optional per-visit fee and hours assumptions, nullable duration alongside existing minutes or catalogue choice. | Separate strict guest request without version, source IDs or catalogue references. Keep names in browser memory indexed by visit. No coordinates needed. |
+| Request | Keep release and IDs. Add optional per-visit fee and hours assumptions, nullable duration alongside existing minutes or catalogue choice. | Separate strict guest request without version, source IDs or catalogue references. Task 5.3.1 accepts bounded names and drops them before evaluation. No coordinates needed. |
 | Snapshot | Resolve first. Preserve original diagnostics. Overlay only absent or explicitly unknown fields on a detached per-occurrence lookup. Map back to original IDs for repeats. | Use server-assigned occurrence IDs, frozen request-only lookup, selected-day bounds, server asOf, rules and guest format revision. No release query. |
 | Disagreement | Never overwrite a verified fact, estimate, closure, conflict, expired or reported evidence. Flag incompatible inputs and require review. Require explicit gap selection. | No catalogue matching, overrides or inferred identity by name. Label “Traveller assumptions only · catalogue not checked”. Never silently switch after a failed catalogue request. |
 | Response and UI | Keep release metadata and diagnostics. Show original gap alongside traveller attribution. | Separate guest response with shared budget, schedule and findings, no fictional dataset, publication timestamp or claim IDs. Allow empty-state access and retain stale-response guards. |
 | Rough effort including tests | 10–16 h, requires existing eligible stops. | 14–22 h, usable with zero records. Mixed itineraries deferred. |
 
-**Recommend B first.** Proposed separate POST /api/v1/guest-audits reusing the existing limits and error handling. Inputs use ordered integer paise pairs or null, positive whole visit minutes or null and a single same-day window or null. [WindowRule](../packages/engine/src/schedule-input.ts) uses null cutoffs to mean explicitly absent. Accept a window only with explicit confirmation of separate limits or their absence. Otherwise leave hours unresolved. Do not silently infer unrestricted entry. No admission duplication in extras.
+**Recommend B first.** Proposed separate POST /api/v1/guest-audits reusing the existing limits and error handling. Inputs use ordered integer paise pairs or null, positive whole visit minutes or null and a single same-day window or null. [WindowRule](../packages/engine/src/schedule-input.ts) uses null cutoffs to mean explicitly absent. Task 5.3.1 supports partial hours through independent facts. Unknown restrictions remain unresolved. Do not silently infer unrestricted entry. No admission duplication in extras.
 
 For either option keep 1–10 visits, n+1 legs, 16 KiB, bounded integers, same-day +05:30 validation, concurrency and rate limits. Reject forged status, refs, source and unexpected keys. Bound and render names as text. No request bodies in logs, database writes, browser persistence or analytics. Replay needs the same normalized input and evaluation metadata. Future AI can populate a reviewable draft only. Require user confirmation and identical validation.
 

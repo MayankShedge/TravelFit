@@ -1,6 +1,6 @@
 # TravelFit data sources and evidence
 
-## Task 5.2 · 16 December 2026 · Awaiting review
+## Task 5.2 · 16 December 2026 · Approved, ingestion blocked
 
 [Two-pass cave review, source policies and inquiry](CAVES_REVIEW.md). No newly eligible gates or dated operating claims. Retain the original manifest and private conflicting leads. Await direct evidence before reopening research.
 

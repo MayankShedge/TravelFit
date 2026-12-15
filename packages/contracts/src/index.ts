@@ -53,11 +53,14 @@ const leg = z.strictObject({
   duration: range(minutes).nullable(), costPaise: range(money).nullable(),
 });
 
-export const auditRequest = z.strictObject({
-  version: catalogueId, date: z.iso.date(), zone: z.literal("Asia/Kolkata"),
+const itinerary = {
+  date: z.iso.date(), zone: z.literal("Asia/Kolkata"),
   depart: localTime, deadline: localTime, capPaise: money, extrasPaise: range(money).nullable(),
-  stops: z.array(stop).min(1).max(10), legs: z.array(leg).min(2).max(11),
-}).superRefine((input, ctx) => {
+  legs: z.array(leg).min(2).max(11),
+};
+
+function validateDay(input: { date: string; depart: string; deadline: string;
+  legs: unknown[]; stops: { start: string }[] }, ctx: z.RefinementCtx) {
   function invalid(path: (string | number)[]) {
     ctx.addIssue({ code: "custom", path, message: "Invalid itinerary field" });
   }
@@ -67,7 +70,11 @@ export const auditRequest = z.strictObject({
   input.stops.forEach((visit, i) => {
     if (visit.start.slice(0, 10) !== input.date) invalid(["stops", i, "start"]);
   });
-});
+}
+
+export const auditRequest = z.strictObject({
+  version: catalogueId, ...itinerary, stops: z.array(stop).min(1).max(10),
+}).superRefine(validateDay);
 export type AuditRequest = z.infer<typeof auditRequest>;
 
 const verdict = z.enum(["conflict", "needs_confirmation", "meets_checked"]);
@@ -102,3 +109,52 @@ export const auditResponse = z.strictObject({
   findings: z.array(finding), evidence: z.array(evidence),
 });
 export type AuditResponse = z.infer<typeof auditResponse>;
+
+// Guest fields are explicit. "none" asserts no limit, null leaves that check unresolved.
+const limit = z.union([localTime, z.literal("none")]).nullable();
+const guestHours = z.union([
+  z.strictObject({ closed: z.literal(true) }),
+  z.strictObject({
+    closed: z.literal(false).nullable(), open: limit, close: limit, ticketCutoff: limit, lastEntry: limit,
+  }),
+]).nullable();
+const guestStop = stop.extend({
+  name: z.string().max(100).regex(/^[^\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u).trim().min(1),
+  duration: minutes.min(1).nullable(),
+  feePaise: range(money).nullable(),
+  hours: guestHours,
+});
+
+export const guestAuditRequest = z.strictObject({
+  mode: z.literal("guest"), ...itinerary, stops: z.array(guestStop).min(1).max(10),
+}).superRefine(validateDay).superRefine(({ date, stops }, ctx) => {
+  const ids = new Set<string>();
+  stops.forEach(({ id, hours }, i) => {
+    function invalid(...path: string[]) {
+      ctx.addIssue({ code: "custom", path: ["stops", i, ...path], message: "Invalid guest visit" });
+    }
+    if (ids.has(id)) invalid("id");
+    ids.add(id);
+    if (!hours || hours.closed) return;
+    for (const key of ["open", "close", "lastEntry", "ticketCutoff"] as const) {
+      const time = hours[key];
+      if (!time || time === "none") continue;
+      if (time.slice(0, 10) !== date) invalid("hours", key);
+      if (hours.close && hours.close !== "none" &&
+          (time > hours.close || (key === "open" && time === hours.close))) invalid("hours", key);
+    }
+  });
+});
+export type GuestAuditRequest = z.infer<typeof guestAuditRequest>;
+
+const guestEvidence = z.array(attribution.extend({
+  kind: z.enum(["traveller", "unknown"]), refs: z.array(label).max(0),
+}));
+export const guestAuditResponse = auditResponse.omit({
+  version: true, dataset: true, publishedAt: true, resolverVersion: true, evidence: true,
+}).extend({
+  mode: z.literal("guest"), inputVersion: z.literal("guest-1"),
+  budget: auditResponse.shape.budget.extend({ evidence: guestEvidence }),
+  schedule: auditResponse.shape.schedule.extend({ evidence: guestEvidence }),
+});
+export type GuestAuditResponse = z.infer<typeof guestAuditResponse>;

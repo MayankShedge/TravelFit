@@ -14,12 +14,23 @@ export type WindowRule =
       readonly ticketCutoff: EpochMinute | null;
     };
 
+// Independent limits keep a known closing time usable even if ticket sales are unresolved.
+type Limit = Fact<EpochMinute | "none">;
+type OperatingFields = {
+  readonly kind: "fields";
+  readonly closed: Fact<boolean>;
+  readonly open: Limit;
+  readonly close: Limit;
+  readonly lastEntry: Limit;
+  readonly ticketCutoff: Limit;
+};
+
 type Duration = Fact<Span<Minutes>>;
 export interface ScheduleStop {
   readonly start: EpochMinute;
   readonly duration: Duration;
   readonly breakAfter: Minutes;
-  readonly hours: Fact<WindowRule>;
+  readonly hours: Fact<WindowRule> | OperatingFields;
 }
 
 export interface ScheduleInput {

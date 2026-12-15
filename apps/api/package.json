@@ -10,7 +10,7 @@
     "pretypecheck": "npm run build -w @travelfit/contracts",
     "typecheck": "tsc -p tsconfig.json",
     "pretest": "npm run build -w @travelfit/contracts",
-    "test": "vitest run test/evidence.test.ts test/snapshot.test.ts test/http.test.ts test/server.test.ts test/catalogue-http.test.ts test/audits.test.ts",
+    "test": "vitest run test/evidence.test.ts test/snapshot.test.ts test/guest.test.ts test/http.test.ts test/server.test.ts test/catalogue-http.test.ts test/audits.test.ts",
     "pretest:db": "npm run build -w @travelfit/contracts",
     "test:db": "vitest run test/catalogue.test.ts test/audit.db.test.ts test/health.db.test.ts test/catalogue-http.db.test.ts test/audits.db.test.ts test/workflow.db.test.ts test/demo.db.test.ts",
     "predemo": "npm run build",

@@ -145,3 +145,24 @@ Before publishing any real claim, verify legal reuse, applicable attribution, fr
 - Use exactly http://127.0.0.1:5173 in the browser. A different host or port needs a matching `TRAVELFIT_CORS_ORIGIN` and restart. Set `TRAVELFIT_API_ORIGIN` before starting Vite. No credentials belong there.
 - For occupied ports stop only your own prior process or choose a free API port and match the frontend origin. Ctrl+C stops interactive processes. Browser tests use installed Chrome with their own API and production preview. Free 14318 and 15173 before running them.
 - An empty ordinary catalogue is correct. For a missing demo, run `npm run db:test` with the configured test database and restart the explicit launcher. Never seed development. For stale compiled schemas rebuild both workspaces and reload the browser. Reload discards the draft.
+
+## Guest-only contracts
+
+Task 5.3.1 provides in-process [shared schemas](../packages/contracts/src/index.ts) only. No guest HTTP route. Existing catalogue requests still require version and existing responses still identify a published dataset.
+
+GuestAuditRequest replaces version with mode "guest". Reuse the trip date, Asia/Kolkata, depart, deadline, capPaise, extrasPaise and n+1 legs. Each of 1–10 stops requires a unique 1–64 character ASCII letter/digit/underscore/hyphen ID, a nonblank display name up to 100 UTF-16 units, start, breakAfter, duration (1–1440 whole minutes or null), feePaise (ordered pair or null) and hours. Render names as untrusted text. IDs should contain no personal data. Example stop for 2026-12-20 with an unknown sales cutoff and explicitly assumed absence of a last-entry limit:
+
+```json
+{
+  "id": "v1", "name": "Example garden", "start": "2026-12-20T10:00+05:30",
+  "duration": 30, "breakAfter": 0, "feePaise": [0, 0],
+  "hours": {
+    "closed": false, "open": "2026-12-20T09:00+05:30", "close": "2026-12-20T17:00+05:30",
+    "ticketCutoff": null, "lastEntry": "none"
+  }
+}
+```
+
+Use hours null for wholly unknown, {"closed":true} for assumed closure, otherwise closed false or null plus all four limits. Each is a same-day timestamp, "none" or null. Omission is invalid. Use [n,n] for an exact paise value. Guest evidence kinds are traveller or unknown only.
+
+GuestAuditResponse shares checks, date, zone, rulesVersion and asOf. It supplies mode "guest" and inputVersion "guest-1" without catalogue metadata or claim rows. Evidence refs are empty. Finding refs can point to input paths. Meets_checked covers the supplied assumptions only. Task 5.3.2 must retain the raw 16 KiB transport cap, rate and execution limits, server-supplied UTC evaluation time and safe errors.

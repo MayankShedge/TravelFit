@@ -54,6 +54,8 @@ Each row connects a user problem to one functional requirement and a future acce
 
 ### Decision rules and fallbacks
 
+Approved Option B (D76) extends FR03. A traveller can check a temporary itinerary without catalogue membership. Each occurrence has its own costs, duration and operating assumptions. Preserve unanswered checks alongside proven violations. A positive result is conditional on supplied inputs. Never publish or retain guest values as catalogue evidence.
+
 - Report **Conflicts detected** for any established hard violation, otherwise **Needs confirmation** for unresolved mandatory checks, otherwise **Meets checked requirements** under displayed assumptions. Keep secondary gaps visible. No aggregate score or unconditional feasibility guarantee.
 - Use supported cost and duration ranges. If the lower bound exceeds a maximum, flag a conflict. If the range crosses it, mark uncertain. A complete upper bound within the limit passes only under those assumptions. Unknown values never become zero.
 - Distinguish a proven contradiction from an incomplete search. Retain partial findings and request missing inputs. Recheck the entire revision, including downstream costs and return legs. Never relax a requirement silently.

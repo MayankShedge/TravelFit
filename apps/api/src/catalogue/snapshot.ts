@@ -1,5 +1,6 @@
+import { freezeTree, selectedDay } from "../audits/shared.js";
 import {
-  audit, epochMinute, RULES_VERSION, span, type CatalogueEntry, type Snapshot, type Trip, type Visit,
+  audit, epochMinute, RULES_VERSION, type CatalogueEntry, type Snapshot, type Trip, type Visit,
 } from "../../../../packages/engine/src/index.js";
 import { evaluationInstant, EvidenceError, resolveEvidence } from "./evidence.js";
 import { identifier, type Release } from "./records.js";
@@ -11,20 +12,6 @@ type Resolution = ReturnType<typeof resolveEvidence>;
 export type AuditDraft = Omit<Trip, "stops"> & {
   readonly stops: readonly (Omit<Visit, "duration"> & { duration: Visit["duration"] | "catalogue" })[];
 };
-
-// Only detached plain values and arrays. Map mutation cannot be prevented by freeze.
-function freezeTree<T>(value: T): T {
-  if (value && typeof value === "object") {
-    for (const child of Object.values(value)) freezeTree(child);
-    Object.freeze(value);
-  }
-  return value;
-}
-
-function selectedDay(date: string) {
-  const midnight = Date.parse(date + "T00:00:00+05:30") / 60000;
-  return span(epochMinute(Math.max(0, midnight)), epochMinute(midnight + 1439));
-}
 
 export async function buildSnapshot(reader: Reader, selection: Selection, ids: readonly string[]) {
   const { version, dataset, date, asOf } = selection;

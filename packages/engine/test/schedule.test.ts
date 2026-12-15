@@ -196,3 +196,25 @@ describe("invalid schedules", () => {
     }
   });
 });
+
+describe("independent operating limits", () => {
+  const fields = {
+    kind: "fields", closed: missing, open: missing, lastEntry: missing,
+    close: { kind: "traveller", value: at(29), refs: [] },
+    ticketCutoff: { kind: "traveller", value: "none", refs: [] },
+  } as const;
+
+  it("keeps a proven closing violation alongside unknown closure and admission", () => {
+    const result = run({ stops: [{ ...visit(20), hours: fields }] });
+    expect(result.findings).toContainEqual(expect.objectContaining({
+      code: "AFTER_CLOSE", lateMinutes: 1, refs: ["stops[0].hours.close"],
+    }));
+    expect(result.findings.filter(f => f.code === "UNRESOLVED").map(f => f.path)).toEqual([
+      "stops[0].hours.closed", "stops[0].hours.open", "stops[0].hours.lastEntry",
+    ]);
+  });
+
+  it("validates numeric limits even when supplied outside the API", () => {
+    expect(() => run({ stops: [{ ...visit(20), hours: { ...fields, open: fields.close } }] })).toThrow(RangeError);
+  });
+});

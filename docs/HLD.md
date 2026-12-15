@@ -31,6 +31,10 @@ flowchart LR
 - **Catalogue and transport** — attach scoped, dated claims and review status. Resolve each directed leg with origin, destination, mode and departure context. Return time and cost ranges, provenance and gaps. Start with supplied or curated legs. Optional GTFS, OSRM or hosted adapters return the same information. Never infer a reverse leg or a road time from straight-line distance.
 - **Engine** — no database, clock, HTTP or LLM calls. Receive explicit evaluation time, requirements, ordered stops or candidates, legs and evidence. Share interval, cost, opening, transfer and traveller checks across all three flows. Return structured findings with affected item, arithmetic, source or assumption, uncertainty and next action. Same snapshot and tie-breaks give repeatable results.
 
+## Temporary guest path · D76
+
+[Guest normalization](../apps/api/src/audits/guest.ts) turns a validated request into a detached trip and per-visit lookup, using the same engine and result projection as the catalogue service. No catalogue read, persistence, source claims or implicit clock. Mode selection is explicit. Never switch to this path on catalogue failure. Only the in-process path exists at Task 5.3.1.
+
 ## First vertical slice · Audit
 
 One guest, same-day Maharashtra trip, four ordered stops, five directed legs including outbound and return, one INR cap and a return deadline. Include departure, dated planned starts, durations, costs, breaks and known operational limits. Accept explicit unknowns. Limit the first form to one traveller. No login, trip storage, map, optimizer, agents or routing service.

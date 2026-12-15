@@ -3,7 +3,7 @@ import type { Fact } from "./domain/fact.js";
 import { span, type Span } from "./domain/span.js";
 import { addMinutes, advance, epochMinute, type EpochMinute } from "./domain/time.js";
 import {
-  durationBounds, readFact, validateSchedule, visitBounds, windowRule, type ScheduleInput,
+  durationBounds, readFact, validateSchedule, visitBounds, windowRule, type ScheduleInput, type ScheduleStop,
 } from "./schedule-input.js";
 
 type Range = Span<EpochMinute>;
@@ -100,6 +100,27 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     return value;
   }
 
+  function operatingHours(path: string, hours: ScheduleStop["hours"]) {
+    if (hours.kind !== "fields") return resolve(path, hours, windowRule);
+    const closed = resolve(path + ".closed", hours.closed, value => {
+      if (typeof value !== "boolean") throw new TypeError("Expected closure assumption");
+      return value;
+    });
+    const fields = hours;
+    function limit(key: "open" | "close" | "ticketCutoff" | "lastEntry") {
+      const value = resolve(path + "." + key, fields[key], t => t === "none" ? t : epochMinute(t));
+      // Unknowns have already emitted a mandatory finding. Only numeric limits can be compared.
+      return value === "none" ? null : value;
+    }
+    const open = limit("open"), close = limit("close");
+    const ticketCutoff = limit("ticketCutoff"), lastEntry = limit("lastEntry");
+    if (close !== null && ((open !== null && open >= close) ||
+        (ticketCutoff !== null && ticketCutoff > close) || (lastEntry !== null && lastEntry > close))) {
+      throw new RangeError("Invalid operating limits");
+    }
+    return { closed, open, close, ticketCutoff, lastEntry };
+  }
+
   function checkLimit(time: Time, limit: EpochMinute, code: Code, path: string,
                       refs: readonly string[], label: string, action: string) {
     if (time.earliest > limit) {
@@ -126,8 +147,11 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     const pause = minutes(stop.breakAfter);
     const arrival = after(ready, journey(i));
     const duration = resolve(path + ".duration", stop.duration, visitBounds);
-    const hours = resolve(path + ".hours", stop.hours, windowRule);
-    const hoursRefs = stop.hours.refs.length ? stop.hours.refs : [path + ".hours"];
+    const hours = operatingHours(path + ".hours", stop.hours);
+    const hoursRefs = (field: string) => {
+      if (stop.hours.kind === "fields") return [path + ".hours." + field];
+      return stop.hours.refs.length ? stop.hours.refs : [path + ".hours"];
+    };
 
     // Check the submitted commitments independently of accumulated delays.
     if (previousEnd) {
@@ -138,15 +162,15 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     checkLimit(arrival, planned, "LATE_ARRIVAL", path + ".start",
       [`legs[${i}].duration`], "Arrival", "Review departure and preceding travel");
 
-    const window = hours?.closed === false ? hours : null;
+    const window = hours && !hours.closed ? hours : null;
     if (hours?.closed) {
-      report("CLOSED", "conflict", path + ".hours", hoursRefs, "Closed for this visit", "Check another date");
-    } else if (window && planned < window.open) {
-      report("BEFORE_OPEN", "conflict", path + ".start", hoursRefs,
+      report("CLOSED", "conflict", path + ".hours", hoursRefs("closed"), "Closed for this visit", "Check another date");
+    } else if (window && window.open !== null && planned < window.open) {
+      report("BEFORE_OPEN", "conflict", path + ".start", hoursRefs("open"),
         `Planned start is ${window.open - planned} min before opening`, "Review the planned start");
     }
 
-    const start = waitUntil(arrival, planned, window?.open);
+    const start = waitUntil(arrival, planned, window?.open ?? undefined);
     const completion = finishVisit(start, duration);
     if (visitWindow) {
       // Even after a gap, the visit must fit at its earliest possible start.
@@ -158,11 +182,11 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     }
     if (window) {
       if (window.ticketCutoff !== null) checkLimit(start, window.ticketCutoff, "TICKET_CUTOFF",
-        path + ".start", hoursRefs, "Ticket purchase", "Check the ticket cutoff");
+        path + ".start", hoursRefs("ticketCutoff"), "Ticket purchase", "Check the ticket cutoff");
       if (window.lastEntry !== null) checkLimit(start, window.lastEntry, "LAST_ENTRY",
-        path + ".start", hoursRefs, "Entry", "Check last admission");
-      checkLimit(completion, window.close, "AFTER_CLOSE", path + ".duration",
-        hoursRefs, "Exit", "Check closing time and visit length");
+        path + ".start", hoursRefs("lastEntry"), "Entry", "Check last admission");
+      if (window.close !== null) checkLimit(completion, window.close, "AFTER_CLOSE", path + ".duration",
+        hoursRefs("close"), "Exit", "Check closing time and visit length");
     }
 
     projections.push(Object.freeze({
