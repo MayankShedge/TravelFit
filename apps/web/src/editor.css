@@ -1,0 +1,67 @@
+.editor { padding: 32px 0; border-bottom: 1px solid #cfdfd6; }
+.editor :is(input, select, button, [tabindex]), #itinerary { scroll-margin-block: 115px; }
+.editor :is(fieldset, label, .control, select, input) { min-width: 0; }
+.editor :is(.panel, .visit, .feedback) {
+  background: white; border: 1px solid #d9e4dd; border-radius: 16px;
+  padding: clamp(16px, 2vw, 26px); margin-block: 16px;
+  box-shadow: 0 3px 10px #123d3008;
+}
+.editor .hint { font-size: 14px; color: var(--color-muted); margin-top: 6px; }
+.editor a { color: var(--color-forest); font-weight: 600; text-decoration: underline; }
+.editor .row-title, .actions, .tools, .visit h3 { display: flex; gap: 10px; align-items: center; }
+.row-title { flex-wrap: wrap; justify-content: space-between; }
+.editor .panel + .row-title, #add-visit + h2 { margin-top: 30px; }
+.outline-action, .tools button {
+  min-height: 44px; color: var(--color-forest); font-size: 14px; font-weight: 600;
+  border: 1px solid #aecac0; padding-inline: 15px; background: white; border-radius: 10px; cursor: pointer;
+}
+.outline-action:hover, .tools button:hover { background: #e7f2eb; }
+.editor button:disabled { opacity: .5; cursor: default; }
+.editor label { display: block; font-size: 14px; font-weight: 600; }
+.editor label span { color: var(--color-muted); font-weight: 450; }
+.editor :is(select, input) {
+  display: block; width: 100%; margin-top: 6px; min-height: 46px; border: 1px solid #b6cdc4;
+  padding: 8px 11px; border-radius: 9px; background-color: #fcfefc; font-size: 16px; font-weight: 400;
+}
+.editor select { appearance: auto; text-overflow: ellipsis; }
+.editor [aria-invalid="true"] { border-color: #b4422e; background-color: #fff8f6; }
+.editor small, #route-error, .actions p { color: #992c20; display: block; margin-block: 5px; font-size: 14px; }
+.trip-fields, .visit-fields, .journey-fields, .estimate { display: grid; gap: 14px; align-items: start; }
+.trip-fields { grid-template-columns: 1.35fr 1fr 1fr 1fr; margin-top: 18px; }
+.visit-fields { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(150px, 1fr)) repeat(2, minmax(0, .8fr)); margin: 12px 0; }
+.empty-route { background: #edf4ee; padding: 22px; border-radius: 12px; margin-block: 16px; }
+.marker { background: var(--color-forest); color: white; font-size: 15px; border-radius: 50%;
+  width: 32px; height: 32px; display: grid; place-items: center; }
+.tools { gap: 5px; }
+.tools button { width: 44px; font-size: 20px; padding: 0; border-color: #d9e4dd; }
+.tools button:last-child { color: #963b30; font-size: 14px; padding: 0 9px; width: auto; border-color: transparent; }
+.travel legend { font-weight: 650; margin-bottom: 12px; }
+.travel fieldset + fieldset { margin-top: 22px; }
+.travel fieldset:not(:last-child) { border-bottom: 1px solid #dde8e1; padding-bottom: 22px; }
+.journey-fields { grid-template-columns: 1fr 1fr; gap: 24px; }
+.estimate { grid-template-columns: minmax(135px, 1.3fr) 1fr 1fr; gap: 10px; }
+.estimate:has(> :only-child) { grid-template-columns: 1fr; }
+.travel fieldset:last-child .estimate { max-width: 490px; margin-top: 12px; }
+.actions { flex-wrap: wrap; margin-top: 22px; }
+.actions .button { min-height: 50px; padding-inline: 28px; font-size: 16px; }
+.feedback > * + * { margin-top: 10px; }
+.feedback .status { font-size: 19px; font-weight: 650; }
+@media (max-width: 930px) {
+  .visit-fields, .trip-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .visit-fields > :first-child { grid-column: 1/-1; }
+  .journey-fields { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 550px) {
+  .editor .tools { gap: 2px; }
+  .visit h3 { font-size: 16px; }
+  .marker { display: none; }
+  .estimate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate:has(> :nth-child(3)) > label { grid-column: 1/-1; }
+  .editor :is(input, select) { padding-inline: 6px; }
+  .actions .button, #add-visit { width: 100%; justify-content: center; }
+  .trip-fields > :first-child, .trip-fields > :last-child { grid-column: 1/-1; }
+}
+.estimate:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 931px) {
+  .visit-fields:has(> :nth-child(4):last-child) { grid-template-columns: 2fr 1fr 1fr 1fr; }
+}

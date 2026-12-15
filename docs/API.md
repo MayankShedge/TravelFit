@@ -8,7 +8,7 @@ From the root after [database setup](../db/local/README.md), run `nvm use` and `
 
 ## Client flow
 
-Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The [web client](../apps/web/src/client.ts) declares the workspace dependency. Keep future drafts in memory and discard responses superseded by edits.
+Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The [web client](../apps/web/src/client.ts) declares the workspace dependency. Keep drafts in memory and discard responses superseded by edits.
 
 1. `GET /api/v1/health/live` returns `{"status":"live"}` without SQL. `GET /api/v1/health/ready` checks runtime access and returns `{"status":"ready"}` even with no records.
 2. `GET /api/v1/catalogue` returns the latest eligible release. For `{"version":null,"dataset":"real","items":[]}`, show an empty state and disable submission. Otherwise use each attraction ID and selected visitor entrance. Coordinates can be null. Fee, hours and visitDuration availability is recorded, unknown or missing. Recorded values still require resolution.
@@ -119,4 +119,10 @@ Open http://127.0.0.1:5173 and look for **Synthetic demo**, version `tf23_demo` 
 
 For **ordinary development**, replace terminal 1 with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `http://127.0.0.1:3000` as the origin in terminal 2. Expect an empty real catalogue. Vite injects only the validated local API origin at startup/build. Omit for same-origin requests. Never put secrets in client code or build configuration.
 
-Run `npm run check`, `npm run db:test`, `npm run build -w @travelfit/web` and `npm run browser -w @travelfit/web`. The last command uses installed Chrome and starts its own demo and Vite servers. Free ports 4318 and 5173 first. Screenshots are local ignored test output.
+Run `npm run check`, `npm run db:test`, `npm run build -w @travelfit/web` and `npm run browser -w @travelfit/web`. The last command uses installed Chrome and starts its own demo and Vite preview of a temporary production build on ports 14318 and 15173. The interactive demo can stay open. Screenshots are local ignored test output.
+
+### Check a synthetic trip
+
+Choose **Load four-stop demo** and **Check my trip**. This uses the released fixture IDs and requests catalogue durations for all four visits. The server returns a conflict and projects a 1:55–2:15 PM return. Change the budget to ₹1,250, set Return by to 2:15 PM, and choose Exact for the return fare with amount 0. Check again for **Meets the checked requirements**. The result applies only to the submitted assumptions.
+
+For a custom itinerary select 1–10 places, then enter journeys in order. Unknown sends null. Exact amounts send matching bounds. No routing or fare estimates are inferred. Editing clears the previous result. A 409 keeps the draft pinned. Refresh available versions and explicitly accept a replacement before reselecting unavailable places. Reloading the page clears the draft.

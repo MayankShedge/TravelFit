@@ -1,10 +1,12 @@
-import { StrictMode, useEffect, useReducer } from "react";
+import { StrictMode, useEffect, useReducer, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiFailure, createClient } from "./client";
 import { initial, reducer, type State } from "./state";
 import { Button, Card, Icon, Status } from "./ui";
 import { Catalogue } from "./Catalogue";
 import "./style.css";
+import { Editor } from "./Editor";
+import type { CatalogueResponse } from "@travelfit/contracts";
 
 const api = createClient(import.meta.env.API_ORIGIN);
 
@@ -39,6 +41,7 @@ function Notice({ state }: { state: State }) {
 
 function AuditPage() {
   const [state, dispatch] = useReducer(reducer, initial);
+  const [first, setFirst] = useState<CatalogueResponse>();
   const { generation, phase } = state;
   useEffect(() => {
     const controller = new AbortController();
@@ -49,7 +52,9 @@ function AuditPage() {
       if (signal.aborted) return;
       try {
         const { data } = await api.catalogue(signal);
-        if (!signal.aborted) dispatch({ type: "received", generation, catalogue: data });
+        if (signal.aborted) return;
+        if (data.items.length) setFirst(previous => previous ?? data);
+        dispatch({ type: "received", generation, catalogue: data });
       } catch (cause) {
         if (!signal.aborted) dispatch({ type: "failed", generation,
           error: cause instanceof ApiFailure ? cause : new ApiFailure("invalid") });
@@ -69,11 +74,11 @@ function AuditPage() {
             <path d="m6 28 10-16 11 16M20 28l7-10 7 10" stroke="white" fill="none" strokeWidth="2.5" strokeLinejoin="round"/>
           </svg>TravelFit
         </a>
-        <nav aria-label="Main"><a href="#catalogue" aria-label="Trip Auditor" aria-current="page"><Icon name="audit" /><span>Trip Auditor</span></a></nav>
+        <nav aria-label="Main"><a href="#audit" aria-label="Trip Auditor" aria-current="page"><Icon name="audit" /><span>Trip Auditor</span></a></nav>
         <div className="ml-auto" role="status"><Connection phase={phase} /></div>
       </div>
     </header>
-    {state.synthetic && <aside className="banner">
+    {(state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
       <strong><Icon name="demo" />Synthetic demo</strong>
       <span>Fictional places · Fixed evaluation time · For testing only</span>
     </aside>}
@@ -81,9 +86,12 @@ function AuditPage() {
       <div className="hero">
         <div className="wrap">
           <h1>Trip Auditor</h1>
-          <p>Review the places and travel details available for your itinerary.</p>
+          <p>Check whether your stops fit your day and your budget.</p>
         </div>
       </div>
+      {first && <Editor api={api} initial={first}
+        latest={phase === "populated" || phase === "empty" ? state.catalogue : undefined}
+        refresh={() => dispatch({ type: "refresh" })} />}
       <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="heading">Destination catalogue</h2>

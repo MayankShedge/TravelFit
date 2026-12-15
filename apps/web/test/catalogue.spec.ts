@@ -55,7 +55,7 @@ test("loading, empty, dependency failure, retry and persistent demo label", asyn
 });
 
 test("typed client treats evaluated conflicts as successful results", async () => {
-  const client = createClient("http://127.0.0.1:4318");
+  const client = createClient("http://127.0.0.1:14318");
   const signal = new AbortController().signal;
   expect((await client.live(signal)).data.status).toBe("live");
   expect((await client.ready(signal)).data.status).toBe("ready");

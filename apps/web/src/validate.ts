@@ -1,0 +1,79 @@
+import { auditRequest, type AuditRequest } from "@travelfit/contracts";
+import type { Draft, Estimate } from "./draft";
+
+export type Errors = Record<string, string>;
+type Validation = { errors: Errors; request?: AuditRequest };
+
+export function paise(value: string) {
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) return;
+  const [whole, fraction = ""] = value.split(".");
+  const amount = Number(whole + fraction.padEnd(2, "0"));
+  return amount <= 100_000_000 ? amount : undefined;
+}
+
+export function validate(draft: Draft): Validation {
+  const errors: Errors = {};
+  function number(key: string, value: string, unit: "₹" | "min", min = 0) {
+    if (unit === "₹") {
+      const amount = paise(value);
+      if (amount !== undefined) return amount;
+      errors[key] = "Enter ₹0 to ₹10,00,000 with up to two decimal places.";
+    } else {
+      const n = Number(value);
+      if (/^\d+$/.test(value) && n >= min && n <= 1440) return n;
+      errors[key] = `Enter ${min} to 1,440 whole minutes.`;
+    }
+    // An invalid field always blocks submission, including an empty amount.
+    return undefined;
+  }
+
+  function range(key: string, field: Estimate, unit: "₹" | "min") {
+    if (field.mode === "unknown") return null;
+    const low = number(key + ".low", field.low, unit);
+    const high = field.mode === "exact" ? low : number(key + ".high", field.high, unit);
+    if (low !== undefined && high !== undefined && high < low) {
+      errors[key + ".high"] = "Maximum must be at least the minimum.";
+    }
+    return [low, high];
+  }
+
+  const { date, release, visits, journeys } = draft;
+  const calendar = new Date(date + "T00:00Z");
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || !(calendar.valueOf() >= 0) ||
+      calendar.toISOString().slice(0, 10) !== date) errors.date = "Choose a valid travel date.";
+  function local(key: string, time: string) {
+    const timestamp = date + "T" + time + "+05:30";
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || Date.parse(timestamp) < 0) {
+      errors[key] = "Enter a valid time on the trip date.";
+    }
+    return timestamp;
+  }
+  const depart = local("depart", draft.depart);
+  const deadline = local("deadline", draft.deadline);
+  if (!errors.depart && !errors.deadline && deadline <= depart) {
+    errors.deadline = "Return must be after departure on the same day.";
+  }
+  if (!release.version || !visits.length || visits.length > 10 || journeys.length !== visits.length + 1) {
+    errors.route = "Select a catalogue and add 1 to 10 visits with a journey home.";
+  }
+  const candidate = {
+    version: release.version, date, zone: "Asia/Kolkata", depart, deadline,
+    capPaise: number("budget", draft.budget, "₹"),
+    extrasPaise: range("extras", draft.extras, "₹"),
+    stops: visits.map((v, i) => {
+      const key = "v" + i;
+      if (!release.items.some(item => item.id === v.id)) errors[key + ".id"] = "Select an available attraction.";
+      return { id: v.id, start: local(key + ".start", v.start),
+        duration: v.catalogue ? "catalogue" : number(key + ".minutes", v.minutes, "min", 1),
+        breakAfter: number(key + ".rest", v.rest, "min") };
+    }),
+    legs: journeys.map((leg, i) => ({
+      duration: range("j" + i + ".minutes", leg.minutes, "min"),
+      costPaise: range("j" + i + ".fare", leg.fare, "₹"),
+    })),
+  };
+  if (Object.keys(errors).length) return { errors };
+  const result = auditRequest.safeParse(candidate);
+  if (!result.success) return { errors: { route: "Check the selected catalogue and itinerary details." } };
+  return { errors, request: result.data };
+}

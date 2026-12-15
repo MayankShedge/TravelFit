@@ -206,3 +206,11 @@ Later increments own discovery, greedy selection, profiles, group splitting, map
 Cleanup aborts transport. Generation checks reject late completions even if transport has finished. The five-second browser deadline leaves room for a structured three-second server timeout. Keep the version and integer units intact. Future edits must invalidate pending audits and prior findings. POST has no automatic retry.
 
 [Styles](../apps/web/src/style.css) and [controls](../apps/web/src/ui.tsx) use forest #105548, muted #506762, canvas #f8faf7, white cards and 44px controls. Pair text with green checked, amber uncertain or red conflict indicators. A successful connection says nothing about feasibility. Use system sans, Georgia headings, native labelled controls, visible focus and disclosures. Two columns at 768px, one below. Sticky synthetic warning survives refresh and errors. The illustration is decorative.
+
+### Task 4.2 · structured editor
+
+[Editor](../apps/web/src/Editor.tsx) remains mounted across catalogue refreshes. It pins the first populated release until explicit replacement. [Fields](../apps/web/src/Fields.tsx) retain editable strings. [Validation](../apps/web/src/validate.ts) joins decimal digits into paise, checks dates, ranges and selections, builds same-day +05:30 timestamps and validates the exact shared request. The UI never infers verdicts.
+
+[Draft reconciliation](../apps/web/src/draft.ts) generates ordered edges from origin through visit occurrences and back. Keys include occurrence, attraction and entrance. Keep only exact directed matches from the immediately previous route. New edges start unknown. For example, removing B from A → B → C retains origin → A and C → origin while A → C starts unknown. The empty draft has no journeys until the first visit.
+
+[Editor reducer](../apps/web/src/editorState.ts) increments the revision on edits. Abort active transport and discard findings. Accept completion only for the pending submission token and current revision. Tokens distinguish retries of an unchanged revision. No automatic POST retries or storage.

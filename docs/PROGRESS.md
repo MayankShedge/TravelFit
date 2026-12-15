@@ -1,14 +1,13 @@
 # TravelFit session handoff
 
-**15 December 2026 · Phase 0, HLD and LLD approved · Task 4.1 verified locally**
+**15 December 2026 · Phase 0, HLD and LLD approved · Task 4.2 verified locally**
 
 Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md) and [LLD](LLD.md).
 
-- D01–D70 recorded. Owner accepted Task 3.4 at `fb4ba01`, matching local origin/main at preflight. Task 4.1 awaits review. No staging, commit or push.
-- [Web and demo commands](API.md#run-the-web-app). React catalogue, strict shared validation, cancellation, local reducer and explicit read-only test launcher. Ordinary startup remains real-only. No editor, real data or deployment.
-- Node 24.24.0. Baseline 219. Final `npm run check` passed strict types and 8 contract, 102 engine, 59 API and 5 web tests. `npm run db:test` passed 14 schema and 38 integration tests. Playwright passed three Chrome scenarios and one typed client integration. Total 230. All three workspaces built. Full and runtime npm audits reported zero known vulnerabilities.
-- Inspected Chrome at 1366×900 and 390×900. Four synthetic attractions, keyboard controls, filtering and refresh worked. Intercepted responses covered loading, empty, 503 and recovery. Ordinary development also showed empty in Chrome. Other browsers and physical devices untested.
-- Both runtime checks and three historical hashes passed per database. All seven development catalogue tables empty. Test has four synthetic releases and 42 claims. Temporary listeners stopped and test app sessions returned to zero.
-- Stop for Task 4.1 approval. Proposed next step is the guest itinerary editor. Primary user validation remains outstanding.
+- D01–D71 recorded. Owner accepted Task 4.1 at `fc2f7c9`, matching local origin/main at preflight. Task 4.2 awaits review. No staging, commit or push.
+- [Guest editor and demo](API.md#check-a-synthetic-trip). In-memory pinned release, 1–10 visits, directed journey reconciliation, exact paise, validation, revision protection and minimal server verdict. No new dependencies or API changes.
+- Node 24.24.0. Baseline 230. Final `npm run check` passed strict types and 8 contract, 102 engine, 59 API and 12 web tests. `npm run db:test` passed 14 schema and 38 integration tests. `npm run browser -w @travelfit/web` passed 11 Playwright tests. Total 244. All three workspaces built. Full and runtime npm audits reported zero known vulnerabilities. Both runtime checks and three historical hashes per database passed.
+- Chrome at 1366 and 390 px reproduced conflict → manual correction → meets_checked with 1:55–2:15 PM projected return. Checked keyboard, stale requests, timeout and simulated failures. Local screenshots in ignored apps/web/tmp/review42. Playwright uses separate preview and demo ports to avoid active interactive servers. Other browsers and physical devices untested.
+- Stop for Task 4.2 review before Task 4.3 results. Primary validation remains outstanding.
 
-**Ownership exercise** — Throttle Chrome networking, refresh the catalogue and inspect the request ID. In the reducer test, change the late response generation to the current one and predict which assertion fails. Restore it after debugging.
+**Ownership exercise** — Remove the second demo visit. Predict the four remaining journeys and inspect the next POST payload. Verify that only the new connection lost its prior inputs.
