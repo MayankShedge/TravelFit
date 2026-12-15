@@ -1,13 +1,13 @@
 # TravelFit session handoff
 
-**15 December 2026 · Phase 0, HLD and LLD approved · Task 4.2 verified locally**
+**16 December 2026 · Phase 0, HLD and LLD approved · Task 4.3 verified locally**
 
 Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md) and [LLD](LLD.md).
 
-- D01–D71 recorded. Owner accepted Task 4.1 at `fc2f7c9`, matching local origin/main at preflight. Task 4.2 awaits review. No staging, commit or push.
-- [Guest editor and demo](API.md#check-a-synthetic-trip). In-memory pinned release, 1–10 visits, directed journey reconciliation, exact paise, validation, revision protection and minimal server verdict. No new dependencies or API changes.
-- Node 24.24.0. Baseline 230. Final `npm run check` passed strict types and 8 contract, 102 engine, 59 API and 12 web tests. `npm run db:test` passed 14 schema and 38 integration tests. `npm run browser -w @travelfit/web` passed 11 Playwright tests. Total 244. All three workspaces built. Full and runtime npm audits reported zero known vulnerabilities. Both runtime checks and three historical hashes per database passed.
-- Chrome at 1366 and 390 px reproduced conflict → manual correction → meets_checked with 1:55–2:15 PM projected return. Checked keyboard, stale requests, timeout and simulated failures. Local screenshots in ignored apps/web/tmp/review42. Playwright uses separate preview and demo ports to avoid active interactive servers. Other browsers and physical devices untested.
-- Stop for Task 4.2 review before Task 4.3 results. Primary validation remains outstanding.
+- D01–D72 recorded. Owner accepted Task 4.2 at `eea1023`, matching local origin/main at preflight. Task 4.3 awaits review. No staging, commit or push.
+- [Report guide](API.md#reading-the-report) and [architecture](LLD.md#task-43--report-presentation). Revision-bound submitted inputs and validated result, edit navigation, cost breakdown, projected schedule, findings and public evidence. Edits clear the report. No backend, schema or dependency changes.
+- Node 24.24.0. Baseline 244. Final `npm run check` passed strict types and 8 contract, 102 engine, 59 API and 17 web tests. `npm run db:test` passed 14 schema and 38 integration tests. Playwright passed 16 checks. Total 254. All three workspaces built. Both npm audits reported zero known vulnerabilities. Both runtime checks and all three historical hashes per database passed.
+- Chrome at 1366 and 390 px verified conflict, correction, keyboard navigation and synthetic labelling. Also exercised edge evidence, uncertain costs and next-day return under a Los Angeles browser timezone. Screenshots in ignored apps/web/tmp/review43. Temporary servers closed and no other test runtime sessions remained. Physical devices and other browsers untested.
+- The API supplies source identifiers without citation URLs. Overrun units are formatted from backend messages. Stop before Task 4.4 pending approval. Primary user validation remains outstanding.
 
-**Ownership exercise** — Remove the second demo visit. Predict the four remaining journeys and inspect the next POST payload. Verify that only the new connection lost its prior inputs.
+**Ownership exercise** — Find tf23_A_fee in the four-stop response and trace it from budget.evidence through the OVER_CAP references to the expense row and expandable claim record.

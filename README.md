@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 4.2 [guest itinerary editor](docs/API.md#run-the-web-app) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
+**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 4.3 [explainable trip reports](docs/API.md#run-the-web-app) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
 
 ## Check the engine, contracts and API
 

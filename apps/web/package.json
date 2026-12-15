@@ -11,7 +11,7 @@
     "pretypecheck": "npm run contracts",
     "typecheck": "tsc && tsc -p tsconfig.test.json",
     "pretest": "npm run contracts",
-    "test": "vitest run test/client.test.ts test/editor.test.ts",
+    "test": "vitest run test/client.test.ts test/editor.test.ts test/report.test.ts",
     "prebrowser": "npm run build -w @travelfit/api",
     "browser": "playwright test"
   },

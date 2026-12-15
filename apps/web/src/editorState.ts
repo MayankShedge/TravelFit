@@ -1,11 +1,11 @@
-import type { AuditResponse } from "@travelfit/contracts";
+import type { AuditRequest, AuditResponse } from "@travelfit/contracts";
 import type { ApiFailure } from "./client";
 import type { Draft } from "./draft";
 
 type Audit =
-  | { phase: "idle" }
+  | { phase: "idle" | "edited" }
   | { phase: "pending"; token: number }
-  | { phase: "success"; result: AuditResponse }
+  | { phase: "success"; result: AuditResponse; request: AuditRequest }
   | { phase: "failed"; error: ApiFailure };
 
 export type EditorState = { draft: Draft; revision: number; checked: boolean; audit: Audit };
@@ -24,7 +24,8 @@ export function start(draft: Draft): EditorState {
 export function editorReducer(state: EditorState, action: Action): EditorState {
   switch (action.type) {
     case "edit":
-      return { ...state, draft: action.draft, revision: state.revision + 1, audit: { phase: "idle" } };
+      return { ...state, draft: action.draft, revision: state.revision + 1,
+        audit: { phase: state.audit.phase === "idle" ? "idle" : "edited" } };
     case "validate":
       return { ...state, checked: true };
     case "cancel":

@@ -214,3 +214,11 @@ Cleanup aborts transport. Generation checks reject late completions even if tran
 [Draft reconciliation](../apps/web/src/draft.ts) generates ordered edges from origin through visit occurrences and back. Keys include occurrence, attraction and entrance. Keep only exact directed matches from the immediately previous route. New edges start unknown. For example, removing B from A → B → C retains origin → A and C → origin while A → C starts unknown. The empty draft has no journeys until the first visit.
 
 [Editor reducer](../apps/web/src/editorState.ts) increments the revision on edits. Abort active transport and discard findings. Accept completion only for the pending submission token and current revision. Tokens distinguish retries of an unchanged revision. No automatic POST retries or storage.
+
+### Task 4.3 · report presentation
+
+[Report](../apps/web/src/Report.tsx) reads the accepted response and the normalized request stored together by the revision/token guard. Use the request for departure, traveller amounts, breaks and journey assumptions absent from the response. Use the pinned release for display names. Editing immediately clears both snapshots and prompts a new check. No persistence.
+
+[Presentation helpers](../apps/web/src/presentation.ts) format integer paise, preserve Kolkata clock components and date changes, and translate approved path patterns to focus targets. The API owns verdicts and projections. Overrun and late minutes arrive in finding text. Format known phrases and preserve unfamiliar explanations without calculating new limits. Group advisory findings separately. Display claim diagnostics independently of resolution. Only attributed verified/estimated values are eligible for the subtotal breakdown. No extra source fetches.
+
+Trace a fee through [synthetic SQL](../db/test/synthetic.sql), the [resolver](../apps/api/src/catalogue/evidence.ts), [budget evaluator](../packages/engine/src/budget.ts), [response mapping](../apps/api/src/audits/service.ts), [contract](../packages/contracts/src/index.ts) and the report. Browser edge tests pin the existing eligible test release on GET. POST uses the unchanged server.

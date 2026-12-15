@@ -126,3 +126,9 @@ Run `npm run check`, `npm run db:test`, `npm run build -w @travelfit/web` and `n
 Choose **Load four-stop demo** and **Check my trip**. This uses the released fixture IDs and requests catalogue durations for all four visits. The server returns a conflict and projects a 1:55–2:15 PM return. Change the budget to ₹1,250, set Return by to 2:15 PM, and choose Exact for the return fare with amount 0. Check again for **Meets the checked requirements**. The result applies only to the submitted assumptions.
 
 For a custom itinerary select 1–10 places, then enter journeys in order. Unknown sends null. Exact amounts send matching bounds. No routing or fare estimates are inferred. Editing clears the previous result. A 409 keeps the draft pinned. Refresh available versions and explicitly accept a replacement before reselecting unavailable places. Reloading the page clears the draft.
+
+### Reading the report
+
+The original synthetic trip has ₹1,250 in known expenses against ₹1,200. The minimum overrun is ₹50 even before the unknown fare. The 2:00 PM deadline falls inside the projected return window, so lateness by 15 minutes is possible. Use **Review budget**, **Review return fare** or **Review return deadline** to focus the input. The first edit clears the report. Choose **Check my trip** again after changes.
+
+Open **Assumptions & estimates** for advisory findings and **Evidence & sources** for field assessments, claim IDs, source IDs, evaluation time and rules. A claim's recorded status and the resolver's assessment can differ. Two verified claims can disagree. The public contract supplies identifiers, not citation URLs or raw opening windows. Demo records are fictional. A passing report covers checked requirements under the submitted assumptions only.

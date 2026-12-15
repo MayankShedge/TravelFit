@@ -1,31 +1,13 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
-import type { AuditResponse, CatalogueResponse } from "@travelfit/contracts";
+import type { CatalogueResponse } from "@travelfit/contracts";
 import { ApiFailure, type createClient } from "./client";
 import { add, blank, demo, move, route, type Draft } from "./draft";
 import { editorReducer, start } from "./editorState";
 import { EstimateFields, Field, VisitFields } from "./Fields";
-import { Button, Status } from "./ui";
+import { Button } from "./ui";
+import { Report } from "./Report";
 import { validate } from "./validate";
 import "./editor.css";
-
-function Result({ result }: { result: AuditResponse }) {
-  const [tone, text] = ({
-    conflict: ["conflict", "Conflict found"],
-    needs_confirmation: ["uncertain", "Needs confirmation"],
-    meets_checked: ["checked", "Meets the checked requirements"],
-  } as const)[result.verdict];
-  function clock(timestamp: string) {
-    const hour = Number(timestamp.slice(11, 13));
-    const date = timestamp.startsWith(result.date) ? "" : timestamp.slice(0, 10) + " ";
-    return date + (hour % 12 || 12) + timestamp.slice(13, 16) + (hour < 12 ? " AM" : " PM");
-  }
-  return <div className="feedback" aria-live="polite">
-    <Status tone={tone}>{text}</Status>
-    <p>Projected return · {result.returnAt ? result.returnAt.map(clock).join(" – ") + " IST" : "Unknown"}</p>
-    <p className="hint">Based on your assumptions and the available evidence.</p>
-  </div>;
-}
-
 function problem(error: ApiFailure) {
   if (error.kind === "network") return "Check your connection and try again.";
   if (error.kind === "timeout") return "The check timed out. Try again when ready.";
@@ -57,7 +39,8 @@ export function Editor({ api, initial, latest, refresh }: Props) {
   const versionNotice = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (audit.phase === "success" || audit.phase === "failed") {
-      feedback.current?.focus();
+      feedback.current?.focus({ preventScroll: true });
+      feedback.current?.scrollIntoView({ block: "start" });
     }
   }, [audit.phase]);
   useEffect(() => {
@@ -97,7 +80,7 @@ export function Editor({ api, initial, latest, refresh }: Props) {
     try {
       const { data } = await api.audit(request, controller.signal);
       if (data.dataset !== release.dataset || data.date !== request.date) throw new ApiFailure("invalid");
-      if (!controller.signal.aborted) dispatch({ type: "finish", token, revision, audit: { phase: "success", result: data } });
+      if (!controller.signal.aborted) dispatch({ type: "finish", token, revision, audit: { phase: "success", request, result: data } });
     } catch (cause) {
       const error = cause instanceof ApiFailure ? cause : new ApiFailure("invalid");
       if (!controller.signal.aborted) dispatch({ type: "finish", token, revision, audit: { phase: "failed", error } });
@@ -135,10 +118,10 @@ export function Editor({ api, initial, latest, refresh }: Props) {
       <h3>Trip details</h3>
       <p className="hint">All fields are required unless marked unknown. This draft stays in this tab until reload.</p>
       <div className="trip-fields">
-        <Field label="Travel date" type="date" value={draft.date} onChange={date => edit({ ...draft, date })} error={errors.date} />
-        <Field label="Departure" type="time" value={draft.depart} onChange={depart => edit({ ...draft, depart })} error={errors.depart} />
-        <Field label="Return by" type="time" value={draft.deadline} onChange={deadline => edit({ ...draft, deadline })} error={errors.deadline} />
-        <Field label="Budget" unit="₹" value={draft.budget} onChange={budget => edit({ ...draft, budget })} error={errors.budget} />
+        <Field field="date" label="Travel date" type="date" value={draft.date} onChange={date => edit({ ...draft, date })} error={errors.date} />
+        <Field field="depart" label="Departure" type="time" value={draft.depart} onChange={depart => edit({ ...draft, depart })} error={errors.depart} />
+        <Field field="deadline" label="Return by" type="time" value={draft.deadline} onChange={deadline => edit({ ...draft, deadline })} error={errors.deadline} />
+        <Field field="budget" label="Budget" unit="₹" value={draft.budget} onChange={budget => edit({ ...draft, budget })} error={errors.budget} />
       </div>
     </section>
 
@@ -190,7 +173,14 @@ export function Editor({ api, initial, latest, refresh }: Props) {
         onClick={() => { cancel(); dispatch({ type: "cancel" }); }}>Cancel check</button>}
       {checked && Object.keys(errors).length > 0 && <p role="alert">Review the highlighted fields.</p>}
     </div>
-    {audit.phase === "success" && <div ref={feedback} tabIndex={-1}><Result result={audit.result} /></div>}
+    {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
+    {audit.phase === "success" && <div ref={feedback} tabIndex={-1} aria-label="Trip report">
+      <Report result={audit.result} request={audit.request} release={release} review={field => {
+        const control = form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+        control?.focus({ preventScroll: true });
+        control?.scrollIntoView({ block: "center" });
+      }} />
+    </div>}
     {audit.phase === "failed" && <div ref={feedback} tabIndex={-1} role="alert" className="feedback">
       <p>{problem(audit.error)} Your draft is still here.</p>
       {audit.error.status === 409 && <Button onClick={refresh}>Refresh available versions</Button>}

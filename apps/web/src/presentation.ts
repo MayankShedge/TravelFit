@@ -1,0 +1,121 @@
+import type { AuditRequest, AuditResponse } from "@travelfit/contracts";
+
+export type Finding = AuditResponse["findings"][number];
+export type Attribution = AuditResponse["budget"]["evidence"][number];
+export type Claim = AuditResponse["evidence"][number];
+
+export const classifications = {
+  verified: "Verified catalogue record",
+  estimate: "Estimate, actual values may vary",
+  traveller: "Provided by you",
+  unknown: "Unknown",
+  expired: "Expired evidence",
+  conflict: "Conflicting evidence",
+  reported: "Reported only, unverified",
+} satisfies Record<Attribution["kind"], string>;
+
+export const verdicts = {
+  conflict: { tone: "conflict", icon: "!", title: "Conflict found", short: "Conflict",
+    note: "At least one requirement is violated. Review the findings before you travel." },
+  needs_confirmation: { tone: "uncertain", icon: "?", title: "Needs confirmation", short: "Uncertain",
+    note: "Some checks remain unresolved. Confirm the missing details or review the ranges below." },
+  meets_checked: { tone: "checked", icon: "✓", title: "Meets the checked requirements", short: "Checks passed",
+    note: "Budget and timing passed under the supplied assumptions. This does not guarantee feasibility or safety." },
+} as const;
+
+export function money(paise: number) {
+  const digits = String(paise).padStart(3, "0");
+  const fraction = digits.slice(-2);
+  return "₹" + BigInt(digits.slice(0, -2)).toLocaleString("en-IN") + (fraction === "00" ? "" : "." + fraction);
+}
+
+export function bounds<T>(pair: [T, T] | null, format: (value: T) => string) {
+  if (!pair) return "Unknown";
+  return pair[0] === pair[1] ? format(pair[0]) : pair.map(format).join(" – ");
+}
+
+// The shared contract already requires local minute timestamps with +05:30.
+export function clock(value: string, tripDate: string) {
+  const hour = Number(value.slice(11, 13));
+  const date = value.startsWith(tripDate) ? "" : value.slice(0, 10) + " ";
+  return date + (hour % 12 || 12) + value.slice(13, 16) + (hour < 12 ? " AM" : " PM");
+}
+
+export const labels: Record<string, string> = {
+  OVER_CAP: "Minimum budget overrun", COST_RANGE: "Possible budget overrun",
+  COST_UNRESOLVED: "Unresolved expense", INCOMPLETE_EXPENSES: "Missing expenses",
+  COST_ASSUMPTION: "Cost assumption", ASSUMPTION: "Timing assumption", UNRESOLVED: "Missing confirmation",
+  OVERLAP: "Overlapping visits", LATE_ARRIVAL: "Late arrival", CLOSED: "Closed on this date",
+  BEFORE_OPEN: "Before opening", TICKET_CUTOFF: "Ticket cutoff", LAST_ENTRY: "Last entry",
+  AFTER_CLOSE: "Closing time", RETURN_LATE: "Late return", RETURN_RANGE: "Possible late return",
+  RETURN_UNKNOWN: "Return time unknown",
+};
+
+export function explain(finding: Finding) {
+  // Translate units in the server explanation without deciding whether a bound is exceeded.
+  const reason = finding.reason.replace(/\b(\d+) paise\b/g, (_, digits: string) =>
+    Number.isSafeInteger(Number(digits)) ? money(Number(digits)) : digits + " paise")
+    .replace(/\bmin late\b/, "minutes late");
+  if (finding.code === "OVER_CAP") return reason.replace("Known minimum exceeds cap by", "You are over budget by at least");
+  if (finding.code === "COST_RANGE") return reason.replace("Known maximum exceeds cap by", "Known costs could exceed your budget by up to");
+  if (finding.code === "COST_UNRESOLVED") {
+    const why: Record<string, string> = {
+      unknown: "The amount is unknown", expired: "The price record has expired",
+      conflict: "The price records disagree", reported: "The price is unverified",
+    };
+    const kind = /\(evidence: (unknown|expired|conflict|reported)\)/.exec(reason)?.[1];
+    if (kind) return why[kind] + ". This expense is excluded from the subtotal";
+  }
+  return reason;
+}
+
+export function target(path: string, count: number) {
+  const leg = /^legs\[(\d+)\]\.(duration|costPaise)$/.exec(path);
+  if (leg) {
+    const i = Number(leg[1]);
+    const name = i === 0 ? "Outbound" : i === count ? "Return" : "Journey " + (i + 1);
+    return { label: name + (leg[2] === "duration" ? " travel time" : " fare"),
+      field: "j" + i + (leg[2] === "duration" ? ".minutes" : ".fare") };
+  }
+  const stop = /^stops\[(\d+)\]\.(fee|hours|start|duration|breakAfter)$/.exec(path);
+  if (stop) {
+    const i = Number(stop[1]);
+    const kind = stop[2]!;
+    const names: Record<string, string> = { fee: "entry fee", hours: "opening hours", start: "planned start",
+      duration: "visit duration", breakAfter: "break" };
+    return { label: "Visit " + (i + 1) + " · " + names[kind],
+      field: "v" + i + "." + (kind === "fee" || kind === "hours" ? "id" : kind) };
+  }
+  switch (path) {
+    case "capPaise": return { label: "Budget", field: "budget" };
+    case "deadline": return { label: "Return deadline", field: "deadline" };
+    case "depart": return { label: "Departure", field: "depart" };
+    case "expenses":
+    case "extrasPaise": return { label: "Additional expenses", field: "extras" };
+    default: return { label: "Trip details", field: "date" };
+  }
+}
+
+export function supplied(path: string, request: AuditRequest) {
+  if (path === "extrasPaise") return bounds(request.extrasPaise, money);
+  const leg = /^legs\[(\d+)\]\.(duration|costPaise)$/.exec(path);
+  if (leg) {
+    const item = request.legs[Number(leg[1])];
+    if (item) return leg[2] === "duration" ? bounds(item.duration, n => n + " min") : bounds(item.costPaise, money);
+  }
+  const visit = /^stops\[(\d+)\]\.duration$/.exec(path);
+  if (visit) {
+    const value = request.stops[Number(visit[1])]?.duration;
+    if (typeof value === "number") return value + " min";
+  }
+  return undefined;
+}
+
+export function costLabel(entry: Attribution, result: AuditResponse, request: AuditRequest) {
+  if (entry.kind === "traveller") return supplied(entry.path, request);
+  if (entry.kind === "verified" || entry.kind === "estimate") {
+    const claim = result.evidence.find(c => entry.refs.includes(c.id) && c.status === entry.kind && c.valuePaise);
+    if (claim?.valuePaise) return bounds(claim.valuePaise, money);
+  }
+  return classifications[entry.kind];
+}

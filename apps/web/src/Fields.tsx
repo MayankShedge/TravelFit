@@ -3,15 +3,16 @@ import type { Draft, Estimate, Visit } from "./draft";
 import type { Errors } from "./validate";
 
 type FieldProps = {
+  field?: string;
   label: string; value: string; onChange: (value: string) => void;
   type?: "time" | "date" | "text"; unit?: "₹" | "min"; error: string | undefined;
 };
 
-export function Field({ label, value, onChange, type = "text", unit, error }: FieldProps) {
+export function Field({ field, label, value, onChange, type = "text", unit, error }: FieldProps) {
   const id = useId();
   return <div className="control">
     <label htmlFor={id}>{label}{unit && <span> ({unit})</span>}</label>
-    <input id={id} value={value} type={type} required
+    <input data-field={field} id={id} value={value} type={type} required
       inputMode={unit === "₹" ? "decimal" : unit ? "numeric" : undefined}
       aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined}
       onChange={event => onChange(event.target.value)} />
@@ -27,7 +28,7 @@ type EstimateProps = {
 export function EstimateFields({ label, prefix, value, unit, onChange, errors }: EstimateProps) {
   return <div className="estimate">
     <label>{label}
-      <select value={value.mode} onChange={event =>
+      <select data-field={prefix} value={value.mode} onChange={event =>
         onChange({ ...value, mode: event.target.value as Estimate["mode"] })}>
         <option value="unknown">Unknown</option>
         <option value="exact">Exact</option>
@@ -68,7 +69,7 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
     <div className="visit-fields">
       <div className="control">
         <label htmlFor={id}>Attraction</label>
-        <select id={id} required value={visit.id} onChange={event => change({ id: event.target.value })}
+        <select data-field={key + "id"} id={id} required value={visit.id} onChange={event => change({ id: event.target.value })}
           aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined}>
           <option value="">Choose a place</option>
           {visit.id && !item && <option disabled value={visit.id}>Unavailable · {visit.id}</option>}
@@ -78,10 +79,10 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
         </select>
         {error && <small id={id + "-error"}>{error}</small>}
       </div>
-      <Field label="Planned start" type="time" value={visit.start} onChange={start => change({ start })}
+      <Field field={key + "start"} label="Planned start" type="time" value={visit.start} onChange={start => change({ start })}
         error={errors[key + "start"]} />
       <label>Visit duration
-        <select value={visit.catalogue ? "catalogue" : "custom"}
+        <select data-field={key + "duration"} value={visit.catalogue ? "catalogue" : "custom"}
           onChange={event => change({ catalogue: event.target.value === "catalogue" })}>
           <option value="custom">My estimate</option>
           <option value="catalogue">Use catalogue</option>
@@ -89,7 +90,7 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
       </label>
       {!visit.catalogue && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}
         onChange={minutes => change({ minutes })} />}
-      <Field label="Break after" unit="min" value={visit.rest} error={errors[key + "rest"]}
+      <Field field={key + "breakAfter"} label="Break after" unit="min" value={visit.rest} error={errors[key + "rest"]}
         onChange={rest => change({ rest })} />
     </div>
     {item && <p className="hint">{item.destination.name} · {item.entrance} · Fee {item.evidence.fee} · Hours {item.evidence.hours}

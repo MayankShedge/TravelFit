@@ -1,0 +1,86 @@
+.report {
+  --line: #dce7df;
+  --pad: clamp(16px, 2vw, 26px);
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  font-size: 15px;
+  color: #25483f;
+  font-variant-numeric: tabular-nums;
+}
+.report > *, .report .breakdown > *, .report .finding > * { min-width: 0; }
+.report .report-block, .report .overview {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+}
+.report .overview { background: #fff; padding: var(--pad); }
+.report .overview .status { font: 500 clamp(26px, 3vw, 36px)/1.2 Georgia, serif; letter-spacing: -.025em; }
+.report .report-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.report-heading span { font-weight: 550; color: #794515; font-size: 13px; }
+.report .caption { font-weight: 650; font-size: 13px; letter-spacing: .015em; }
+.report .metrics, .breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.report .metrics { margin-top: 20px; }
+.metrics > div { padding: 16px 18px; background: #eff5f1; border-radius: 12px; }
+.metrics strong { display: block; font-size: clamp(21px, 2vw, 26px); letter-spacing: -.03em; margin: 2px 0; }
+.report section.report-block, .report .inside { padding: var(--pad); }
+.report h3, .report h4, .report strong { color: #113e35; }
+.report h3 { margin-bottom: 6px; font-size: 21px; }
+.report h4 { font-weight: 650; font-size: 16px; }
+.report .finding {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding-block: 18px;
+}
+.report .finding:last-child { padding-bottom: 0; }
+.report .finding + .finding { border-top: 1px solid var(--line); }
+.report .finding .caption, .report .finding .signal { color: var(--tone); }
+.finding.conflict { --tone: #a32f26; color: #25483f; }
+.finding.unknown { --tone: #895005; }
+.finding.advisory { --tone: #216259; }
+.report .signal {
+  display: inline-grid; place-items: center; width: 27px; height: 27px;
+  border-radius: 50%; border: 2px solid currentColor; font: 700 17px/1 system-ui;
+  flex-shrink: 0;
+}
+.finding h4 { margin: 3px 0; }
+.finding button {
+  min-height: 44px; font-weight: 600; color: var(--color-forest);
+  padding: 8px 12px; border: 1px solid #bdd5ca; border-radius: 10px; font-size: 14px; cursor: pointer;
+}
+.finding button:hover { background: #eff5eb; }
+.report details > summary { font-weight: 650; padding: 18px var(--pad); }
+.report summary::after { content: "+"; font-size: 20px; line-height: 1; }
+.report details[open] > summary::after { content: "−"; }
+.report .references { border: 0; color: var(--color-muted); font-size: 13px; }
+.report .references summary { padding: 10px 0; width: fit-content; min-height: 44px; }
+.report .inside { padding-top: 0; }
+.report dl { padding: 0; color: #25483f; }
+.report dl div { gap: 12px; }
+.report dd { text-align: right; text-transform: none; }
+.report .costs, .report .metadata { margin-top: 16px; }
+.report .costs div, .report .metadata div, .provenance li { border-top: 1px solid var(--line); padding-block: 12px; }
+.report .costs dt span { display: block; font-size: 13px; color: var(--color-muted); }
+.report .costs dd { max-width: 54%; }
+.timeline { margin: 20px 0 0 6px; }
+.timeline li { position: relative; padding: 0 0 20px 22px; }
+.timeline li:not(:last-child) { border-left: 2px solid #b5d6c8; }
+.timeline li::before {
+  content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px;
+  background: var(--color-forest); border-radius: 50%; box-shadow: 0 0 0 3px #e3f2e9;
+}
+.timeline li:last-child { padding-bottom: 0; }
+.timeline p, .provenance li p { font-size: 14px; color: var(--color-muted); }
+.timeline dt { flex-shrink: 0; }
+.provenance h4 { margin: 22px 0 12px; }
+.report code { font-size: 13px; white-space: normal; }
+@media (max-width: 810px) {
+  .report .metrics, .report .breakdown { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .report .finding { grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+  .finding button { grid-column: 2; justify-self: start; }
+  .report .metadata div { display: block; }
+  .report .metadata dd { text-align: left; }
+}
