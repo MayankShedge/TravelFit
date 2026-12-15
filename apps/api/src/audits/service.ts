@@ -77,7 +77,7 @@ export function createAuditService(reader: Reader, clock: () => string = () => n
     const run = await auditCatalogue({
       async getAttractions(version, ids) {
         signal.throwIfAborted();
-        const batch = await reader.getAttractions(version, ids);
+        const batch = await reader.getAttractions(version, ids, signal);
         signal.throwIfAborted();
         return batch;
       },

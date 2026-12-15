@@ -1,0 +1,97 @@
+# Guest API · first slice
+
+## Local setup
+
+From the root after [database setup](../db/local/README.md), run `nvm use` and `NODE_ENV=development npm start -w @travelfit/api`. Use `npm ci --ignore-scripts` first on a fresh checkout. Stop with Ctrl+C. The API builds the contracts first. Rebuild after schema edits.
+
+`NODE_ENV` must be development or test. Both serve real data only. `TRAVELFIT_HOST` supports 127.0.0.1 (default) or ::1, `TRAVELFIT_PORT` defaults to 3000, and optional `TRAVELFIT_CORS_ORIGIN` permits one exact loopback HTTP origin such as http://localhost:5173. Default is same-origin. Never send database credentials to the browser.
+
+## Client flow
+
+Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The future client should declare the workspace dependency, keep drafts in memory and discard responses superseded by edits.
+
+1. `GET /api/v1/health/live` returns `{"status":"live"}` without SQL. `GET /api/v1/health/ready` checks runtime access and returns `{"status":"ready"}` even with no records.
+2. `GET /api/v1/catalogue` returns the latest eligible release. For `{"version":null,"dataset":"real","items":[]}`, show an empty state and disable submission. Otherwise use each attraction ID and selected visitor entrance. Coordinates can be null. Fee, hours and visitDuration availability is recorded, unknown or missing. Recorded values still require resolution.
+3. Keep the version with the draft. `GET /api/v1/catalogue?version=ID` requests that exact release. Send the same version to `POST /api/v1/audits`. On 409 refresh and ask for reconfirmation before changing the selection.
+4. Render budget and schedule independently, including every finding. A conflict is a successful evaluation. `meets_checked` applies under the supplied assumptions. Edit the original request and resubmit for a fresh evaluation.
+
+```ts
+import { apiError, auditRequest, auditResponse, catalogueResponse } from "@travelfit/contracts";
+
+const response = await fetch("/api/v1/catalogue");
+const json = await response.json();
+if (!response.ok) throw apiError.parse(json);
+const catalogue = catalogueResponse.parse(json);
+// Validate the draft with auditRequest.safeParse before sending it.
+// Parse successful audit JSON with auditResponse and failures with apiError.
+```
+
+Handle network failures and non-JSON transport errors separately. Preserve the draft. Correlate failures using X-Request-Id. Never log raw guest input.
+
+## Synthetic example · isolated tests only
+
+[Full reusable four-stop request](../packages/contracts/test/example.ts) and [combined workflow](../apps/api/test/workflow.db.test.ts). Run `npm run db:test:repository`. A minimal one-stop request using the same synthetic release follows.
+
+```json
+{
+  "version":"tf23_demo","date":"2026-12-20","zone":"Asia/Kolkata",
+  "depart":"2026-12-20T09:00+05:30","deadline":"2026-12-20T14:00+05:30",
+  "capPaise":120000,"extrasPaise":[0,0],
+  "stops":[{"id":"tf23_A","start":"2026-12-20T09:30+05:30","duration":"catalogue","breakAfter":0}],
+  "legs":[{"duration":[30,30],"costPaise":[5000,5000]},{"duration":[40,60],"costPaise":null}]
+}
+```
+
+Send uncompressed application/json up to 16 KiB. Require 1–10 stops and n+1 legs including return. Keep repeated stops. Use integer paise (0–100,000,000 per input), whole minutes (0–1,440 for legs and breaks, 1–1,440 or "catalogue" for visits), ordered inclusive pairs and same-day Kolkata timestamps to minute precision. Return projections can cross midnight. Null leg duration, cost or extras means unknown. [0,0] means explicit zero. Omitted required fields are invalid.
+
+**Four-stop response excerpt** from the isolated fixture, with other fields omitted for brevity.
+
+```json
+{
+  "version":"tf23_demo","dataset":"synthetic","asOf":"2026-12-14T09:00:00Z",
+  "verdict":"conflict","knownCostPaise":[125000,125000],"costComplete":false,
+  "returnAt":["2026-12-20T13:55+05:30","2026-12-20T14:15+05:30"],
+  "budget":{"verdict":"conflict","capPaise":120000},
+  "schedule":{"verdict":"needs_confirmation","deadline":"2026-12-20T14:00+05:30"}
+}
+```
+
+Use findings by code and path, e.g. COST_UNRESOLVED at legs[4].costPaise, OVER_CAP at capPaise and RETURN_RANGE at deadline. Display reason and action. Link evaluator evidence refs to claim IDs. Verified, estimate and traveller carry usable values. Unknown, reported, expired and conflict remain unresolved. Null projections are gaps. Retain version, dataset, publication time, date, zone, asOf and both rule revisions for tracing. The server controls replay metadata. Guests cannot supply it or fetch withdrawn releases.
+
+## Failures and limits
+
+Errors carry code, message, requestId and optionally path. Example shape follows.
+
+```json
+{"code":"INVALID_ITINERARY","message":"Invalid itinerary.","path":"capPaise","requestId":"9da98f20-0ea0-402a-b539-cb024a593411"}
+```
+
+| HTTP | Code | Client action |
+|---|---|---|
+| 400 / 404 | MALFORMED_REQUEST / NOT_FOUND | Check JSON, query and route |
+| 409 | RELEASE_UNAVAILABLE | Refresh and reconfirm |
+| 413 / 415 | BODY_TOO_LARGE / UNSUPPORTED_MEDIA | Reduce size or fix encoding |
+| 422 | INVALID_VERSION, INVALID_ITINERARY | Correct the field or selected stops |
+| 429 | RATE_LIMITED | Respect Retry-After in seconds |
+| 500 | INTERNAL_ERROR | Keep draft and request ID |
+| 503 | NOT_READY, DATABASE_UNAVAILABLE, REQUEST_TIMEOUT, AUDIT_BUSY | Retry later, respecting Retry-After when supplied |
+
+Independent rolling limits per address per process are 60 catalogue reads and 30 audit attempts per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
+
+## Debugging and proposed frontend fixture
+
+Trace [middleware](../apps/api/src/app.ts) → [validation and admission](../apps/api/src/audits/controller.ts) → [normalization](../apps/api/src/audits/service.ts) → [snapshot coordinator](../apps/api/src/catalogue/snapshot.ts) → [repository](../apps/api/src/catalogue/repository.ts) → [resolver](../apps/api/src/catalogue/evidence.ts) → [engine](../packages/engine/src/audit.ts) → service DTO → controller response validation.
+
+For frontend review, propose a separate test-only launcher using the combined test's injected test reader, synthetic fixture and fixed evaluation clock. Bind ephemeral loopback, allow only the exact local frontend origin, label the demo visibly, and close the pool on exit. No public switch, development seeds or normal startup changes. This launcher is pending approval.
+
+## Local measurement · 15 December 2026
+
+Compiled API, Node 24.24.0, Apple M4 macOS arm64, local PostgreSQL 17.12/PostGIS 3.5.6. Same-process Node fetch over loopback, through JSON decoding, validating results outside timing. Synthetic tf23_demo, fixed asOf above. Two warm-ups per route then sequential samples followed by one burst. All 50 responses validated, zero errors. Nearest-rank percentiles.
+
+| Workload | n | Median ms | p95 ms | Max ms |
+|---|---:|---:|---:|---:|
+| Catalogue | 20 | 2.35 | 2.99 | 3.28 |
+| Four-stop audit | 18 | 3.56 | 4.12 | 4.12 |
+| Simultaneous audits | 8 | 11.85 | 21.71 | 21.71 |
+
+The burst took 21.96 ms wall time. Small samples and a tiny warm fixture exclude deployment latency, sustained load and real catalogue variability. No production guarantee.

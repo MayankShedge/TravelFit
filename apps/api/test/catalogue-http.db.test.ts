@@ -1,5 +1,5 @@
 import { apiError, catalogueResponse } from "@travelfit/contracts";
-import { Pool } from "pg";
+import { Client } from "pg";
 import request from "supertest";
 import { beforeAll, expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../src/app.js";
@@ -29,7 +29,8 @@ it("excludes synthetic data from normal reads even with an exact version or a mo
 
 it("returns the latest eligible test release in one statement with deterministic ordering", async () => {
   const http = await setup("synthetic");
-  const query = vi.spyOn(Pool.prototype, "query");
+  await http.get("/api/v1/health/ready").expect(200);
+  const query = vi.spyOn(Client.prototype, "query");
   try {
     const response = await http.get(path).expect(200);
     expect(query).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("LIMIT 1"), ["synthetic", null]);
@@ -78,7 +79,8 @@ it("makes draft, withdrawn and nonexistent releases indistinguishable", async ()
 
 it("returns 503 on a failed query, with no fallback or leaked driver detail", async () => {
   const http = await setup("synthetic");
-  const query = vi.spyOn(Pool.prototype, "query");
+  await http.get("/api/v1/health/ready").expect(200);
+  const query = vi.spyOn(Client.prototype, "query");
   try {
     query.mockImplementationOnce(async () => { throw new Error("sensitive driver detail"); });
     const response = await http.get(path + "?version=tf23_edges").expect(503);

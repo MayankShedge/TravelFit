@@ -12,8 +12,8 @@ export function createCatalogueService(reader: Reader) {
   return async ({ version }: CatalogueQuery, signal: AbortSignal): Promise<CatalogueResponse> => {
     signal.throwIfAborted();
     const release = version === undefined
-      ? await reader.latestDestinations()
-      : await reader.listDestinations(version);
+      ? await reader.latestDestinations(signal)
+      : await reader.listDestinations(version, signal);
     // pg may still finish after the HTTP client has gone away.
     signal.throwIfAborted();
     if (!release) {

@@ -12,7 +12,7 @@
     "pretest": "npm run build -w @travelfit/contracts",
     "test": "vitest run test/evidence.test.ts test/snapshot.test.ts test/http.test.ts test/server.test.ts test/catalogue-http.test.ts test/audits.test.ts",
     "pretest:db": "npm run build -w @travelfit/contracts",
-    "test:db": "vitest run test/catalogue.test.ts test/audit.db.test.ts test/health.db.test.ts test/catalogue-http.db.test.ts test/audits.db.test.ts"
+    "test:db": "vitest run test/catalogue.test.ts test/audit.db.test.ts test/health.db.test.ts test/catalogue-http.db.test.ts test/audits.db.test.ts test/workflow.db.test.ts"
   },
   "dependencies": {
     "@travelfit/contracts": "*",

@@ -13,7 +13,7 @@ const errors = {
   AUDIT_BUSY: [503, "Audit capacity reached. Try again later."],
   INVALID_VERSION: [422, "Invalid catalogue version."],
   RELEASE_UNAVAILABLE: [409, "Catalogue version unavailable. Refresh the catalogue."],
-  RATE_LIMITED: [429, "Too many catalogue requests. Try again later."],
+  RATE_LIMITED: [429, "Too many requests. Try again later."],
   DATABASE_UNAVAILABLE: [503, "Service unavailable."],
 } as const satisfies Record<ApiError["code"], readonly [number, string]>;
 

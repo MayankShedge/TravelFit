@@ -55,7 +55,7 @@ it("decodes the requested version, sorts across destinations and maps only publi
   const listDestinations = vi.fn(async () => summaries());
   const { http } = await setup(createCatalogueService({ dataset: "real", listDestinations, latestDestinations }));
   const response = await http.get(path + "?version=v%31").expect(200);
-  expect(listDestinations).toHaveBeenCalledExactlyOnceWith("v1");
+  expect(listDestinations).toHaveBeenCalledExactlyOnceWith("v1", expect.any(AbortSignal));
   expect(latestDestinations).not.toHaveBeenCalled();
   const dto = catalogueResponse.parse(response.body);
   expect(dto.items.map(i => i.id)).toEqual(["A", "Z"]);

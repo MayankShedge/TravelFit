@@ -147,6 +147,8 @@ Same-origin JSON. The following examples use **synthetic** data only. The fixtur
 - The [rolling limiter](../apps/api/src/rate-limit.ts) admits 30 attempts per socket address per minute separately from catalogue reads. Eight validated operations can run per process. Further requests receive 503 AUDIT_BUSY with Retry-After of one second, without queuing. The 3 s deadline and disconnect suppress late responses. SQL may continue under configured timeouts. Release capacity only in finally after settlement.
 - [HTTP acceptance](../apps/api/test/audits.db.test.ts) uses the [test fixture](../packages/contracts/test/example.ts) and fixed clock. The original gives a known ₹1,250 subtotal, missing fare, ₹50 minimum overrun and 13:55–14:15 return. Corrected inputs give meets_checked under supplied assumptions.
 
+**Task 3.4 integration.** [Frontend guide and measurements](API.md). Catalogue and audit signals reach the pool checkout boundary. At eight waiting acquisitions, additional product reads receive 503. Check cancellation again after acquisition and return the client without product SQL for abandoned requests. Running statements retain their timeout. No wire shape change.
+
 ## Calculation order and recovery
 
 1. Validate shape before I/O. Load one release, resolve claims and capture inputs as traveller assumptions. For each applicable limit, compare both bounds. A minimum above a maximum is a conflict, a straddle needs confirmation, equality passes. A confirmed closure is a conflict even without arrival data.

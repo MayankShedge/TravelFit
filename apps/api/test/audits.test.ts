@@ -69,6 +69,7 @@ it("uses a separate rolling 30-read quota regardless of forwarded headers", asyn
   for (let i = 0; i < 30; i++) await post().expect(200);
   const response = await post().set("X-Forwarded-For", "192.0.2.1").expect(429).expect("Retry-After", "60");
   expect(apiError.parse(response.body).code).toBe("RATE_LIMITED");
+  expect(response.body.message).not.toContain("catalogue");
   expect(reader).toHaveBeenCalledTimes(30);
   await http.get("/api/v1/catalogue").expect(200);
   await http.get("/api/v1/health/ready").expect(200);
@@ -76,14 +77,16 @@ it("uses a separate rolling 30-read quota regardless of forwarded headers", asyn
   await post().expect(200);
 });
 
-function blockedReads() {
+function blockedReads(rejectFirst = false) {
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const events = new EventEmitter();
   let count = 0;
   const reader = vi.fn(async () => {
-    events.emit("started" + ++count);
+    const id = ++count;
+    events.emit("started" + id);
     await gate;
+    if (rejectFirst && id === 1) throw new Error("late private failure");
     return read();
   });
   return { reader, events, release };
@@ -110,7 +113,7 @@ it("holds all eight slots after HTTP deadlines until the underlying reads settle
 }, 7000);
 
 it("charges a disconnected operation until its read settles without a late response", async () => {
-  const { reader, events, release } = blockedReads();
+  const { reader, events, release } = blockedReads(true);
   const { post, port, log } = await setup(reader);
   const first = once(events, "started1");
   const req = send({ host: "127.0.0.1", port, path, method: "POST", headers: { "Content-Type": "application/json" } });
