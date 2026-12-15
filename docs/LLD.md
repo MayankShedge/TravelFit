@@ -198,3 +198,11 @@ Later increments own discovery, greedy selection, profiles, group splitting, map
 - Step 1 uses existing Git and nvm. Install Node 24 via nvm with bundled npm. Pin the resolved patch. Add TypeScript, @types/node, Vitest and fast-check as development dependencies. No global npm packages.
 - Step 3 uses Postgres.app with a PostgreSQL server, matching PostGIS extension and psql on PATH. See [local setup](../db/local/README.md) for verified roles and PostGIS in isolated development and test databases. The local JavaScript probe uses pg. Add @types/pg when a TypeScript consumer needs it.
 - Step 4 adds Express, Zod, Supertest and relevant type packages. Step 5 adds React, React DOM, Vite, React plugin, Tailwind Vite integration, types and Playwright with Chromium. No Docker, paid account or inference key required.
+
+### Task 4.1 · web foundation
+
+[Run guide](API.md#run-the-web-app). [AuditPage](../apps/web/src/main.tsx) starts one catalogue request per generation. [Fetch client](../apps/web/src/client.ts) → Express guards and catalogue controller → catalogue service → read-only PostgreSQL release query → server response schema → browser contract validation → [reducer](../apps/web/src/state.ts) → [destination groups](../apps/web/src/Catalogue.tsx). Connection status reflects the last catalogue attempt. Health probes are available separately. No polling or local persistence.
+
+Cleanup aborts transport. Generation checks reject late completions even if transport has finished. The five-second browser deadline leaves room for a structured three-second server timeout. Keep the version and integer units intact. Future edits must invalidate pending audits and prior findings. POST has no automatic retry.
+
+[Styles](../apps/web/src/style.css) and [controls](../apps/web/src/ui.tsx) use forest #105548, muted #506762, canvas #f8faf7, white cards and 44px controls. Pair text with green checked, amber uncertain or red conflict indicators. A successful connection says nothing about feasibility. Use system sans, Georgia headings, native labelled controls, visible focus and disclosures. Two columns at 768px, one below. Sticky synthetic warning survives refresh and errors. The illustration is decorative.

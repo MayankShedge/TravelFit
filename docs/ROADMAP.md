@@ -40,7 +40,7 @@ Basic offline itinerary access and collaboration are post-MVP candidates only. K
 
 | Phase | Outcome and exit check |
 |---|---|
-| 1 | HLD and [audit LLD](LLD.md) approved. Tasks 1.1–1.4, 2.1–2.4 and 3.1–3.3 approved. Task 3.4 [backend integration](API.md) verified locally. Await owner approval before React and the proposed isolated demo launcher. Daily versus trip-wide limits remain future work. Build the four-stop guest audit first, then complete the preview before adding private profiles and persistence. |
+| 1 | HLD and [audit LLD](LLD.md) approved. Tasks 1.1–1.4, 2.1–2.4 and 3.1–3.4 approved. Task 4.1 [React foundation and demo](API.md#run-the-web-app) verified locally. Await review before the itinerary editor. Daily versus trip-wide limits remain future work. Build the four-stop guest audit first, then complete the preview before adding private profiles and persistence. |
 | 2A–2B · Internal engineering MVP | Deliver Discover, Plan and Audit for same-day car and public transport plans with labelled traveller inputs or curated connections. Validate manual entry, deterministic checks and optimization against shared test cases before expansion. |
 | 2C · Expanded functional MVP | Add two-to-three-day weekends, overnight transitions and daily budgets. Test midnight boundaries and return dates. Include reviewed pasted-text extraction if accuracy, privacy and zero-cost operation are feasible. Record blockers and retain manual entry. |
 | 3 · Public portfolio-ready flagship | Deploy evidence-grounded retrieval, stateful agentic execution and bounded replanning. Trace evidence and changes, require user review and re-audit deterministically. Evaluate against the deterministic baseline, including missing evidence and provider outages. |

@@ -8,7 +8,7 @@ From the root after [database setup](../db/local/README.md), run `nvm use` and `
 
 ## Client flow
 
-Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The future client should declare the workspace dependency, keep drafts in memory and discard responses superseded by edits.
+Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The [web client](../apps/web/src/client.ts) declares the workspace dependency. Keep future drafts in memory and discard responses superseded by edits.
 
 1. `GET /api/v1/health/live` returns `{"status":"live"}` without SQL. `GET /api/v1/health/ready` checks runtime access and returns `{"status":"ready"}` even with no records.
 2. `GET /api/v1/catalogue` returns the latest eligible release. For `{"version":null,"dataset":"real","items":[]}`, show an empty state and disable submission. Otherwise use each attraction ID and selected visitor entrance. Coordinates can be null. Fee, hours and visitDuration availability is recorded, unknown or missing. Recorded values still require resolution.
@@ -28,7 +28,7 @@ const catalogue = catalogueResponse.parse(json);
 
 Handle network failures and non-JSON transport errors separately. Preserve the draft. Correlate failures using X-Request-Id. Never log raw guest input.
 
-## Synthetic example · isolated tests only
+## Synthetic example · isolated tests and local demo
 
 [Full reusable four-stop request](../packages/contracts/test/example.ts) and [combined workflow](../apps/api/test/workflow.db.test.ts). Run `npm run db:test:repository`. A minimal one-stop request using the same synthetic release follows.
 
@@ -78,11 +78,10 @@ Errors carry code, message, requestId and optionally path. Example shape follows
 
 Independent rolling limits per address per process are 60 catalogue reads and 30 audit attempts per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
 
-## Debugging and proposed frontend fixture
+## Debugging the audit
 
 Trace [middleware](../apps/api/src/app.ts) → [validation and admission](../apps/api/src/audits/controller.ts) → [normalization](../apps/api/src/audits/service.ts) → [snapshot coordinator](../apps/api/src/catalogue/snapshot.ts) → [repository](../apps/api/src/catalogue/repository.ts) → [resolver](../apps/api/src/catalogue/evidence.ts) → [engine](../packages/engine/src/audit.ts) → service DTO → controller response validation.
 
-For frontend review, propose a separate test-only launcher using the combined test's injected test reader, synthetic fixture and fixed evaluation clock. Bind ephemeral loopback, allow only the exact local frontend origin, label the demo visibly, and close the pool on exit. No public switch, development seeds or normal startup changes. This launcher is pending approval.
 
 ## Local measurement · 15 December 2026
 
@@ -95,3 +94,29 @@ Compiled API, Node 24.24.0, Apple M4 macOS arm64, local PostgreSQL 17.12/PostGIS
 | Simultaneous audits | 8 | 11.85 | 21.71 | 21.71 |
 
 The burst took 21.96 ms wall time. Small samples and a tiny warm fixture exclude deployment latency, sustained load and real catalogue variability. No production guarantee.
+
+## Run the web app
+
+Use two terminals from the repository root with Postgres.app running. On a fresh checkout complete the local database setup and run `npm run db:test` to prepare the isolated fixtures. The launcher never seeds data.
+
+**Terminal 1 · synthetic catalogue**
+
+```sh
+nvm use
+TRAVELFIT_PORT=4318 npm run demo -w @travelfit/api
+```
+
+**Terminal 2 · React**
+
+```sh
+nvm use
+TRAVELFIT_API_ORIGIN=http://127.0.0.1:4318 npm run dev -w @travelfit/web
+```
+
+Open http://127.0.0.1:5173 and look for **Synthetic demo**, version `tf23_demo` and four attractions. Stop each with Ctrl+C. If no demo port is set, use the printed ephemeral origin. Only the exact frontend origin receives CORS permission. Override it with `TRAVELFIT_CORS_ORIGIN` for a different local port. CORS governs browser reads, not access by local processes.
+
+[Demo startup](../apps/api/src/demo-main.ts) invokes [test-only composition](../apps/api/src/demo.ts) on IPv4 loopback with the test app role, synthetic reader and evaluation instant `2026-12-14T09:00:00Z`. This clock affects evidence evaluation only. Deadlines, quotas and pool limits remain active. No HTTP switch.
+
+For **ordinary development**, replace terminal 1 with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `http://127.0.0.1:3000` as the origin in terminal 2. Expect an empty real catalogue. Vite injects only the validated local API origin at startup/build. Omit for same-origin requests. Never put secrets in client code or build configuration.
+
+Run `npm run check`, `npm run db:test`, `npm run build -w @travelfit/web` and `npm run browser -w @travelfit/web`. The last command uses installed Chrome and starts its own demo and Vite servers. Free ports 4318 and 5173 first. Screenshots are local ignored test output.

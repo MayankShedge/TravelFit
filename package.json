@@ -1,7 +1,7 @@
 {
   "name": "travelfit",
   "private": true,
-  "workspaces": ["packages/*", "apps/api"],
+  "workspaces": ["packages/*", "apps/api", "apps/web"],
   "engines": { "node": "24.x" },
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",

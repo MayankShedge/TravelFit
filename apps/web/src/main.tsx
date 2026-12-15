@@ -1,0 +1,103 @@
+import { StrictMode, useEffect, useReducer } from "react";
+import { createRoot } from "react-dom/client";
+import { ApiFailure, createClient } from "./client";
+import { initial, reducer, type State } from "./state";
+import { Button, Card, Icon, Status } from "./ui";
+import { Catalogue } from "./Catalogue";
+import "./style.css";
+
+const api = createClient(import.meta.env.API_ORIGIN);
+
+function Connection({ phase }: { phase: State["phase"] }) {
+  if (phase === "loading") return <Status tone="pending">Connecting</Status>;
+  if (phase === "failed") return <Status tone="uncertain">Unavailable</Status>;
+  return <Status tone="checked">Connected</Status>;
+}
+
+function Notice({ state }: { state: State }) {
+  if (state.phase === "loading") return <p className="notice">Loading destinations…</p>;
+  if (state.phase === "empty") return <div className="notice">
+    <Icon name="map" /><h3>No attractions available yet</h3>
+    <p>The catalogue is connected. Check back when destinations are published.</p>
+    {state.catalogue.version && <code>{state.catalogue.version}</code>}
+  </div>;
+  if (state.phase !== "failed") return null;
+  const { error } = state;
+  const message = {
+    network: "Check your connection and try again.",
+    timeout: "The request took too long. Try again in a moment.",
+    invalid: "We couldn’t read the catalogue response.",
+    http: error.status === 429 ? "Too many requests. Wait before trying again." :
+      "The catalogue service is unavailable. Please try again later.",
+  };
+  return <div className="notice" role="alert">
+    <Icon name="info" /><h3>Couldn’t load the catalogue</h3>
+    <p>{message[error.kind]}</p>
+    {error.requestId && <small>Request ID · {error.requestId}</small>}
+  </div>;
+}
+
+function AuditPage() {
+  const [state, dispatch] = useReducer(reducer, initial);
+  const { generation, phase } = state;
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    // StrictMode can clean up the first effect before it starts network work.
+    async function load() {
+      await Promise.resolve();
+      if (signal.aborted) return;
+      try {
+        const { data } = await api.catalogue(signal);
+        if (!signal.aborted) dispatch({ type: "received", generation, catalogue: data });
+      } catch (cause) {
+        if (!signal.aborted) dispatch({ type: "failed", generation,
+          error: cause instanceof ApiFailure ? cause : new ApiFailure("invalid") });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [generation]);
+
+  return <>
+    <header>
+      <div className="wrap flex items-center gap-10">
+        <a className="brand" href="#audit">
+          <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#105548"/>
+            <circle cx="26" cy="12" r="4" fill="#ffcc76"/>
+            <path d="m6 28 10-16 11 16M20 28l7-10 7 10" stroke="white" fill="none" strokeWidth="2.5" strokeLinejoin="round"/>
+          </svg>TravelFit
+        </a>
+        <nav aria-label="Main"><a href="#catalogue" aria-label="Trip Auditor" aria-current="page"><Icon name="audit" /><span>Trip Auditor</span></a></nav>
+        <div className="ml-auto" role="status"><Connection phase={phase} /></div>
+      </div>
+    </header>
+    {state.synthetic && <aside className="banner">
+      <strong><Icon name="demo" />Synthetic demo</strong>
+      <span>Fictional places · Fixed evaluation time · For testing only</span>
+    </aside>}
+    <main id="audit">
+      <div className="hero">
+        <div className="wrap">
+          <h1>Trip Auditor</h1>
+          <p>Review the places and travel details available for your itinerary.</p>
+        </div>
+      </div>
+      <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="heading">Destination catalogue</h2>
+          <Button disabled={phase === "loading"} onClick={() => dispatch({ type: "refresh" })}>
+            <Icon name="refresh" />{phase === "failed" ? "Try again" : "Refresh"}
+          </Button>
+        </div>
+        <div aria-busy={phase === "loading"}>
+          {phase === "populated" ? <Catalogue data={state.catalogue} /> :
+            <div className="mt-5"><Card><Notice state={state} /></Card></div>}
+        </div>
+      </section>
+    </main>
+  </>;
+}
+
+createRoot(document.getElementById("root")!).render(<StrictMode><AuditPage /></StrictMode>);

@@ -85,3 +85,7 @@ feed_info.txt
 !/research/phase06/bench.cjs
 !/research/phase06/cases.cjs
 !/research/phase06/inspect.py
+
+# Playwright output
+test-results/
+playwright-report/

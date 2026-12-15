@@ -1,0 +1,35 @@
+{
+  "name": "@travelfit/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "contracts": "npm run build -w @travelfit/contracts",
+    "predev": "npm run contracts",
+    "dev": "vite",
+    "prebuild": "npm run contracts",
+    "build": "tsc && vite build",
+    "pretypecheck": "npm run contracts",
+    "typecheck": "tsc && tsc -p tsconfig.test.json",
+    "pretest": "npm run contracts",
+    "test": "vitest run test/client.test.ts",
+    "prebrowser": "npm run build -w @travelfit/api",
+    "browser": "playwright test"
+  },
+  "dependencies": {
+    "@travelfit/contracts": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
