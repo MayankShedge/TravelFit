@@ -30,7 +30,12 @@ async function setup(getAttractions = vi.fn(read), now = () => 0) {
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Expected loopback");
   const http = request(server);
-  return { http, port: address.port, log, post: () => http.post(path).send(example) };
+  const guest = () => http.post("/api/v1/guest-audits").send({
+    mode: "guest", date: example.date, zone: example.zone, depart: example.depart, deadline: example.deadline,
+    capPaise: example.capPaise, extrasPaise: null, legs: example.legs.slice(0, 2),
+    stops: [{ ...example.stops[0], name: "Example", hours: null, feePaise: null }],
+  });
+  return { http, guest, port: address.port, log, post: () => http.post(path).send(example) };
 }
 
 it("validates requests before acquiring capacity and keeps client input private", async () => {
@@ -94,27 +99,30 @@ function blockedReads(rejectFirst = false) {
 
 it("holds all eight slots after HTTP deadlines until the underlying reads settle", async () => {
   const { reader, events, release } = blockedReads();
-  const { post, log } = await setup(reader);
+  const { post, log, guest } = await setup(reader);
   const started = once(events, "started8");
   const pending = Promise.all(Array.from({ length: 8 }, () => post().then(r => r)));
   await started;
   expect((await post().expect(503).expect("Retry-After", "1")).body.code).toBe("AUDIT_BUSY");
+  await guest().expect(503).expect("Retry-After", "1");
   const responses = await pending;
   for (const r of responses) {
     expect(r.status).toBe(503);
     expect(r.body.code).toBe("REQUEST_TIMEOUT");
   }
   expect((await post().expect(503)).body.code).toBe("AUDIT_BUSY");
+  expect((await guest().expect(503)).body.code).toBe("AUDIT_BUSY");
   expect(reader).toHaveBeenCalledTimes(8);
   release();
   await new Promise(resolve => setImmediate(resolve));
   await post().expect(200);
-  expect(log).toHaveBeenCalledTimes(11);
+  await guest().expect(200);
+  expect(log).toHaveBeenCalledTimes(14);
 }, 7000);
 
 it("charges a disconnected operation until its read settles without a late response", async () => {
   const { reader, events, release } = blockedReads(true);
-  const { post, port, log } = await setup(reader);
+  const { post, port, log, guest } = await setup(reader);
   const first = once(events, "started1");
   const req = send({ host: "127.0.0.1", port, path, method: "POST", headers: { "Content-Type": "application/json" } });
   req.on("error", () => {});
@@ -126,8 +134,9 @@ it("charges a disconnected operation until its read settles without a late respo
   const rest = Promise.all(Array.from({ length: 7 }, () => post().expect(200)));
   await full;
   expect((await post().expect(503)).body.code).toBe("AUDIT_BUSY");
+  expect((await guest().expect(503)).body.code).toBe("AUDIT_BUSY");
   release();
   await rest;
   await post().expect(200);
-  expect(log).toHaveBeenCalledTimes(10);
+  expect(log).toHaveBeenCalledTimes(11);
 });

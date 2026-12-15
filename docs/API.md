@@ -8,6 +8,8 @@ Follow [local quick start](../README.md#local-quick-start) for the pinned Node 2
 
 ## Client flow
 
+For temporary guest visits skip catalogue selection and follow the [guest-only flow](#guest-only-contracts). The steps below apply to the catalogue editor.
+
 Use the [schemas](../packages/contracts/src/index.ts) from `@travelfit/contracts`. The [web client](../apps/web/src/client.ts) declares the workspace dependency. Keep drafts in memory and discard responses superseded by edits.
 
 1. `GET /api/v1/health/live` returns `{"status":"live"}` without SQL. `GET /api/v1/health/ready` checks runtime access and returns `{"status":"ready"}` even with no records.
@@ -76,7 +78,7 @@ Errors carry code, message, requestId and optionally path. Example shape follows
 | 500 | INTERNAL_ERROR | Keep draft and request ID |
 | 503 | NOT_READY, DATABASE_UNAVAILABLE, REQUEST_TIMEOUT, AUDIT_BUSY | Retry later, respecting Retry-After when supplied |
 
-Independent rolling limits per address per process are 60 catalogue reads and 30 audit attempts per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
+Independent rolling limits per address per process are 60 catalogue reads and 30 combined POST attempts across /audits and /guest-audits per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
 
 ## Debugging the audit
 
@@ -148,21 +150,83 @@ Before publishing any real claim, verify legal reuse, applicable attribution, fr
 
 ## Guest-only contracts
 
-Task 5.3.1 provides in-process [shared schemas](../packages/contracts/src/index.ts) only. No guest HTTP route. Existing catalogue requests still require version and existing responses still identify a published dataset.
+POST /api/v1/guest-audits accepts uncompressed application/json up to 16 KiB without query parameters. Use [guestAuditRequest and guestAuditResponse](../packages/contracts/src/index.ts). Skip catalogue loading and readiness checks for this workflow. All three verdicts return HTTP 200. Read X-Request-Id for correlation. The [common error conventions](#failures-and-limits) apply. Existing catalogue requests still require version and existing responses still identify a published dataset.
 
-GuestAuditRequest replaces version with mode "guest". Reuse the trip date, Asia/Kolkata, depart, deadline, capPaise, extrasPaise and n+1 legs. Each of 1–10 stops requires a unique 1–64 character ASCII letter/digit/underscore/hyphen ID, a nonblank display name up to 100 UTF-16 units, start, breakAfter, duration (1–1440 whole minutes or null), feePaise (ordered pair or null) and hours. Render names as untrusted text. IDs should contain no personal data. Example stop for 2026-12-20 with an unknown sales cutoff and explicitly assumed absence of a last-entry limit:
-
-```json
-{
-  "id": "v1", "name": "Example garden", "start": "2026-12-20T10:00+05:30",
-  "duration": 30, "breakAfter": 0, "feePaise": [0, 0],
-  "hours": {
-    "closed": false, "open": "2026-12-20T09:00+05:30", "close": "2026-12-20T17:00+05:30",
-    "ticketCutoff": null, "lastEntry": "none"
-  }
-}
-```
+GuestAuditRequest replaces version with mode "guest". Reuse the trip date, Asia/Kolkata, depart, deadline, capPaise, extrasPaise and n+1 legs. Each of 1–10 stops requires a unique 1–64 character ASCII letter/digit/underscore/hyphen ID, a nonblank display name up to 100 UTF-16 units, start, breakAfter, duration (1–1440 whole minutes or null), feePaise (ordered pair or null) and hours. Render names as untrusted text. IDs should contain no personal data.
 
 Use hours null for wholly unknown, {"closed":true} for assumed closure, otherwise closed false or null plus all four limits. Each is a same-day timestamp, "none" or null. Omission is invalid. Use [n,n] for an exact paise value. Guest evidence kinds are traveller or unknown only.
 
-GuestAuditResponse shares checks, date, zone, rulesVersion and asOf. It supplies mode "guest" and inputVersion "guest-1" without catalogue metadata or claim rows. Evidence refs are empty. Finding refs can point to input paths. Meets_checked covers the supplied assumptions only. Task 5.3.2 must retain the raw 16 KiB transport cap, rate and execution limits, server-supplied UTC evaluation time and safe errors.
+GuestAuditResponse shares checks, date, zone, rulesVersion and server asOf. It supplies mode "guest" and inputVersion "guest-1" without catalogue metadata or claim rows. Evidence refs are empty. Finding refs can point to input paths. Meets_checked covers supplied assumptions only.
+
+### Reusable guest example
+
+Hypothetical car day trip from Navi Mumbai. Every name, fare, admission, duration and operating limit is invented for testing. With the API on its default port, run in a terminal:
+
+```sh
+curl -i http://127.0.0.1:3000/api/v1/guest-audits -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{
+  "mode": "guest",
+  "date": "2026-12-20",
+  "zone": "Asia/Kolkata",
+  "depart": "2026-12-20T06:30+05:30",
+  "deadline": "2026-12-20T19:00+05:30",
+  "capPaise": 200000,
+  "extrasPaise": [20000, 30000],
+  "stops": [
+    {
+      "id": "v1", "name": "Hill garden",
+      "start": "2026-12-20T09:00+05:30",
+      "duration": 60, "breakAfter": 0, "feePaise": [0, 0],
+      "hours": {
+        "closed": false,
+        "open": "2026-12-20T09:00+05:30",
+        "close": "2026-12-20T17:00+05:30",
+        "ticketCutoff": "none", "lastEntry": "none"
+      }
+    },
+    {
+      "id": "v2", "name": "Cave walk",
+      "start": "2026-12-20T11:00+05:30",
+      "duration": 90, "breakAfter": 30, "feePaise": [2500, 2500],
+      "hours": {
+        "closed": false,
+        "open": "2026-12-20T09:00+05:30",
+        "close": "2026-12-20T12:20+05:30",
+        "ticketCutoff": null, "lastEntry": "none"
+      }
+    },
+    {
+      "id": "v3", "name": "Local museum",
+      "start": "2026-12-20T13:30+05:30",
+      "duration": 60, "breakAfter": 0, "feePaise": [5000, 5000],
+      "hours": {
+        "closed": false,
+        "open": "2026-12-20T10:00+05:30",
+        "close": "2026-12-20T16:30+05:30",
+        "ticketCutoff": "none", "lastEntry": "none"
+      }
+    },
+    {
+      "id": "v4", "name": "Lake viewpoint",
+      "start": "2026-12-20T15:30+05:30",
+      "duration": 45, "breakAfter": 0, "feePaise": [0, 0],
+      "hours": {
+        "closed": false,
+        "open": "2026-12-20T08:00+05:30",
+        "close": "2026-12-20T17:30+05:30",
+        "ticketCutoff": "none", "lastEntry": "none"
+      }
+    }
+  ],
+  "legs": [
+    { "duration": [120, 150], "costPaise": [40000, 40000] },
+    { "duration": [25, 45], "costPaise": [10000, 10000] },
+    { "duration": [15, 30], "costPaise": [10000, 10000] },
+    { "duration": [20, 40], "costPaise": [10000, 10000] },
+    { "duration": [120, 150], "costPaise": [40000, 40000] }
+  ]
+}
+JSON
+```
+
+Expected HTTP 200, mode guest, verdict conflict, budget meets_checked, knownCostPaise [137500,147500], return 18:15–18:45 IST. The second visit ends at 12:30. AFTER_CLOSE carries lateMinutes 10 and UNRESOLVED identifies stops[1].hours.ticketCutoff. Setting only that cutoff to "none" keeps the closing conflict. Names are submitted for validation and discarded before evaluation. Use opaque IDs because visit IDs appear in the response.

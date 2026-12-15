@@ -1,4 +1,4 @@
-import { auditResponse, catalogueResponse } from "@travelfit/contracts";
+import { auditResponse, catalogueResponse, guestAuditResponse } from "@travelfit/contracts";
 import { Pool } from "pg";
 import request from "supertest";
 import { expect, it, vi } from "vitest";
@@ -36,6 +36,19 @@ it("serves the test fixture on loopback with exact CORS, fixed evaluation and po
     expect(auditResponse.parse(response.body)).toMatchObject({
       dataset: "synthetic", asOf: "2026-12-14T09:00:00Z", verdict: "conflict",
     });
+    // Even an ID matching a synthetic attraction must stay a guest-only occurrence.
+    const checkouts = connect.mock.calls.length;
+    const guest = await http.post("/api/v1/guest-audits").send({
+      mode: "guest", date: example.date, zone: example.zone, depart: example.depart, deadline: example.deadline,
+      capPaise: example.capPaise, extrasPaise: example.extrasPaise, legs: example.legs.slice(0, 2),
+      stops: [{ ...example.stops[0], name: "Private visit", hours: null, feePaise: null }],
+    }).expect(200);
+    expect(guestAuditResponse.parse(guest.body)).toMatchObject({
+      mode: "guest", costComplete: false, budget: { evidence: expect.arrayContaining([
+        { path: "stops[0].fee", kind: "unknown", refs: [] },
+      ]) },
+    });
+    expect(connect).toHaveBeenCalledTimes(checkouts);
     const pool = connect.mock.contexts[0] as Pool;
     expect(pool.options.database).toBe("travelfit_test");
     expect(pool.options.user).toBe("travelfit_test_app");

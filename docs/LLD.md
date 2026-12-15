@@ -253,3 +253,21 @@ Task 5.3.1 · [Contracts](API.md#guest-only-contracts) → [auditGuest](../apps/
 - Admission flows from feePaise through checked paise and span constructors to a traveller fact. The engine charges that occurrence once at stops[i].fee, then evaluateBudget sums known bounds. Null becomes unknown and leaves the total incomplete. Keep extras separate.
 - The scheduler accepts the existing atomic WindowRule fact or a fields variant. Resolve each limit through the same evidence recorder before comparing times. Explicit absence contributes a traveller advisory. Unknown contributes a mandatory gap. Both skip just that limit. A known closing violation survives an unknown cutoff. No change to catalogue null semantics.
 - For replay supply the same input, UTC asOf, guest-1 normalization and audit-1 rules. The engine version slot identifies guest input semantics in this mode. No stored release or recoverable history. Future extraction must produce a user-reviewed draft through the same strict boundary.
+
+## Guest HTTP boundary · Task 5.3.2
+
+[Express](../apps/api/src/app.ts) → one rate guard for both audit paths → uncompressed JSON up to 16 KiB → [shared controller](../apps/api/src/audits/controller.ts) checks media, query and strict schema → acquire one of eight permits or return 503 immediately → capture the injected guest UTC clock → [auditGuest](../apps/api/src/audits/guest.ts) → validated response only. The service retains its own input check for direct callers. Guest and catalogue DTOs are unchanged. See the [tested request](API.md#reusable-guest-example).
+
+One counter per app, released in finally when work actually settles. A timeout or disconnect stops delivery while unfinished database reads retain capacity. The three-second timer cannot preempt synchronous JavaScript. A monotonic elapsed check before admission and before sending drops a late result. Input bounds limit CPU work. No worker or waiting queue. Shared saturation can delay availability during a database outage even though guest evaluation itself performs no SQL. Existing app composition still loads local repository settings. Readiness continues to reflect database access.
+
+### Local measurements · 16 December 2026
+
+Node 24.24.0, macOS arm64, compiled app and fetch client in one process, IPv4 loopback, fixed evaluation timestamp, synthetic inputs, empty development catalogue. Times in ms as median / nearest-rank p95. Each size had 20 warm-ups and 100 samples per synchronous column. HTTP used one warm-up and six sequential samples per size including JSON response parsing, so its p95 is the observed maximum.
+
+| Visits | Engine on prepared snapshot | Full synchronous auditGuest | HTTP |
+|---|---:|---:|---:|
+| 1 | 0.011 / 0.017 | 0.056 / 0.085 | 0.607 / 0.756 |
+| 4 | 0.019 / 0.029 | 0.101 / 0.141 | 0.456 / 0.797 |
+| 10 | 0.035 / 0.045 | 0.189 / 0.223 | 0.582 / 0.707 |
+
+One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 ms median per request. All returned 200. This does not demonstrate simultaneous CPU execution or production throughput. Instrumented pg Client.query counted three calls during control checks, zero additional calls over 30 guest evaluations. Attempt 31 returned 429. Listener closed after the sample.

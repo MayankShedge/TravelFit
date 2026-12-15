@@ -1,4 +1,4 @@
-import { auditHandler } from "./audits/controller.js";
+import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
@@ -20,6 +20,7 @@ interface Services {
   audit?: AuditService;
   catalogue?: CatalogueService;
   now?: () => number;
+  guestClock?: () => string;
   ready: (signal: AbortSignal) => Promise<boolean>;
   log: (event: RequestLog) => void;
   origin?: string | undefined;
@@ -38,7 +39,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ready, log, origin, catalogue, audit, now }: Services) {
+export function createApp({ ready, log, origin, catalogue, audit, now, guestClock }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -57,11 +58,19 @@ export function createApp({ ready, log, origin, catalogue, audit, now }: Service
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
       "Referrer-Policy": "no-referrer",
     });
-    const deadline = setTimeout(() => {
+    const timeout = () => {
       controller.abort();
       if (!res.headersSent) res.set("Connection", "close");
       fail(res, "REQUEST_TIMEOUT");
-    }, REQUEST_MS);
+    };
+    const deadline = setTimeout(timeout, REQUEST_MS);
+    // A synchronous evaluation may finish before an overdue timer can run.
+    res.locals.expired = () => {
+      if (res.destroyed || controller.signal.aborted) return true;
+      if (performance.now() - start < REQUEST_MS) return false;
+      timeout();
+      return true;
+    };
     res.once("close", () => {
       clearTimeout(deadline);
       if (!res.writableFinished) controller.abort();
@@ -85,7 +94,9 @@ export function createApp({ ready, log, origin, catalogue, audit, now }: Service
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
   const auditPath = "/api/v1/audits";
-  if (audit) app.post(auditPath, rateGuard("audit", now));
+  const guestPath = "/api/v1/guest-audits";
+  const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
+  app.post(auditPaths, rateGuard("audit", now));
 
   const json = express.json({ limit: MAX_BODY, inflate: false });
   app.use((req, res, next) => {
@@ -107,7 +118,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now }: Service
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (catalogue) readPaths.push(cataloguePath);
-  if (audit) app.options(auditPath, (req, res, next) => {
+  app.options(auditPaths, (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -134,7 +145,9 @@ export function createApp({ ready, log, origin, catalogue, audit, now }: Service
     res.json({ status: "ready" });
   });
 
-  if (audit) app.post(auditPath, auditHandler(audit));
+  const handlers = createAuditHandlers(audit, guestClock);
+  if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
+  app.post(guestPath, handlers.guest);
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {
