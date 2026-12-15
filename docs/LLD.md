@@ -66,7 +66,7 @@ Use Zod to check fee and hours payloads on publication and read. Publish entries
 
 ### Evidence resolution and replay · Task 2.4
 
-[Resolver](../apps/api/src/catalogue/evidence.ts) policy `evidence-1` for review. Each attraction and field is independent. Keep original cleared claims, status, values, sources and exclusion reasons in diagnostics, ordered by field then ASCII claim ID. No score or source ranking.
+[Resolver](../apps/api/src/catalogue/evidence.ts) policy `evidence-1` approved in D66. Each attraction and field is independent. Keep original cleared claims, status, values, sources and exclusion reasons in diagnostics, ordered by field then ASCII claim ID. No score or source ranking.
 
 1. Require source clearance. For a restricted input retain only IDs, field and restriction. Apply `validFrom ≤ travel date ≤ validTo`, then `checkedAt ≤ asOf < reviewBy`. Treat equality at review as expired conservatively. Compare UTC text at six fractional digits, padding the supplied seconds or milliseconds. Time since verification never breaks ties.
 2. An explicit unknown supplies no competing value. If no current value remains, return unknown for a current explicit gap, otherwise expired for applicable stale claims, otherwise unknown with no supporting IDs. A current value can coexist with excluded claims.
@@ -80,6 +80,16 @@ Replay `audit(trip, snapshot)` with the frozen normalized trip, release, dataset
 With n visits, C total claims and at most k claims per attraction, sorting and evaluation take O(n + C log(k+1)) time and O(n + C) space. The 16-per-field cap bounds k at 48.
 
 **Trace** — In [the acceptance test](../apps/api/test/audit.db.test.ts), follow `tf23_demo` → `tf23_A_fee` from `tf23_primary` → `snapshot.evidence.tf23_A` → `stops[0].fee` in `result.costEvidence` → `OVER_CAP.refs`. Each occurrence contributes 25,000 paise even when the reference is cited once.
+
+## Local HTTP foundation · Task 3.1
+
+[Startup](../apps/api/src/main.ts) validates [local configuration](../apps/api/src/config.ts), opens a single application-role repository and injects readiness and logging into [createApp](../apps/api/src/app.ts). The [listener](../apps/api/src/server.ts) owns the socket. See [local commands](../README.md#run-the-local-api).
+
+- Request order is server-generated UUID and deadline → safe headers and exact-origin CORS → media and 16 KiB JSON checks → route → 404 or sanitized error. Each response carries `X-Request-Id`. Log only that ID, fixed operation, status (499 for disconnect) and elapsed milliseconds. Proxy trust is off. No credentialed CORS.
+- `GET /api/v1/health/live` returns 200 without SQL. `GET /api/v1/health/ready` checks runtime read access to the release table, including when empty. Concurrent callers share one query. Readiness does not certify data coverage or all migrations.
+- Errors have `{code, message, requestId}`. Malformed input returns 400, unknown route 404, too large 413, unsupported encoding or media 415, unexpected exception 500, unavailable dependency or deadline 503. The 3 s application deadline aborts the request signal and drops late results. A shared probe can finish independently under existing 5 s connection and 1 s statement limits. Transport failures before Express may terminate at Node.
+- SIGINT and SIGTERM stop acceptance, drain active requests and close the pool once. Force remaining sockets closed after 3.5 s. A 10 s process watchdog bounds stuck shutdown. Tests bind ephemeral loopback ports.
+- Product routes below remain future contracts. Enforce 60 catalogue reads and 30 audits per client per minute, eight concurrent audits, endpoint validation, cancellation and 409/422/429 mappings with those routes.
 
 ## HTTP contracts
 

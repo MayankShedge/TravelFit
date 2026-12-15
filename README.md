@@ -4,15 +4,40 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 2.4 [database-to-audit integration](apps/api/src/catalogue/snapshot.ts) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
+**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 3.1 [Express foundation](apps/api/src/app.ts) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
 
-## Check the engine and evidence resolver
+## Check the engine and API
 
-From the root with nvm loaded, use `nvm install` on a fresh machine or `nvm use` for the pinned runtime. Install from the lockfile with `npm ci --ignore-scripts` on a fresh checkout. Run `npm run check` for strict type checks and Vitest, or `npm test` for tests alone. Use `npm test -w @travelfit/api` for the [resolver](apps/api/src/catalogue/evidence.ts) and snapshot tests alone. No database or API keys required.
+From the root with nvm loaded, use `nvm install` on a fresh machine or `nvm use` for the pinned runtime. Install from the lockfile with `npm ci --ignore-scripts` on a fresh checkout. Run `npm run check` for strict type checks and Vitest, or `npm test` for tests alone. Use `npm test -w @travelfit/api` for the [resolver](apps/api/src/catalogue/evidence.ts), snapshot and HTTP tests. These tests need temporary loopback ports. They run without database credentials or API keys.
 
 ## Local database checks
 
 See [PostgreSQL and PostGIS setup](db/local/README.md) for isolated development and test checks. Run `npm run db:test` for the separate test-database suite. It applies pending migrations to test, rolls back temporary probes and reuses a committed synthetic catalogue only in the test database.
+
+## Run the local API
+
+With the [local runtime role](db/local/README.md) configured, start from the repository root.
+
+```sh
+nvm use
+NODE_ENV=development npm start -w @travelfit/api
+```
+
+The workspace builds into ignored `apps/api/dist` before starting. In another terminal run the checks below. Stop with Ctrl+C.
+
+```sh
+curl -i http://127.0.0.1:3000/api/v1/health/live
+curl -i http://127.0.0.1:3000/api/v1/health/ready
+```
+
+| Setting | Local policy |
+|---|---|
+| `NODE_ENV` | Required. `development` or `test` selects the corresponding application role. |
+| `TRAVELFIT_HOST` | Defaults to `127.0.0.1`. Also permits `::1`. |
+| `TRAVELFIT_PORT` | Defaults to 3000. Integer from 1 to 65535. |
+| `TRAVELFIT_CORS_ORIGIN` | Omit for same-origin. Optionally allow one exact HTTP loopback origin such as `http://localhost:5173`, without a trailing slash. |
+
+Only the two health routes are available. [HTTP lifecycle and limits](docs/LLD.md#local-http-foundation--task-31) describe failure handling. Keep credentials in the protected local files.
 
 ## Where to start
 

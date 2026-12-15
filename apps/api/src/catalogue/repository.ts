@@ -85,7 +85,19 @@ export function openCatalogue(target: "dev" | "test", dataset: Release["dataset"
     return result;
   }
 
+  // Check runtime access even on an empty catalogue. Concurrent probes share
+  // one bounded query and never queue a connection per HTTP request.
+  let probe: Promise<boolean> | undefined;
+  function isReady(): Promise<boolean> {
+    if (closed) return Promise.resolve(false);
+    probe ??= pool.query("SELECT 1 FROM travelfit.release LIMIT 1")
+      .then(() => !closed, () => false)
+      .finally(() => { probe = undefined; });
+    return probe;
+  }
+
   return {
+    isReady,
     listReleases: () => read(sql.releases, [null], release),
     getRelease: (version: string) => selectVersion(version, sql.releases, release),
     listDestinations: (version: string) => selectVersion(version, sql.destinations,

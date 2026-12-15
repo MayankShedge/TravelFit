@@ -113,3 +113,9 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D63 | Owner approved Task 2.1 at `c5ca02c` and authorized Task 2.2 only. Use direct SQL through pg, checksummed migrations, database-enforced release protection and least-privilege catalogue reads. Verify synthetic cases in test before applying to development. No ingestion, resolver, API, commit or push authorized. |
 | D64 | Owner approved Task 2.2 at `0e2d182` and authorized Task 2.3 only. Retrieve versioned records through the runtime identity, validate returned data, preserve competing evidence and test committed synthetic records in test only. Schema additions use a new migration. Resolution, auditor integration, real ingestion and HTTP remain outside scope. |
 | D65 | Owner approved Task 2.3 at `96a6a52` and authorized Task 2.4 only. Resolve dated evidence without ranking sources, preserve disagreement and traveller assumptions, and verify immutable single-release snapshots through the existing auditor. [Implementation details](LLD.md#evidence-resolution-and-replay--task-24) await review. No HTTP, ingestion, historical replay of withdrawn releases, commit or push authorized. |
+
+## Increment 3 · 15 December 2026
+
+| ID | Decision and rationale |
+|---|---|
+| D66 | Owner approved Task 2.4 at `fdd1d0a`, including [evidence-1 and its date boundaries](LLD.md#evidence-resolution-and-replay--task-24). Authorized Task 3.1 only. Establish a local Express factory, runtime-only database access, safe middleware, health routes and bounded shutdown. Catalogue and audit endpoints, shared contracts, commits and pushes require separate approval. |
