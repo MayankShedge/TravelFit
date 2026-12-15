@@ -1,36 +1,24 @@
 import { randomUUID } from "node:crypto";
-import express, { type ErrorRequestHandler, type Response } from "express";
+import express, { type ErrorRequestHandler } from "express";
+import { fail, type Code } from "./errors.js";
+import { catalogueGuard, catalogueHandler } from "./catalogue/controller.js";
+import type { CatalogueService } from "./catalogue/service.js";
 
 export const REQUEST_MS = 3000;
 const MAX_BODY = 16 * 1024;
-const errors = {
-  MALFORMED_REQUEST: [400, "Malformed request."],
-  NOT_FOUND: [404, "Route not found."],
-  BODY_TOO_LARGE: [413, "Request body exceeds 16 KiB."],
-  UNSUPPORTED_MEDIA: [415, "Expected uncompressed application/json."],
-  INTERNAL_ERROR: [500, "Internal server error."],
-  NOT_READY: [503, "Service unavailable."],
-  REQUEST_TIMEOUT: [503, "Request deadline exceeded."],
-} as const;
 
-type Code = keyof typeof errors;
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "other";
+  operation: "live" | "ready" | "catalogue" | "other";
   status: number;
   elapsedMs: number;
 }
 interface Services {
+  catalogue?: CatalogueService;
+  now?: () => number;
   ready: (signal: AbortSignal) => Promise<boolean>;
   log: (event: RequestLog) => void;
   origin?: string | undefined;
-}
-
-function fail(res: Response, code: Code) {
-  if (res.destroyed || res.writableEnded) return;
-  if (res.headersSent) { res.destroy(); return; }
-  const [status, message] = errors[code];
-  res.status(status).json({ code, message, requestId: res.locals.requestId });
 }
 
 // Parser errors may contain raw input. Translate only at the parser boundary.
@@ -46,7 +34,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ready, log, origin }: Services) {
+export function createApp({ ready, log, origin, catalogue, now }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -84,10 +72,13 @@ export function createApp({ ready, log, origin }: Services) {
     res.vary("Origin");
     if (origin && req.get("Origin") === origin) {
       res.set("Access-Control-Allow-Origin", origin);
-      res.set("Access-Control-Expose-Headers", "X-Request-Id");
+      res.set("Access-Control-Expose-Headers", "X-Request-Id, Retry-After");
     }
     next();
   });
+
+  const cataloguePath = "/api/v1/catalogue";
+  if (catalogue) app.get(cataloguePath, catalogueGuard(now));
 
   const json = express.json({ limit: MAX_BODY, inflate: false });
   app.use((req, res, next) => {
@@ -107,9 +98,10 @@ export function createApp({ ready, log, origin }: Services) {
     });
   });
 
-  app.options("/api/v1/health/:probe", (req, res, next) => {
+  const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
+  if (catalogue) readPaths.push(cataloguePath);
+  app.options(readPaths, (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") ||
-        !["live", "ready"].includes(req.params.probe) ||
         !["GET", "HEAD"].includes(req.get("Access-Control-Request-Method") ?? "")) return next();
     res.set("Access-Control-Allow-Methods", "GET, HEAD");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -129,6 +121,7 @@ export function createApp({ ready, log, origin }: Services) {
     res.json({ status: "ready" });
   });
 
+  if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {
     fail(res, "INTERNAL_ERROR");

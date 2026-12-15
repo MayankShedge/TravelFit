@@ -1,0 +1,31 @@
+const WINDOW_MS = 60_000;
+const LIMIT = 60;
+const MAX_CLIENTS = 1024;
+
+// Each key holds at most 60 accepted timestamps. Map order follows the last
+// accepted read, so expired clients can be reclaimed from the front on demand.
+export function catalogueLimiter(now: () => number = () => performance.now()) {
+  const clients = new Map<string, number[]>();
+  return function retryAfter(client: string): number {
+    const time = now();
+    const cutoff = time - WINDOW_MS;
+    const seconds = (stamp: number) => Math.ceil((stamp - cutoff) / 1000);
+
+    for (const [key, reads] of clients) {
+      const last = reads[reads.length - 1]!;
+      if (last > cutoff) {
+        // Never evict a live counter just to admit a new address.
+        if (clients.size >= MAX_CLIENTS && !clients.has(client)) return seconds(last);
+        break;
+      }
+      clients.delete(key);
+    }
+    const reads = clients.get(client) ?? [];
+    while (reads.length && reads[0]! <= cutoff) reads.shift();
+    if (reads.length >= LIMIT) return seconds(reads[0]!);
+    reads.push(time);
+    clients.delete(client);
+    clients.set(client, reads);
+    return 0;
+  };
+}

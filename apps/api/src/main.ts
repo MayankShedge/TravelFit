@@ -1,3 +1,4 @@
+import { createCatalogueService } from "./catalogue/service.js";
 import { createApp } from "./app.js";
 import { openCatalogue } from "./catalogue/repository.js";
 import { loadConfig } from "./config.js";
@@ -7,7 +8,7 @@ async function main() {
   const config = loadConfig(process.env);
   const catalogue = openCatalogue(config.target);
   const app = createApp({
-    origin: config.origin, ready: catalogue.isReady,
+    origin: config.origin, ready: catalogue.isReady, catalogue: createCatalogueService(catalogue),
     log: event => console.info(JSON.stringify(event)),
   });
   const { shutdown } = await listen(app, config, catalogue.close);

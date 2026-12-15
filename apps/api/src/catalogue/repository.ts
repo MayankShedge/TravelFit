@@ -96,12 +96,14 @@ export function openCatalogue(target: "dev" | "test", dataset: Release["dataset"
     return probe;
   }
 
+  const summaries = release.extend({ destinations: z.array(destination) });
   return {
+    dataset,
     isReady,
     listReleases: () => read(sql.releases, [null], release),
     getRelease: (version: string) => selectVersion(version, sql.releases, release),
-    listDestinations: (version: string) => selectVersion(version, sql.destinations,
-      release.extend({ destinations: z.array(destination) })),
+    latestDestinations: async () => (await read(sql.destinations, [null], summaries))[0] ?? null,
+    listDestinations: (version: string) => selectVersion(version, sql.destinations, summaries),
     getAttractions,
     async getAttraction(version: string, id: string) {
       const { attractions: [item], ...metadata } = await getAttractions(version, [id]);

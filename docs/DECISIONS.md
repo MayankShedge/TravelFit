@@ -119,3 +119,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | ID | Decision and rationale |
 |---|---|
 | D66 | Owner approved Task 2.4 at `fdd1d0a`, including [evidence-1 and its date boundaries](LLD.md#evidence-resolution-and-replay--task-24). Authorized Task 3.1 only. Establish a local Express factory, runtime-only database access, safe middleware, health routes and bounded shutdown. Catalogue and audit endpoints, shared contracts, commits and pushes require separate approval. |
+| D67 | Owner approved Task 3.1 at `ab64eb9` and authorized Task 3.2 only. Share strict Zod catalogue and error contracts, expose the read-only catalogue, retain runtime isolation and enforce 60 reads per client per minute. [Wire details](LLD.md#catalogue-read--task-32) await review. No audit endpoint, UI, real ingestion, commit or push authorized. |

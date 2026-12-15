@@ -51,8 +51,11 @@ const entrance = z.object({
   }).nullable(),
 });
 export const summary = z.object({ id: identifier, name: label, zone, entrance });
+const availability = z.object({
+  fee: z.boolean().nullable(), hours: z.boolean().nullable(), visitDuration: z.boolean().nullable(),
+});
 export const destination = z.object({
-  id: identifier, name: label, zone, attractions: z.array(summary),
+  id: identifier, name: label, zone, attractions: z.array(summary.extend({ availability })),
 });
 export const attraction = summary.extend({
   destinationId: identifier, claims: z.array(claim).max(48),

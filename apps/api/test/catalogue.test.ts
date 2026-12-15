@@ -33,9 +33,10 @@ it("excludes synthetic releases by default, including explicit selection", async
 });
 
 it.each(["tf23_draft", "tf23_withdrawn", "tf23_absent"])("does not reveal %s", async version => {
-  for (const read of [
+  // Attach all rejection assertions before any parallel read can finish.
+  await Promise.all([
     repository.getRelease(version), repository.listDestinations(version), repository.getAttractions(version, []),
-  ]) await expect(read).rejects.toMatchObject({ code: "RELEASE_UNAVAILABLE" });
+  ].map(read => expect(read).rejects.toMatchObject({ code: "RELEASE_UNAVAILABLE" })));
 });
 
 it("groups versioned entries by destination with the selected gate, not parking", async () => {

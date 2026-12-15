@@ -5,11 +5,12 @@ const releaseColumns = `
   to_char(r.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "publishedAt"`;
 const eligible = `r.dataset = $1 AND r.published_at IS NOT NULL AND r.withdrawn_at IS NULL`;
 
-export const releases = `
-  SELECT ${releaseColumns}
+const releaseSelection = `
   FROM travelfit.release r
-  WHERE ${eligible} AND ($2::text IS NULL OR r.version = $2)
+  WHERE ${eligible} AND r.published_at <= statement_timestamp()
+    AND ($2::text IS NULL OR r.version = $2)
   ORDER BY r.published_at DESC, r.version COLLATE "C"`;
+export const releases = `SELECT ${releaseColumns} ${releaseSelection}`;
 
 const summary = `jsonb_build_object(
   'id', e.attraction_id, 'name', e.display_name, 'zone', e.zone,
@@ -21,20 +22,29 @@ const joins = `
   JOIN travelfit.access_point p ON p.attraction_id = e.attraction_id
     AND p.id = e.entrance_id AND p.kind = 'entrance'`;
 
-// The outer release row distinguishes an empty selection from an unavailable release.
+// Select latest or exact version in the same statement as its summaries.
+// bool_or returns NULL for no rows, false for only explicit unknowns.
 export const destinations = `
   SELECT ${releaseColumns}, COALESCE((
     SELECT jsonb_agg(groups.item ORDER BY groups.id COLLATE "C") FROM (
       SELECT d.id, jsonb_build_object('id', d.id, 'name', d.name, 'zone', d.zone,
-        'attractions', jsonb_agg(${summary} ORDER BY e.attraction_id COLLATE "C")) AS item
+        'attractions', jsonb_agg(${summary} || jsonb_build_object('availability', to_jsonb(ev))
+          ORDER BY e.attraction_id COLLATE "C")) AS item
       FROM travelfit.entry e
       ${joins}
       JOIN travelfit.destination d ON d.id = a.destination_id
+      CROSS JOIN LATERAL (
+        SELECT bool_or(c.status <> 'unknown') FILTER (WHERE c.field = 'fee') AS fee,
+          bool_or(c.status <> 'unknown') FILTER (WHERE c.field = 'hours') AS hours,
+          bool_or(c.status <> 'unknown') FILTER (WHERE c.field = 'visit_duration') AS "visitDuration"
+        FROM travelfit.claim c JOIN travelfit.source s ON s.id = c.source_id AND s.cleared
+        WHERE c.version = e.version AND c.attraction_id = e.attraction_id
+      ) ev
       WHERE e.version = r.version
       GROUP BY d.id
     ) groups
   ), '[]') AS destinations
-  FROM travelfit.release r WHERE ${eligible} AND r.version = $2`;
+  FROM (SELECT r.* ${releaseSelection} LIMIT 1) r`;
 
 export const attractions = `
   SELECT ${releaseColumns}, COALESCE((

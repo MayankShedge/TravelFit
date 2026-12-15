@@ -1,0 +1,26 @@
+import { apiError, type ApiError } from "@travelfit/contracts";
+import type { Response } from "express";
+
+const errors = {
+  MALFORMED_REQUEST: [400, "Malformed request."],
+  NOT_FOUND: [404, "Route not found."],
+  BODY_TOO_LARGE: [413, "Request body exceeds 16 KiB."],
+  UNSUPPORTED_MEDIA: [415, "Expected uncompressed application/json."],
+  INTERNAL_ERROR: [500, "Internal server error."],
+  NOT_READY: [503, "Service unavailable."],
+  REQUEST_TIMEOUT: [503, "Request deadline exceeded."],
+  INVALID_VERSION: [422, "Invalid catalogue version."],
+  RELEASE_UNAVAILABLE: [409, "Catalogue version unavailable. Refresh the catalogue."],
+  RATE_LIMITED: [429, "Too many catalogue requests. Try again later."],
+  DATABASE_UNAVAILABLE: [503, "Service unavailable."],
+} as const satisfies Record<ApiError["code"], readonly [number, string]>;
+
+export type Code = keyof typeof errors;
+
+export function fail(res: Response, code: Code) {
+  if (res.destroyed || res.writableEnded) return;
+  if (res.headersSent) { res.destroy(); return; }
+  const [status, message] = errors[code];
+  const path = code === "INVALID_VERSION" ? { path: "version" } : {};
+  res.status(status).json(apiError.parse({ code, message, requestId: res.locals.requestId, ...path }));
+}

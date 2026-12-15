@@ -76,7 +76,7 @@ it("correlates failures and logs using unique server IDs without logging user-co
   expect(JSON.stringify([response.body, log.mock.calls])).not.toContain("secret-");
 });
 
-it("returns 404 for unavailable routes and leaves product endpoints unimplemented", async () => {
+it("returns 404 for unavailable routes on a health-only app without a catalogue service", async () => {
   const { http } = await setup();
   for (const path of ["/health/live", "/api/v1/catalogue", "/api/v1/audits", "/api/v2/health/ready"]) {
     checkError(await http.get(path), 404, "NOT_FOUND");

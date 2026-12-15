@@ -89,21 +89,33 @@ With n visits, C total claims and at most k claims per attraction, sorting and e
 - `GET /api/v1/health/live` returns 200 without SQL. `GET /api/v1/health/ready` checks runtime read access to the release table, including when empty. Concurrent callers share one query. Readiness does not certify data coverage or all migrations.
 - Errors have `{code, message, requestId}`. Malformed input returns 400, unknown route 404, too large 413, unsupported encoding or media 415, unexpected exception 500, unavailable dependency or deadline 503. The 3 s application deadline aborts the request signal and drops late results. A shared probe can finish independently under existing 5 s connection and 1 s statement limits. Transport failures before Express may terminate at Node.
 - SIGINT and SIGTERM stop acceptance, drain active requests and close the pool once. Force remaining sockets closed after 3.5 s. A 10 s process watchdog bounds stuck shutdown. Tests bind ephemeral loopback ports.
-- Product routes below remain future contracts. Enforce 60 catalogue reads and 30 audits per client per minute, eight concurrent audits, endpoint validation, cancellation and 409/422/429 mappings with those routes.
+- Audit HTTP work remains pending, including 30 audits per client per minute, eight concurrent audits, input validation and cancellation.
 
 ## HTTP contracts
 
-Same-origin JSON. These abbreviated catalogue results and the full audit example use **synthetic** data only. The fixture has four open entries A–D, 09:00–18:00, no separate cutoffs and ₹250 admission each. Never seed from the private pilot. Isolate fixtures in test or explicitly labelled local demo databases. Public mode must refuse synthetic releases and uncleared sources.
+Same-origin JSON. The following examples use **synthetic** data only. The fixture has four open entries A–D, 09:00–18:00, no separate cutoffs and ₹250 admission each. Never seed from the private pilot. Isolate fixtures in test or explicitly labelled local demo databases. Public mode must refuse synthetic releases and uncleared sources.
 
-**GET /api/v1/catalogue** returns 200, latest eligible release, sorted by ID. Each option identifies the entrance to which supplied travel times must refer. Fetch claim details only for the audit.
+### Catalogue read · Task 3.2
+
+**GET /api/v1/catalogue** returns 200 with the latest eligible release. [Shared Zod schemas](../packages/contracts/src/index.ts) define the query, JSON and error types. The illustrative response below shows one option with the full public fields.
 
 ```json
 {"version":"demo-1","dataset":"synthetic","items":[
- {"id":"A","name":"Demo A","entrance":"A gate"},
- {"id":"B","name":"Demo B","entrance":"B gate"},
- {"id":"C","name":"Demo C","entrance":"C gate"},
- {"id":"D","name":"Demo D","entrance":"D gate"}]}
+  {"id":"A","name":"Demo A","destination":{"id":"north","name":"Demo North"},
+   "zone":"Asia/Kolkata","entrance":"A gate","entranceId":"A_gate",
+   "coordinates":{"longitude":0.01,"latitude":0.02},
+   "evidence":{"fee":"recorded","hours":"recorded","visitDuration":"recorded"}}
+]}
 ```
+
+- Optional `?version=ID` pins one eligible release. No fallback. Default selection uses descending publication time then ascending ASCII version at one statement snapshot. No eligible default gives `version: null` and `items: []`. Dataset always comes from the injected reader.
+- [SQL](../apps/api/src/catalogue/queries.ts) aggregates presence only for cleared sources. `recorded` means some non-unknown claim, including zero, estimates, reports, stale or competing claims. `unknown` means only explicit gaps. `missing` means no visible claim. Resolve details at audit time. Unknown coordinates are null as a pair.
+- The [service](../apps/api/src/catalogue/service.ts) maps named public fields and sorts unique attraction IDs globally. The [controller](../apps/api/src/catalogue/controller.ts) validates the envelope before JSON serialization. A future browser can parse JSON with the same schemas without importing server modules.
+- Reject bodies, malformed encoding, repeated or unsupported keys with 400. An invalid version value gives 422 with path `version`. Draft, withdrawn, absent or ineligible exact versions all give 409. Database failure gives 503 and invalid internal output gives 500.
+- The [rolling limiter](../apps/api/src/catalogue/rate-limit.ts) admits 60 GET/HEAD attempts per socket address in 60 seconds, before parsing. On access it reclaims expired counters. At 1,024 active addresses, new clients receive 429 with `Retry-After` in seconds until a slot expires. Each process has independent state. Shared IPs share quota. No forwarded headers. Health checks and preflight stay outside this limit.
+- A timeout or disconnect aborts further response handling. In-flight PostgreSQL work continues under the existing pool and statement timeouts. No SQL cancellation claim.
+
+### Guest audit · Future HTTP work
 
 **POST /api/v1/audits** is read-only. Strict objects, required fields, 1–10 visits at this boundary, n+1 legs. Form defaults to four. Duration values 1–1,440 minutes per visit, 0–1,440 per leg or break. Each monetary input 0–100,000,000 paise. Allow null for leg durations, fares and extras. Keep unsorted planned times in supplied order to expose conflicts.
 
