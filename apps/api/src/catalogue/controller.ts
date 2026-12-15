@@ -1,22 +1,8 @@
 import { catalogueQuery, catalogueResponse } from "@travelfit/contracts";
 import type { RequestHandler } from "express";
 import { fail } from "../errors.js";
-import { catalogueLimiter } from "./rate-limit.js";
 import { CatalogueError } from "./repository.js";
 import type { CatalogueService } from "./service.js";
-
-export function catalogueGuard(now?: () => number): RequestHandler {
-  const retryAfter = catalogueLimiter(now);
-  return (req, res, next) => {
-    res.locals.operation = "catalogue";
-    const delay = retryAfter(req.socket.remoteAddress ?? "unknown");
-    if (delay) {
-      res.set("Retry-After", String(delay));
-      return fail(res, "RATE_LIMITED");
-    }
-    next();
-  };
-}
 
 // Express query parsing stays disabled. Only one key/value pair is supported.
 // Decode strictly so bad escaping, duplicate keys and invalid IDs stay distinct.

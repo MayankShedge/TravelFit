@@ -4,7 +4,7 @@ import { apiError, catalogueResponse, type ApiError, type CatalogueResponse } fr
 import request from "supertest";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { createApp } from "../src/app.js";
-import { catalogueLimiter } from "../src/catalogue/rate-limit.js";
+import { rollingLimiter } from "../src/rate-limit.js";
 import { CatalogueError } from "../src/catalogue/repository.js";
 import { createCatalogueService, type CatalogueService } from "../src/catalogue/service.js";
 import { listen } from "../src/server.js";
@@ -130,7 +130,7 @@ it("permits 60 reads including HEAD, ignores forwarded addresses and recovers at
 
 it("expires individual reads in a rolling window and isolates clients", () => {
   let time = 0;
-  const read = catalogueLimiter(() => time);
+  const read = rollingLimiter(() => time);
   expect(read("a")).toBe(0);
   time = 30_000;
   for (let i = 0; i < 59; i++) expect(read("a")).toBe(0);
@@ -143,7 +143,7 @@ it("expires individual reads in a rolling window and isolates clients", () => {
 
 it("bounds client state, keeps live counters and reclaims expired entries", () => {
   let time = 0;
-  const read = catalogueLimiter(() => time);
+  const read = rollingLimiter(() => time);
   for (let i = 0; i < 1024; i++) expect(read(String(i))).toBe(0);
   time = 1000;
   for (let i = 1; i < 60; i++) expect(read("0")).toBe(0);

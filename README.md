@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 3.2 [catalogue API](docs/LLD.md#catalogue-read--task-32) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
+**Current stage — Phase 0 complete. [High-level design](docs/HLD.md) approved. [First audit LLD](docs/LLD.md) approved. Task 3.3 [guest audit API](docs/LLD.md#guest-audit--task-33) verified locally, awaiting review. Primary validation pending.** The [deterministic Trip Auditor](packages/engine/src/audit.ts) combines the [budget](packages/engine/src/budget.ts) and [fixed-order schedule](packages/engine/src/schedule.ts) evaluators. The [four-stop example](packages/engine/test/audit.fixture.ts) uses synthetic data. See the [technical review](docs/FEASIBILITY.md) for the separate research experiments.
 
 ## Check the engine, contracts and API
 
@@ -38,7 +38,7 @@ curl -i http://127.0.0.1:3000/api/v1/catalogue
 | `TRAVELFIT_PORT` | Defaults to 3000. Integer from 1 to 65535. |
 | `TRAVELFIT_CORS_ORIGIN` | Omit for same-origin. Optionally allow one exact HTTP loopback origin such as `http://localhost:5173`, without a trailing slash. |
 
-The [catalogue read](docs/LLD.md#catalogue-read--task-32) accepts an optional exact `?version=...`. With no eligible release, the default read returns `{"version":null,"dataset":"real","items":[]}`. Normal startup always selects real data, including in test mode. Only [isolated integration tests](apps/api/test/catalogue-http.db.test.ts) inject the synthetic repository. The audit workflow remains internal.
+The [catalogue read](docs/LLD.md#catalogue-read--task-32) accepts an optional exact `?version=...`. With no eligible release, the default read returns `{"version":null,"dataset":"real","items":[]}`. Normal startup always selects real data, including in test mode. Only [isolated integration tests](apps/api/test/catalogue-http.db.test.ts) inject the synthetic repository. `POST /api/v1/audits` accepts the [structured request](docs/LLD.md#guest-audit--task-33). Run `npm run db:test:repository` to exercise the [four-stop HTTP example](apps/api/test/audits.db.test.ts) under isolated synthetic injection. Normal startup rejects that fixture with 409.
 
 [HTTP lifecycle and limits](docs/LLD.md#local-http-foundation--task-31) describe failure handling. Keep credentials in the protected local files.
 

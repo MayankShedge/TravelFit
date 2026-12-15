@@ -1,10 +1,12 @@
+import type { RequestHandler } from "express";
+import { fail } from "./errors.js";
+
 const WINDOW_MS = 60_000;
-const LIMIT = 60;
 const MAX_CLIENTS = 1024;
 
 // Each key holds at most 60 accepted timestamps. Map order follows the last
 // accepted read, so expired clients can be reclaimed from the front on demand.
-export function catalogueLimiter(now: () => number = () => performance.now()) {
+export function rollingLimiter(now: () => number = () => performance.now(), limit = 60) {
   const clients = new Map<string, number[]>();
   return function retryAfter(client: string): number {
     const time = now();
@@ -22,10 +24,23 @@ export function catalogueLimiter(now: () => number = () => performance.now()) {
     }
     const reads = clients.get(client) ?? [];
     while (reads.length && reads[0]! <= cutoff) reads.shift();
-    if (reads.length >= LIMIT) return seconds(reads[0]!);
+    if (reads.length >= limit) return seconds(reads[0]!);
     reads.push(time);
     clients.delete(client);
     clients.set(client, reads);
     return 0;
+  };
+}
+
+export function rateGuard(operation: "catalogue" | "audit", now?: () => number): RequestHandler {
+  const retryAfter = rollingLimiter(now, operation === "audit" ? 30 : 60);
+  return (req, res, next) => {
+    res.locals.operation = operation;
+    const delay = retryAfter(req.socket.remoteAddress ?? "unknown");
+    if (delay) {
+      res.set("Retry-After", String(delay));
+      return fail(res, "RATE_LIMITED");
+    }
+    next();
   };
 }

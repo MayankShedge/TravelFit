@@ -89,7 +89,7 @@ With n visits, C total claims and at most k claims per attraction, sorting and e
 - `GET /api/v1/health/live` returns 200 without SQL. `GET /api/v1/health/ready` checks runtime read access to the release table, including when empty. Concurrent callers share one query. Readiness does not certify data coverage or all migrations.
 - Errors have `{code, message, requestId}`. Malformed input returns 400, unknown route 404, too large 413, unsupported encoding or media 415, unexpected exception 500, unavailable dependency or deadline 503. The 3 s application deadline aborts the request signal and drops late results. A shared probe can finish independently under existing 5 s connection and 1 s statement limits. Transport failures before Express may terminate at Node.
 - SIGINT and SIGTERM stop acceptance, drain active requests and close the pool once. Force remaining sockets closed after 3.5 s. A 10 s process watchdog bounds stuck shutdown. Tests bind ephemeral loopback ports.
-- Audit HTTP work remains pending, including 30 audits per client per minute, eight concurrent audits, input validation and cancellation.
+- See [guest audit](#guest-audit--task-33) for audit-specific limits.
 
 ## HTTP contracts
 
@@ -112,10 +112,10 @@ Same-origin JSON. The following examples use **synthetic** data only. The fixtur
 - [SQL](../apps/api/src/catalogue/queries.ts) aggregates presence only for cleared sources. `recorded` means some non-unknown claim, including zero, estimates, reports, stale or competing claims. `unknown` means only explicit gaps. `missing` means no visible claim. Resolve details at audit time. Unknown coordinates are null as a pair.
 - The [service](../apps/api/src/catalogue/service.ts) maps named public fields and sorts unique attraction IDs globally. The [controller](../apps/api/src/catalogue/controller.ts) validates the envelope before JSON serialization. A future browser can parse JSON with the same schemas without importing server modules.
 - Reject bodies, malformed encoding, repeated or unsupported keys with 400. An invalid version value gives 422 with path `version`. Draft, withdrawn, absent or ineligible exact versions all give 409. Database failure gives 503 and invalid internal output gives 500.
-- The [rolling limiter](../apps/api/src/catalogue/rate-limit.ts) admits 60 GET/HEAD attempts per socket address in 60 seconds, before parsing. On access it reclaims expired counters. At 1,024 active addresses, new clients receive 429 with `Retry-After` in seconds until a slot expires. Each process has independent state. Shared IPs share quota. No forwarded headers. Health checks and preflight stay outside this limit.
+- The [rolling limiter](../apps/api/src/rate-limit.ts) admits 60 GET/HEAD attempts per socket address in 60 seconds, before parsing. On access it reclaims expired counters. At 1,024 active addresses, new clients receive 429 with `Retry-After` in seconds until a slot expires. Each process has independent state. Shared IPs share quota. No forwarded headers. Health checks and preflight stay outside this limit.
 - A timeout or disconnect aborts further response handling. In-flight PostgreSQL work continues under the existing pool and statement timeouts. No SQL cancellation claim.
 
-### Guest audit · Future HTTP work
+### Guest audit · Task 3.3
 
 **POST /api/v1/audits** is read-only. Strict objects, required fields, 1–10 visits at this boundary, n+1 legs. Form defaults to four. Duration values 1–1,440 minutes per visit, 0–1,440 per leg or break. Each monetary input 0–100,000,000 paise. Allow null for leg durations, fares and extras. Keep unsorted planned times in supplied order to expose conflicts.
 
@@ -140,21 +140,12 @@ Same-origin JSON. The following examples use **synthetic** data only. The fixtur
 }
 ```
 
-**200** for every evaluated trip. The API formats times and attaches replay metadata and the referenced catalogue evidence. Guest inputs use field paths rather than external citations.
+[Shared schemas](../packages/contracts/src/index.ts) extend the example with explicit `"catalogue"` as an alternative to positive visit minutes. Use null for unknown leg ranges or extras. A null visit duration is invalid. No query parameters, client classifications, clocks or snapshots.
 
-```json
-{
- "version":"demo-1","dataset":"synthetic","rulesVersion":"audit-1","asOf":"2026-12-14T09:00:00Z",
- "verdict":"conflict","knownCostPaise":[125000,125000],"costComplete":false,
- "returnAt":["2026-12-20T13:55+05:30","2026-12-20T14:15+05:30"],
- "findings":[
-  {"code":"FARE_UNKNOWN","status":"unknown","path":"legs[4].costPaise","refs":[],"reason":"Return fare missing","action":"Enter the return fare"},
-  {"code":"OVER_CAP","status":"conflict","path":"capPaise","refs":["A-fee","B-fee","C-fee","D-fee"],"reason":"Known minimum exceeds cap by 5000 paise","action":"Review expenses or cap"},
-  {"code":"RETURN_RANGE","status":"unknown","path":"deadline","refs":["legs[4].duration"],"reason":"Return may be 15 minutes late","action":"Confirm return duration"}
- ],
- "evidence":[{"ids":["A-fee","B-fee","C-fee","D-fee"],"source":"Synthetic fixture","status":"synthetic","valuePaise":25000}]
-}
-```
+- [Controller](../apps/api/src/audits/controller.ts) returns 422 for invalid fields, missing attractions or unsupported visit dates. Exact unavailable versions return 409. A successful evaluation returns 200 even for a conflict. The [service](../apps/api/src/audits/service.ts) captures UTC once, normalizes units and assumptions, and invokes the existing immutable snapshot workflow. No guest persistence.
+- Response fields include version, dataset, date, zone, publication and evaluation instants, resolver and rules revisions, verdict, knownCostPaise, costComplete, returnAt, budget and schedule. Each evaluator includes a verdict and per-path evidence classifications. Stop projections preserve order and use dated +05:30 minute ranges or null. The combined findings retain engine codes such as COST_UNRESOLVED, paths, references, reasons and actions. Cleared claim summaries provide IDs, source IDs, status, review metadata, resolution reasons and applicable numeric claim values. Source text and private provenance stay internal.
+- The [rolling limiter](../apps/api/src/rate-limit.ts) admits 30 attempts per socket address per minute separately from catalogue reads. Eight validated operations can run per process. Further requests receive 503 AUDIT_BUSY with Retry-After of one second, without queuing. The 3 s deadline and disconnect suppress late responses. SQL may continue under configured timeouts. Release capacity only in finally after settlement.
+- [HTTP acceptance](../apps/api/test/audits.db.test.ts) uses the [test fixture](../packages/contracts/test/example.ts) and fixed clock. The original gives a known ₹1,250 subtotal, missing fare, ₹50 minimum overrun and 13:55–14:15 return. Corrected inputs give meets_checked under supplied assumptions.
 
 ## Calculation order and recovery
 
@@ -173,7 +164,7 @@ Missing duration makes dependent projections null. Internally, non-negative jour
 
 **Unified audit · Task 1.4.** `audit(trip, snapshot)` accepts a catalogue lookup of resolved entries, a version, UTC `asOf` (seconds or milliseconds with Z) and matching `rulesVersion` (`audit-1`). Supply visit durations as facts. Missing IDs and malformed facts are errors. Omitted fee, leg cost or extras become unknown. One admission per occurrence, one charge per leg and one extras slot give 2n + 2 expected expenses. The caller must exclude fares and admissions from extras.
 
-Both evaluator results are retained. The frozen summary includes per-charge evidence, known cost bounds, completeness, return projection and replay metadata. Findings follow incoming leg then visit, return leg, budget and deadline, ordered by code within each group. The engine uses `COST_UNRESOLVED` for missing fares. The HTTP example illustrates future presentation. Retain the original normalized trip and matching immutable snapshot for replay. Metadata alone cannot reconstruct them.
+Both evaluator results are retained. The frozen summary includes per-charge evidence, known cost bounds, completeness, return projection and replay metadata. Findings follow incoming leg then visit, return leg, budget and deadline, ordered by code within each group. The engine uses `COST_UNRESOLVED` for missing fares. The HTTP response preserves this code. Retain the original normalized trip and matching immutable snapshot for replay. Metadata alone cannot reconstruct them.
 
 **Approved guardrails for the slice.** Reject compressed bodies, non-JSON and payloads over 16 KiB. Bound IDs to 64 ASCII letters, digits, underscore or hyphen. No public writes or arbitrary queries. Limit per client to 30 audits and 60 catalogue reads per minute using a bounded expiring counter in one process. Trust only configured proxy hops. Limit to eight simultaneous audits, 1 s database statement timeout and 3 s overall request deadline with cancellation. The engine uses bounded input and work, never an internal timer. Shared IPs can hit these conservative caps. Reassess before scaling.
 

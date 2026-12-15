@@ -1,7 +1,10 @@
+import { auditHandler } from "./audits/controller.js";
+import type { AuditService } from "./audits/service.js";
 import { randomUUID } from "node:crypto";
 import express, { type ErrorRequestHandler } from "express";
 import { fail, type Code } from "./errors.js";
-import { catalogueGuard, catalogueHandler } from "./catalogue/controller.js";
+import { rateGuard } from "./rate-limit.js";
+import { catalogueHandler } from "./catalogue/controller.js";
 import type { CatalogueService } from "./catalogue/service.js";
 
 export const REQUEST_MS = 3000;
@@ -9,11 +12,12 @@ const MAX_BODY = 16 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "other";
+  operation: "live" | "ready" | "catalogue" | "audit" | "other";
   status: number;
   elapsedMs: number;
 }
 interface Services {
+  audit?: AuditService;
   catalogue?: CatalogueService;
   now?: () => number;
   ready: (signal: AbortSignal) => Promise<boolean>;
@@ -34,7 +38,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ready, log, origin, catalogue, now }: Services) {
+export function createApp({ ready, log, origin, catalogue, audit, now }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -78,7 +82,10 @@ export function createApp({ ready, log, origin, catalogue, now }: Services) {
   });
 
   const cataloguePath = "/api/v1/catalogue";
-  if (catalogue) app.get(cataloguePath, catalogueGuard(now));
+  if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
+
+  const auditPath = "/api/v1/audits";
+  if (audit) app.post(auditPath, rateGuard("audit", now));
 
   const json = express.json({ limit: MAX_BODY, inflate: false });
   app.use((req, res, next) => {
@@ -100,6 +107,12 @@ export function createApp({ ready, log, origin, catalogue, now }: Services) {
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (catalogue) readPaths.push(cataloguePath);
+  if (audit) app.options(auditPath, (req, res, next) => {
+    if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
+    res.set("Access-Control-Allow-Methods", "POST");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    res.status(204).end();
+  });
   app.options(readPaths, (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") ||
         !["GET", "HEAD"].includes(req.get("Access-Control-Request-Method") ?? "")) return next();
@@ -121,6 +134,7 @@ export function createApp({ ready, log, origin, catalogue, now }: Services) {
     res.json({ status: "ready" });
   });
 
+  if (audit) app.post(auditPath, auditHandler(audit));
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {

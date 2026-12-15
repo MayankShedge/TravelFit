@@ -9,6 +9,8 @@ const errors = {
   INTERNAL_ERROR: [500, "Internal server error."],
   NOT_READY: [503, "Service unavailable."],
   REQUEST_TIMEOUT: [503, "Request deadline exceeded."],
+  INVALID_ITINERARY: [422, "Invalid itinerary."],
+  AUDIT_BUSY: [503, "Audit capacity reached. Try again later."],
   INVALID_VERSION: [422, "Invalid catalogue version."],
   RELEASE_UNAVAILABLE: [409, "Catalogue version unavailable. Refresh the catalogue."],
   RATE_LIMITED: [429, "Too many catalogue requests. Try again later."],
@@ -17,10 +19,10 @@ const errors = {
 
 export type Code = keyof typeof errors;
 
-export function fail(res: Response, code: Code) {
+export function fail(res: Response, code: Code, field?: string) {
   if (res.destroyed || res.writableEnded) return;
   if (res.headersSent) { res.destroy(); return; }
   const [status, message] = errors[code];
-  const path = code === "INVALID_VERSION" ? { path: "version" } : {};
+  const path = field ? { path: field } : code === "INVALID_VERSION" ? { path: "version" } : {};
   res.status(status).json(apiError.parse({ code, message, requestId: res.locals.requestId, ...path }));
 }

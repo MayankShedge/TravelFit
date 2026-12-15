@@ -3,11 +3,11 @@
 const releaseColumns = `
   r.version, r.dataset,
   to_char(r.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "publishedAt"`;
-const eligible = `r.dataset = $1 AND r.published_at IS NOT NULL AND r.withdrawn_at IS NULL`;
+const eligible = `r.dataset = $1 AND r.published_at <= statement_timestamp() AND r.withdrawn_at IS NULL`;
 
 const releaseSelection = `
   FROM travelfit.release r
-  WHERE ${eligible} AND r.published_at <= statement_timestamp()
+  WHERE ${eligible}
     AND ($2::text IS NULL OR r.version = $2)
   ORDER BY r.published_at DESC, r.version COLLATE "C"`;
 export const releases = `SELECT ${releaseColumns} ${releaseSelection}`;
