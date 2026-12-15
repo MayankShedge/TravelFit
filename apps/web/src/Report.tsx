@@ -58,7 +58,7 @@ function Evidence({ result }: Pick<Props, "result">) {
   </details>;
 }
 
-function FindingRow({ finding, request, review }: Pick<Props, "request" | "review"> & { finding: Finding }) {
+function FindingRow({ finding, request, result, review }: Pick<Props, "request" | "result" | "review"> & { finding: Finding }) {
   const { field, label } = target(finding.path, request.stops.length);
   const value = supplied(finding.path, request);
   const status = {
@@ -69,7 +69,7 @@ function FindingRow({ finding, request, review }: Pick<Props, "request" | "revie
     <div>
       <p className="caption">{status[1]} · {label}{value && " · " + value}</p>
       <h4>{Object.hasOwn(labels, finding.code) ? labels[finding.code] : "Review this detail"}</h4>
-      <p>{explain(finding)}. {finding.action}.</p>
+      <p>{explain(finding, result.budget.evidence.find(entry => entry.path === finding.path))}. {finding.action}.</p>
       {finding.refs.length > 0 && <details className="references">
         <summary>Related inputs & evidence ({finding.refs.length})</summary>
         <p>{finding.refs.map(ref => {
@@ -132,8 +132,8 @@ export function Report({ result, request, release, review }: Props) {
   const issues = result.findings.filter(f => f.status !== "advisory");
   const assumptions = result.findings.filter(f => f.status === "advisory");
   const rows = (group: Finding[]) => group.map((finding, i) =>
-    <FindingRow key={i} finding={finding} request={request} review={review} />);
-  return <article className="report" aria-labelledby="report-title">
+    <FindingRow key={i} finding={finding} result={result} request={request} review={review} />);
+  return <article className="report">
     <div className="feedback overview">
       <div className="report-heading">
         <p className="caption">Trip report · {result.date} · IST</p>

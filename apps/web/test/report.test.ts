@@ -36,7 +36,7 @@ it("maps repeated stop paths, return fare and a generic finding without interpre
   expect(supplied("legs[4].costPaise", example)).toBe("Unknown");
   expect(target("new.path", 4).label).toBe("Trip details");
   expect(explain({ code: "OTHER", status: "unknown", reason: "Review 501 paise", action: "Check", refs: [], path: "x" }))
-    .toBe("Review ₹5.01");
+    .toBe("Review 501 paise");
 });
 
 it("discards a late completion from a cancelled attempt on the same revision", () => {
@@ -44,4 +44,14 @@ it("discards a late completion from a cancelled attempt on the same revision", (
   const next = editorReducer(editorReducer(first, { type: "cancel" }), { type: "submit", token: 2 });
   expect(editorReducer(next, { type: "finish", token: 1, revision: 0,
     audit: { phase: "failed", error: new ApiFailure("timeout") } })).toBe(next);
+});
+
+it("uses structured limits and evidence even when the server wording changes", () => {
+  const item = { status: "unknown" as const, path: "capPaise", reason: "Different wording", refs: [], action: "Review" };
+  expect(explain({ ...item, code: "COST_RANGE", overrunPaise: 501 })).toContain("₹5.01");
+  expect(explain({ ...item, code: "OVER_CAP", status: "conflict", overrunPaise: 501 })).toContain("at least ₹5.01");
+  expect(explain({ ...item, code: "RETURN_RANGE", lateMinutes: 1 })).toBe("Return may be 1 minute late");
+  expect(explain({ ...item, code: "RETURN_LATE", status: "conflict", lateMinutes: 2 })).toBe("Return is at least 2 minutes late");
+  expect(explain({ ...item, code: "COST_UNRESOLVED" }, { ...item, kind: "expired" })).toContain("Expired evidence");
+  expect(explain({ ...item, code: "OVER_CAP" })).toBe(item.reason);
 });

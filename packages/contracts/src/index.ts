@@ -77,6 +77,7 @@ const attribution = z.strictObject({
   path: label, refs, kind: z.enum(["verified", "estimate", "traveller", "unknown", "expired", "conflict", "reported"]),
 });
 const finding = z.strictObject({
+  overrunPaise: z.int().positive().optional(), lateMinutes: z.int().positive().optional(),
   code: label, status: z.enum(["conflict", "unknown", "advisory"]), path: label, refs, reason: label, action: label,
 });
 const evidence = z.strictObject({

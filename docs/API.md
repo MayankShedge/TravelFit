@@ -2,7 +2,7 @@
 
 ## Local setup
 
-From the root after [database setup](../db/local/README.md), run `nvm use` and `NODE_ENV=development npm start -w @travelfit/api`. Use `npm ci --ignore-scripts` first on a fresh checkout. Stop with Ctrl+C. The API builds the contracts first. Rebuild after schema edits.
+Follow [local quick start](../README.md#local-quick-start) for the pinned Node 24 runtime, lockfile installation, isolated PostgreSQL 17/PostGIS databases, checks and builds. Use `npm ci --ignore-scripts` on a fresh checkout. Run `npm run db:check:dev` and `npm run db:check:test` with the local socket available on port 5432. [Migration checks](../db/local/README.md#catalogue-migrations--task-22) compare file names and SHA-256 hashes against each ledger. The migration runner applies pending files too. Use [separate terminal commands](#run-the-web-app) for interactive work.
 
 `NODE_ENV` must be development or test. Both serve real data only. `TRAVELFIT_HOST` supports 127.0.0.1 (default) or ::1, `TRAVELFIT_PORT` defaults to 3000, and optional `TRAVELFIT_CORS_ORIGIN` permits one exact loopback HTTP origin such as http://localhost:5173. Default is same-origin. Never send database credentials to the browser.
 
@@ -132,3 +132,16 @@ For a custom itinerary select 1–10 places, then enter journeys in order. Unkno
 The original synthetic trip has ₹1,250 in known expenses against ₹1,200. The minimum overrun is ₹50 even before the unknown fare. The 2:00 PM deadline falls inside the projected return window, so lateness by 15 minutes is possible. Use **Review budget**, **Review return fare** or **Review return deadline** to focus the input. The first edit clears the report. Choose **Check my trip** again after changes.
 
 Open **Assumptions & estimates** for advisory findings and **Evidence & sources** for field assessments, claim IDs, source IDs, evaluation time and rules. A claim's recorded status and the resolver's assessment can differ. Two verified claims can disagree. The public contract supplies identifiers, not citation URLs or raw opening windows. Demo records are fictional. A passing report covers checked requirements under the submitted assumptions only.
+
+### Finding values
+
+Task 4.4 adds optional positive safe integers on individual findings. `overrunPaise` is the known minimum excess for OVER_CAP or the possible upper excess among known costs for COST_RANGE. `lateMinutes` is the minimum delay for confirmed limit violations or the upper delay for uncertain ones. The engine emits each difference when it checks the limit. Missing values carry no numeric implication. Display the original reason for older or unknown findings. Use budget evidence by path for unresolved costs. No human message parsing. Restart API and web together because older strict clients reject new keys.
+
+Before publishing any real claim, verify legal reuse, applicable attribution, freshness, scope and human-readable provenance. Source identifiers alone are insufficient. No live transport validation is implied.
+
+### Startup troubleshooting
+
+- Check `/api/v1/health/live` then `/api/v1/health/ready` on the chosen API. For 503 check Postgres.app, the socket and the matching runtime check. Never switch to a privileged account.
+- Use exactly http://127.0.0.1:5173 in the browser. A different host or port needs a matching `TRAVELFIT_CORS_ORIGIN` and restart. Set `TRAVELFIT_API_ORIGIN` before starting Vite. No credentials belong there.
+- For occupied ports stop only your own prior process or choose a free API port and match the frontend origin. Ctrl+C stops interactive processes. Browser tests use installed Chrome with their own API and production preview. Free 14318 and 15173 before running them.
+- An empty ordinary catalogue is correct. For a missing demo, run `npm run db:test` with the configured test database and restart the explicit launcher. Never seed development. For stale compiled schemas rebuild both workspaces and reload the browser. Reload discards the draft.

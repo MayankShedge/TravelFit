@@ -80,7 +80,7 @@ function AuditPage() {
     </header>
     {(state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
       <strong><Icon name="demo" />Synthetic demo</strong>
-      <span>Fictional places · Fixed evaluation time · For testing only</span>
+      <span>Fictional places · Fixed test time</span>
     </aside>}
     <main id="audit">
       <div className="hero">

@@ -219,6 +219,28 @@ Cleanup aborts transport. Generation checks reject late completions even if tran
 
 [Report](../apps/web/src/Report.tsx) reads the accepted response and the normalized request stored together by the revision/token guard. Use the request for departure, traveller amounts, breaks and journey assumptions absent from the response. Use the pinned release for display names. Editing immediately clears both snapshots and prompts a new check. No persistence.
 
-[Presentation helpers](../apps/web/src/presentation.ts) format integer paise, preserve Kolkata clock components and date changes, and translate approved path patterns to focus targets. The API owns verdicts and projections. Overrun and late minutes arrive in finding text. Format known phrases and preserve unfamiliar explanations without calculating new limits. Group advisory findings separately. Display claim diagnostics independently of resolution. Only attributed verified/estimated values are eligible for the subtotal breakdown. No extra source fetches.
+[Presentation helpers](../apps/web/src/presentation.ts) format integer paise, preserve Kolkata clock components and date changes, and translate approved path patterns to focus targets. The API owns verdicts and projections. Task 4.4 uses [structured differences](API.md#finding-values) and keeps the original reason as a fallback. Group advisory findings separately. Display claim diagnostics independently of resolution. Only attributed verified/estimated values are eligible for the subtotal breakdown. No extra source fetches.
 
 Trace a fee through [synthetic SQL](../db/test/synthetic.sql), the [resolver](../apps/api/src/catalogue/evidence.ts), [budget evaluator](../packages/engine/src/budget.ts), [response mapping](../apps/api/src/audits/service.ts), [contract](../packages/contracts/src/index.ts) and the report. Browser edge tests pin the existing eligible test release on GET. POST uses the unchanged server.
+
+### Synthetic slice acceptance
+
+16 December 2026 · Task 4.4 · Scope is the guest audit described in [HLD](HLD.md#first-vertical-slice--audit). Status refers to the listed subset of [requirements](PRD.md#requirements-and-traceability).
+
+| Requirement | Status | Evidence and boundary |
+|---|---|---|
+| FR01 eligible attraction and selected entrance | Verified | [Catalogue HTTP](../apps/api/test/catalogue-http.db.test.ts), exact versions and no implicit substitution |
+| FR02 evidence eligibility, disagreement and expiry | Verified | [Edge report](../apps/web/test/report.spec.ts), zero, missing, unknown, expired and conflicting values |
+| FR03 guest entry and validation | Verified | [Manual acceptance](../apps/web/test/acceptance.spec.ts), [editor tests](../apps/web/test/editor.test.ts), 1–10 stops, repeated visits and exact money |
+| FR04 supplied outbound, intermediate and return legs | Verified | Directed edge reconciliation and unknown ranges in [draft](../apps/web/src/draft.ts) and editor tests |
+| FR05 single cap and incomplete costs | Verified | [Budget properties](../packages/engine/test/budget.property.test.ts), [HTTP audit](../apps/api/test/audits.db.test.ts) and structured report checks |
+| FR06 dates, hours, cutoffs, breaks, uncertain return | Verified | [Schedule suite](../packages/engine/test/schedule.test.ts), [properties](../packages/engine/test/schedule.property.test.ts) and next-day IST browser test |
+| FR07 report, trace, manual correction and replay | Verified | [Four-stop and edge workflows](../apps/web/test/report.spec.ts), [workflow replay](../apps/api/test/workflow.db.test.ts) |
+| Failure recovery, privacy and bounded work | Verified | [Editor failures](../apps/web/test/editor.spec.ts), [HTTP safeguards](../apps/api/test/http.test.ts), [saturation and disconnect](../apps/api/test/audits.test.ts), [database isolation](../db/test/catalogue.test.mjs) |
+| Accessibility, responsive layouts and compatibility | Implemented but partially verified | Chrome 159 at 320, 390, 768, 1024, 1366 and 1728 px. Keyboard, control labels, error descriptions, visible focus, sticky warning, reduced motion, 2× visual zoom and separate 200% CSS reflow probe. No page overflow. Minimum sampled solid text contrast 5.78 to 1. Native macOS WKWebView passed catalogue, conflict and correction. Still check physical devices, screen readers, native browser zoom, Firefox and Safari. No WCAG conformance claim. |
+| Cleared real catalogue and readable attribution | Deferred by approved scope | Publication blocked until rights, citation, field scope and freshness pass [data review](DATA_SOURCES.md). No real records ingested. |
+| Public portfolio preview, full regional planning and flagship | Deferred by approved scope | [Roadmap](ROADMAP.md) retains separate optimization, deployment, group travel, routing and agentic milestones. |
+
+No unresolved blocker for local synthetic use. This technical check does not replace primary traveller validation.
+
+**Bounded local sample** · Chrome 159, production Vite preview on loopback, Node 24.24.0, local PostgreSQL 17.12/PostGIS 3.5.6, synthetic demo. One run, no load test. Load event 37.6 ms, catalogue ready 99.9 ms from navigation, refresh 56.8 ms, four-stop report 107.5 ms, tenth blank visit 60.0 ms. Interaction timings include Playwright actions and two animation frames. One GET per load or refresh and one POST per check plus browser preflight. Production JS 347.15 kB (106.11 kB gzip), CSS 20.53 kB (6.23 kB gzip). No production latency or scalability claim.

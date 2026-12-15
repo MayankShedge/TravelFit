@@ -16,6 +16,7 @@ export interface TemporalFinding {
   readonly status: "conflict" | "unknown" | "advisory";
   readonly path: string;
   readonly refs: readonly string[];
+  readonly lateMinutes?: Minutes;
   readonly reason: string;
   readonly action: string;
 }
@@ -81,8 +82,9 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
   const findings: TemporalFinding[] = [];
 
   function report(code: Code, status: TemporalFinding["status"], path: string,
-                  refs: readonly string[], reason: string, action: string) {
-    findings.push(Object.freeze({ code, status, path, refs: Object.freeze([...refs]), reason, action }));
+                  refs: readonly string[], reason: string, action: string, lateMinutes?: Minutes) {
+    findings.push(Object.freeze({ code, status, path, refs: Object.freeze([...refs]), reason, action,
+      ...(lateMinutes === undefined ? {} : { lateMinutes }) }));
   }
 
   function resolve<T>(path: string, fact: Fact<T>, validate: (value: T) => T): T | null {
@@ -101,10 +103,12 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
   function checkLimit(time: Time, limit: EpochMinute, code: Code, path: string,
                       refs: readonly string[], label: string, action: string) {
     if (time.earliest > limit) {
-      report(code, "conflict", path, refs, `${label} at least ${time.earliest - limit} min late`, action);
+      const late = minutes(time.earliest - limit);
+      report(code, "conflict", path, refs, `${label} at least ${late} min late`, action, late);
     } else if (time.range && time.range[1] > limit) {
+      const late = minutes(time.range[1] - limit);
       report(code === "RETURN_LATE" ? "RETURN_RANGE" : code, "unknown", path, refs,
-        `${label} may be ${time.range[1] - limit} min late`, action);
+        `${label} may be ${late} min late`, action, late);
     }
   }
 

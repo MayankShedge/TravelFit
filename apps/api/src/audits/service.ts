@@ -65,8 +65,11 @@ function present({ trip, result, snapshot }: Run): AuditResponse {
         start: times(stop.start), completion: times(stop.completion),
       })),
     },
-    findings: result.findings.map(({ code, status, path, refs, reason, action }) =>
-      ({ code, status, path, refs: [...refs], reason, action })),
+    findings: result.findings.map(f => ({
+      code: f.code, status: f.status, path: f.path, refs: [...f.refs], reason: f.reason, action: f.action,
+      ...("overrunPaise" in f && { overrunPaise: f.overrunPaise }),
+      ...("lateMinutes" in f && { lateMinutes: f.lateMinutes }),
+    })),
     evidence,
   };
 }

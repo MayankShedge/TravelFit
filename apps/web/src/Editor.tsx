@@ -8,11 +8,15 @@ import { Button } from "./ui";
 import { Report } from "./Report";
 import { validate } from "./validate";
 import "./editor.css";
+
 function problem(error: ApiFailure) {
   if (error.kind === "network") return "Check your connection and try again.";
   if (error.kind === "timeout") return "The check timed out. Try again when ready.";
+  if (error.kind === "invalid") return "The response could not be verified. Please check your trip again.";
+  if (error.detail?.code === "AUDIT_BUSY") return "All checks are busy. Try again in a moment.";
+  if (error.detail?.code === "REQUEST_TIMEOUT") return "The service took too long. Try again when ready.";
   if (error.status === 409) return "This catalogue version is unavailable. Refresh and review your selections.";
-  if (error.status === 422) return "Check your attraction selections and trip details before resubmitting.";
+  if (error.status === 422) return "Check that each attraction is available and each visit finishes on the travel date.";
   if (error.status === 429) return "Too many checks. Please wait before trying again.";
   if (error.status === 503) return "The audit service is temporarily unavailable. Please try again later.";
   return "We couldn’t confirm the result. Please try again.";
@@ -116,7 +120,7 @@ export function Editor({ api, initial, latest, refresh }: Props) {
     </div>}
     <section className="panel">
       <h3>Trip details</h3>
-      <p className="hint">All fields are required unless marked unknown. This draft stays in this tab until reload.</p>
+      <p className="hint">Enter your trip details, then add visits from the catalogue. Choose Unknown for estimates you don’t have. Reloading clears this draft.</p>
       <div className="trip-fields">
         <Field field="date" label="Travel date" type="date" value={draft.date} onChange={date => edit({ ...draft, date })} error={errors.date} />
         <Field field="depart" label="Departure" type="time" value={draft.depart} onChange={depart => edit({ ...draft, depart })} error={errors.depart} />
@@ -165,6 +169,10 @@ export function Editor({ api, initial, latest, refresh }: Props) {
         </fieldset>
       </section>
     </>}
+    <p className="sr-only" aria-live="polite" aria-atomic="true">
+      {audit.phase === "pending" && "Checking your itinerary. You can cancel this check."}
+      {audit.phase === "success" && "Trip report ready."}
+    </p>
     <div className="actions">
       <Button type="submit" disabled={audit.phase === "pending"}>
         {audit.phase === "pending" ? "Checking trip…" : "Check my trip"}
@@ -174,7 +182,7 @@ export function Editor({ api, initial, latest, refresh }: Props) {
       {checked && Object.keys(errors).length > 0 && <p role="alert">Review the highlighted fields.</p>}
     </div>
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
-    {audit.phase === "success" && <div ref={feedback} tabIndex={-1} aria-label="Trip report">
+    {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
       <Report result={audit.result} request={audit.request} release={release} review={field => {
         const control = form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
         control?.focus({ preventScroll: true });

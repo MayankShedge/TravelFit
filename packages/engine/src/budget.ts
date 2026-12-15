@@ -22,6 +22,7 @@ export interface BudgetFinding {
   readonly path: string;
   readonly refs: readonly string[];
   readonly evidenceKind?: Cost["kind"];
+  readonly overrunPaise?: Paise;
   readonly reason: string;
   readonly action: string;
 }
@@ -120,16 +121,18 @@ export function evaluateBudget(input: BudgetInput): BudgetResult {
   // All expenses are non-negative, so missing prices cannot undo an overrun.
   if (min > capPaise) {
     verdict = "conflict";
+    const overrunPaise = paise(min - capPaise);
     record({
-      code: "OVER_CAP", status: "conflict", path: "capPaise", refs: knownCostRefs,
-      reason: `Known minimum exceeds cap by ${paise(min - capPaise)} paise`,
+      overrunPaise, code: "OVER_CAP", status: "conflict", path: "capPaise", refs: knownCostRefs,
+      reason: `Known minimum exceeds cap by ${overrunPaise} paise`,
       action: "Review expenses or cap",
     });
   } else if (max > capPaise) {
     verdict = "needs_confirmation";
+    const overrunPaise = paise(max - capPaise);
     record({
-      code: "COST_RANGE", status: "unknown", path: "capPaise", refs: knownCostRefs,
-      reason: `Known maximum exceeds cap by ${paise(max - capPaise)} paise`,
+      overrunPaise, code: "COST_RANGE", status: "unknown", path: "capPaise", refs: knownCostRefs,
+      reason: `Known maximum exceeds cap by ${overrunPaise} paise`,
       action: "Confirm the costs that vary or revise the budget",
     });
   }

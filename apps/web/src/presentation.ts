@@ -51,22 +51,26 @@ export const labels: Record<string, string> = {
   RETURN_UNKNOWN: "Return time unknown",
 };
 
-export function explain(finding: Finding) {
-  // Translate units in the server explanation without deciding whether a bound is exceeded.
-  const reason = finding.reason.replace(/\b(\d+) paise\b/g, (_, digits: string) =>
-    Number.isSafeInteger(Number(digits)) ? money(Number(digits)) : digits + " paise")
-    .replace(/\bmin late\b/, "minutes late");
-  if (finding.code === "OVER_CAP") return reason.replace("Known minimum exceeds cap by", "You are over budget by at least");
-  if (finding.code === "COST_RANGE") return reason.replace("Known maximum exceeds cap by", "Known costs could exceed your budget by up to");
-  if (finding.code === "COST_UNRESOLVED") {
-    const why: Record<string, string> = {
-      unknown: "The amount is unknown", expired: "The price record has expired",
-      conflict: "The price records disagree", reported: "The price is unverified",
-    };
-    const kind = /\(evidence: (unknown|expired|conflict|reported)\)/.exec(reason)?.[1];
-    if (kind) return why[kind] + ". This expense is excluded from the subtotal";
+const timingLabels: Record<string, string> = {
+  OVERLAP: "Previous visit and break finish", LATE_ARRIVAL: "Arrival", TICKET_CUTOFF: "Ticket purchase",
+  LAST_ENTRY: "Entry", AFTER_CLOSE: "Exit", RETURN_LATE: "Return", RETURN_RANGE: "Return",
+};
+
+export function explain(finding: Finding, evidence?: Attribution) {
+  const { code, overrunPaise, lateMinutes, status } = finding;
+  if (overrunPaise !== undefined) {
+    if (code === "OVER_CAP") return "You are over budget by at least " + money(overrunPaise);
+    if (code === "COST_RANGE") return "Known costs could exceed your budget by up to " + money(overrunPaise);
   }
-  return reason;
+  if (lateMinutes !== undefined && Object.hasOwn(timingLabels, code)) {
+    const qualifier = status === "conflict" ? " is at least " : " may be ";
+    return timingLabels[code] + qualifier + lateMinutes + (lateMinutes === 1 ? " minute late" : " minutes late");
+  }
+  if (code === "COST_UNRESOLVED" && evidence) {
+    return classifications[evidence.kind] + ". This expense is excluded from the subtotal";
+  }
+  // Older responses and unfamiliar codes remain readable without interpreting prose.
+  return finding.reason;
 }
 
 export function target(path: string, count: number) {

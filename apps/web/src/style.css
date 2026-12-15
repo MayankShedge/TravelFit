@@ -51,6 +51,9 @@ select { appearance: none; padding: 0 40px; min-height: 44px; border: 1px solid 
 code { font-size: 13px; background: #eaf0ed; padding: 3px 7px; border-radius: 5px; }
 .card { background: white; border: 1px solid #d9e4dd; border-radius: 16px; box-shadow: 0 3px 10px #123d301f; }
 .card-title { padding: 19px 21px; background: #e7f2eb; border-radius: 16px 16px 0 0; }
+.card-title h3 { min-width: 0; }
+.card-title > span { flex: none; }
+summary { scroll-margin-top: 100px; }
 .card-title svg { color: var(--color-forest); width: 23px; height: 23px; }
 details { border-top: 1px solid #e2ebe5; }
 summary { list-style: none; justify-content: space-between; padding: 18px 22px; }

@@ -17,7 +17,7 @@ export function validate(draft: Draft): Validation {
     if (unit === "₹") {
       const amount = paise(value);
       if (amount !== undefined) return amount;
-      errors[key] = "Enter ₹0 to ₹10,00,000 with up to two decimal places.";
+      errors[key] = "Enter 0 to 1000000 without commas or ₹. Use up to two decimal places.";
     } else {
       const n = Number(value);
       if (/^\d+$/.test(value) && n >= min && n <= 1440) return n;
@@ -54,7 +54,7 @@ export function validate(draft: Draft): Validation {
     errors.deadline = "Return must be after departure on the same day.";
   }
   if (!release.version || !visits.length || visits.length > 10 || journeys.length !== visits.length + 1) {
-    errors.route = "Select a catalogue and add 1 to 10 visits with a journey home.";
+    errors.route = "Add at least one visit. You can include up to 10.";
   }
   const candidate = {
     version: release.version, date, zone: "Asia/Kolkata", depart, deadline,

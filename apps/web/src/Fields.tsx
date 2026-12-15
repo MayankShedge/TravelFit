@@ -85,7 +85,7 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
         <select data-field={key + "duration"} value={visit.catalogue ? "catalogue" : "custom"}
           onChange={event => change({ catalogue: event.target.value === "catalogue" })}>
           <option value="custom">My estimate</option>
-          <option value="catalogue">Use catalogue</option>
+          <option value="catalogue">Catalogue</option>
         </select>
       </label>
       {!visit.catalogue && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}

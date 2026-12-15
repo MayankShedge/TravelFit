@@ -30,9 +30,14 @@ it("preserves all three independent findings and replayable evidence over HTTP",
   expect(dto.schedule.stops[3]?.completion).toEqual(Array(2).fill("2026-12-20T13:15+05:30"));
   expect(dto.findings.filter(f => f.status !== "advisory")).toMatchObject([
     { code: "COST_UNRESOLVED", path: "legs[4].costPaise" },
-    { code: "OVER_CAP", reason: "Known minimum exceeds cap by 5000 paise", refs: expect.arrayContaining(["tf23_A_fee"]) },
-    { code: "RETURN_RANGE", path: "deadline" },
+    { code: "OVER_CAP", overrunPaise: 5000, reason: "Known minimum exceeds cap by 5000 paise", refs: expect.arrayContaining(["tf23_A_fee"]) },
+    { code: "RETURN_RANGE", lateMinutes: 15, path: "deadline" },
   ]);
+  const legacy = dto.findings.map(({ overrunPaise, lateMinutes, ...rest }) => rest);
+  expect(auditResponse.safeParse({ ...dto, findings: legacy }).success).toBe(true);
+  for (const bad of [{ overrunPaise: -1 }, { lateMinutes: 1.5 }, { overrunPaise: Number.MAX_SAFE_INTEGER + 1 }]) {
+    expect(auditResponse.safeParse({ ...dto, findings: [{ ...legacy[0], ...bad }] }).success).toBe(false);
+  }
   expect(response.text).not.toMatch(/citation|reuseBasis|cleared|diagnostics|Synthetic fixture/);
   expect((await post()).body).toEqual(dto);
 });
