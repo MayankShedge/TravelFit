@@ -1,6 +1,6 @@
 # Lonavala pilot · Task 5.1 · 16 December 2026 IST
 
-**Research complete for review. Hold ingestion and publication.** [Candidate manifest](LONAVALA_CANDIDATES.json) contains five reusable structured identities, four proposed stops and **zero** accepted operational claims. No live audit. The private worksheet stays in ignored `research/pilot51/worksheet.json` alongside the earlier local research trail in docs. Never import either worksheet.
+**Research approved at fc54a3f. See [Task 5.2](CAVES_REVIEW.md). Hold ingestion and publication.** [Candidate manifest](LONAVALA_CANDIDATES.json) contains five reusable structured identities, four proposed stops and **zero** accepted operational claims. No live audit. The private worksheet stays in ignored `research/pilot51/worksheet.json` alongside the earlier local research trail in docs. Never import either worksheet.
 
 ## Why these four
 

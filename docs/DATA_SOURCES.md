@@ -1,6 +1,10 @@
 # TravelFit data sources and evidence
 
-## Task 5.1 · 16 December 2026 · Awaiting review
+## Task 5.2 · 16 December 2026 · Awaiting review
+
+[Two-pass cave review, source policies and inquiry](CAVES_REVIEW.md). No newly eligible gates or dated operating claims. Retain the original manifest and private conflicting leads. Await direct evidence before reopening research.
+
+## Task 5.1 · 16 December 2026 · Approved research only
 
 [Lonavala evidence and coverage](LONAVALA.md) · [Research manifest](LONAVALA_CANDIDATES.json). Five CC0 item identities and reference positions only. Four candidate attractions, zero verified entrances or eligible operational claims. No ingestion or publication. Keep the private worksheet under ignored research/pilot51. Research reminders are not verification dates.
 

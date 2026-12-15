@@ -15,7 +15,7 @@ Plan for 5–7 hours weekly, including learning and tests. Phase 0 hours are est
 
 ## Portfolio Preview
 
-Increment 5 continues the Phase 1 preview work. Task 5.1 [Lonavala evidence review](LONAVALA.md) awaits owner review. Task 5.2 ingestion is on hold for eligible dated evidence and entrance verification. Publication requires a separate gate. This numbering leaves the later release phases unchanged.
+Increment 5 continues the Phase 1 preview work. Task 5.1 [Lonavala evidence review](LONAVALA.md) approved. Task 5.2 [acquisition and fallback assessment](CAVES_REVIEW.md) awaits review. Ingestion stays blocked. Guest-only auditing is proposed next, outside the cleared-record count. Publication requires a separate gate. This numbering leaves the later release phases unchanged.
 
 Approved checkpoint inside the internal MVP. Count from design review through a reproducible local demo. One solo guest, one supported date per trip, one small local area, four reviewed rights-cleared attractions, supplied durations and expenses. Never ship the pilot worksheet. Show the four-stop audit first, then greedy selection over an ordered shortlist with known legs. No claim of independent route coverage.
 
