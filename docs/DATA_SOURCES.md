@@ -1,5 +1,9 @@
 # TravelFit data sources and evidence
 
+## Task 5.1 · 16 December 2026 · Awaiting review
+
+[Lonavala evidence and coverage](LONAVALA.md) · [Research manifest](LONAVALA_CANDIDATES.json). Five CC0 item identities and reference positions only. Four candidate attractions, zero verified entrances or eligible operational claims. No ingestion or publication. Keep the private worksheet under ignored research/pilot51. Research reminders are not verification dates.
+
 **Phase 0 research register.** No production dataset, operator feed, routing provider or reuse license has been approved. These leads come from preliminary planning. No attraction facts have been verified for release.
 
 ## Phase 0.2 secondary research · Recorded 14 December 2026

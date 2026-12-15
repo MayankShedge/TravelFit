@@ -1,14 +1,12 @@
 # TravelFit session handoff
 
-**16 December 2026 · Phase 0, HLD and LLD approved · Task 4.4 verified locally, awaiting owner review**
+**16 December 2026 · Task 4.4 approved · Task 5.1 research complete for review · Hold ingestion**
 
-Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md) and [LLD](LLD.md).
+Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md), [LLD](LLD.md) and [API](API.md).
 
-- D01–D73 recorded. Task 4.3 approved at `3ff3b54`, matching local origin/main at preflight. No staging, commit or push.
-- [Acceptance checklist](LLD.md#synthetic-slice-acceptance) and [run guide](../README.md#local-quick-start). The engine supplies positive overrun/late deltas, the UI uses structured evidence and legacy reasons pass through unchanged. Restart both workspaces together after contract changes.
-- Baseline 254. Final `npm run check` passed strict types and 8 contract, 102 engine, 59 API and 18 web tests. `npm run db:test` passed 14 schema and 38 integration tests. 18 Playwright cases passed. Total 257. Contracts, API and web builds passed. Both npm audits reported zero known vulnerabilities.
-- Both runtime checks and three historical hashes per database passed. Seven development tables empty. Ordinary API rejected synthetic selection. Temporary servers stopped and runtime sessions returned to zero. No provisioning or migration edits.
-- Chrome and macOS WKWebView passed the synthetic workflow. Ignored local captures in apps/web/tmp/review44. Safari remote automation disabled. No extra browser downloads. Firefox, physical devices and assistive technology unverified.
-- Stop for review. Recommend a first small rights-cleared catalogue only after approval. No real-world publication, public deployment or flagship completion. Primary interviews pending.
+- D74 closes the [local synthetic slice](LLD.md#synthetic-slice-acceptance). Clean baseline at fba73ca on main matching local origin/main. Firefox, Safari, physical devices and assistive technology still unverified. Primary interviews pending.
+- [Lonavala pilot](LONAVALA.md) and [manifest](LONAVALA_CANDIDATES.json). Four candidate sites, no verified entrances or eligible fee, hours or duration claims. Private observations stay ignored. No application, migration or database provisioning changes. No staging, commit or push.
+- Baseline and final strict checks passed. Final 257 tests passed including 8 contracts, 102 engine, 59 API, 18 web, 14 schema, 38 database integration and 18 browser. Web build passed. All three SHA-256 checks matched each ledger before and after. Seven development tables empty both times. Candidate references, ranges, timestamps and exclusion checks passed.
+- Stop for owner review. Recommend permission and visitor gate checks for Bhaja and Karla before any Task 5.2 trial. Real publication and Portfolio Preview remain open.
 
-**Ownership exercise** — Trace a ₹0.01 overrun through the engine, public DTO and report. Then remove an intermediate stop and inspect the changed legs. Simulate a late audit after editing and inspect the reducer guard.
+**Ownership exercise** — Trace a reported free fee and a verified paid fee with overlapping dates through resolveEvidence. Predict the result when the paid claim reaches reviewBy. Explain why the remaining report cannot establish free entry.

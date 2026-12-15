@@ -15,6 +15,8 @@ Plan for 5–7 hours weekly, including learning and tests. Phase 0 hours are est
 
 ## Portfolio Preview
 
+Increment 5 continues the Phase 1 preview work. Task 5.1 [Lonavala evidence review](LONAVALA.md) awaits owner review. Task 5.2 ingestion is on hold for eligible dated evidence and entrance verification. Publication requires a separate gate. This numbering leaves the later release phases unchanged.
+
 Approved checkpoint inside the internal MVP. Count from design review through a reproducible local demo. One solo guest, one supported date per trip, one small local area, four reviewed rights-cleared attractions, supplied durations and expenses. Never ship the pilot worksheet. Show the four-stop audit first, then greedy selection over an ordered shortlist with known legs. No claim of independent route coverage.
 
 | Increment | Hours |
@@ -40,7 +42,7 @@ Basic offline itinerary access and collaboration are post-MVP candidates only. K
 
 | Phase | Outcome and exit check |
 |---|---|
-| 1 | HLD and [audit LLD](LLD.md) approved. Tasks 1.1–1.4, 2.1–2.4, 3.1–3.4 and 4.1–4.3 approved. Task 4.4 [synthetic acceptance](LLD.md#synthetic-slice-acceptance) verified locally. Await owner review before a small rights-cleared catalogue with readable source attribution. Daily versus trip-wide limits remain future work. Cleared records and greedy selection still precede preview completion. Public deployment has separate gates. |
+| 1 | HLD, [audit LLD](LLD.md) and Tasks 1.1 through 4.4 approved through [local synthetic acceptance](LLD.md#synthetic-slice-acceptance). Cleared records, readable attribution and greedy selection still precede preview completion. Daily versus trip-wide limits remain future work. Public deployment has separate gates. |
 | 2A–2B · Internal engineering MVP | Deliver Discover, Plan and Audit for same-day car and public transport plans with labelled traveller inputs or curated connections. Validate manual entry, deterministic checks and optimization against shared test cases before expansion. |
 | 2C · Expanded functional MVP | Add two-to-three-day weekends, overnight transitions and daily budgets. Test midnight boundaries and return dates. Include reviewed pasted-text extraction if accuracy, privacy and zero-cost operation are feasible. Record blockers and retain manual entry. |
 | 3 · Public portfolio-ready flagship | Deploy evidence-grounded retrieval, stateful agentic execution and bounded replanning. Trace evidence and changes, require user review and re-audit deterministically. Evaluate against the deterministic baseline, including missing evidence and provider outages. |

@@ -1,0 +1,271 @@
+{
+  "purpose": "Research only. Blocked proposals are not SQL rows. Never seed from this file.",
+  "release": {
+    "version": "mh_lonavala_candidate_01",
+    "dataset": "real",
+    "published_at": null
+  },
+  "destination": {
+    "id": "mh_lonavala",
+    "name": "Lonavala",
+    "zone": "Asia/Kolkata",
+    "source_id": "wd_Q1929511_2420954359"
+  },
+  "attraction": [
+    {
+      "id": "mh_bhaja",
+      "destination_id": "mh_lonavala",
+      "name": "Bhaja Caves",
+      "source_id": "wd_Q854709_2489340858"
+    },
+    {
+      "id": "mh_karla",
+      "destination_id": "mh_lonavala",
+      "name": "Karla Caves",
+      "source_id": "wd_Q6372431_2554038539"
+    },
+    {
+      "id": "mh_lohagad",
+      "destination_id": "mh_lonavala",
+      "name": "Lohagad",
+      "source_id": "wd_Q6667935_2550239291"
+    },
+    {
+      "id": "mh_visapur",
+      "destination_id": "mh_lonavala",
+      "name": "Visapur Fort",
+      "source_id": "wd_Q14238582_2512677127"
+    }
+  ],
+  "source": [
+    {
+      "id": "wd_Q1929511_2420954359",
+      "publisher": "Wikidata contributors",
+      "title": "Lonavala (Q1929511)",
+      "url": "https://www.wikidata.org/wiki/Q1929511",
+      "citation": "https://www.wikidata.org/w/index.php?title=Q1929511&oldid=2420954359",
+      "reuse_basis": "CC0 1.0, structured item label, ID and P625 only",
+      "terms": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "cleared": true,
+      "inspected_at": "2026-12-15T21:15:19.000000Z",
+      "checked_at": "2026-12-15T21:15:39.000000Z",
+      "review_by": "2027-03-15T18:30:00.000000Z",
+      "site_reference": {
+        "longitude": 73.407222,
+        "latitude": 18.748056,
+        "precision": "arcsecond"
+      },
+      "travel_dates": null
+    },
+    {
+      "id": "wd_Q854709_2489340858",
+      "publisher": "Wikidata contributors",
+      "title": "Bhaja Caves (Q854709)",
+      "url": "https://www.wikidata.org/wiki/Q854709",
+      "citation": "https://www.wikidata.org/w/index.php?title=Q854709&oldid=2489340858",
+      "reuse_basis": "CC0 1.0, structured item label, ID and P625 only",
+      "terms": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "cleared": true,
+      "inspected_at": "2026-12-15T21:15:19.000000Z",
+      "checked_at": "2026-12-15T21:15:39.000000Z",
+      "review_by": "2027-03-15T18:30:00.000000Z",
+      "site_reference": {
+        "longitude": 73.481944,
+        "latitude": 18.727778,
+        "precision": "arcsecond"
+      },
+      "travel_dates": null
+    },
+    {
+      "id": "wd_Q6372431_2554038539",
+      "publisher": "Wikidata contributors",
+      "title": "Karla Caves (Q6372431)",
+      "url": "https://www.wikidata.org/wiki/Q6372431",
+      "citation": "https://www.wikidata.org/w/index.php?title=Q6372431&oldid=2554038539",
+      "reuse_basis": "CC0 1.0, structured item label, ID and P625 only",
+      "terms": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "cleared": true,
+      "inspected_at": "2026-12-15T21:15:19.000000Z",
+      "checked_at": "2026-12-15T21:15:39.000000Z",
+      "review_by": "2027-03-15T18:30:00.000000Z",
+      "site_reference": {
+        "longitude": 73.470556,
+        "latitude": 18.783333,
+        "precision": "arcsecond"
+      },
+      "travel_dates": null
+    },
+    {
+      "id": "wd_Q6667935_2550239291",
+      "publisher": "Wikidata contributors",
+      "title": "Lohagad (Q6667935)",
+      "url": "https://www.wikidata.org/wiki/Q6667935",
+      "citation": "https://www.wikidata.org/w/index.php?title=Q6667935&oldid=2550239291",
+      "reuse_basis": "CC0 1.0, structured item label, ID and P625 only",
+      "terms": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "cleared": true,
+      "inspected_at": "2026-12-15T21:15:19.000000Z",
+      "checked_at": "2026-12-15T21:15:39.000000Z",
+      "review_by": "2027-03-15T18:30:00.000000Z",
+      "site_reference": {
+        "longitude": 73.5,
+        "latitude": 18.683333,
+        "precision": "arcminute"
+      },
+      "travel_dates": null
+    },
+    {
+      "id": "wd_Q14238582_2512677127",
+      "publisher": "Wikidata contributors",
+      "title": "Visapur Fort (Q14238582)",
+      "url": "https://www.wikidata.org/wiki/Q14238582",
+      "citation": "https://www.wikidata.org/w/index.php?title=Q14238582&oldid=2512677127",
+      "reuse_basis": "CC0 1.0, structured item label, ID and P625 only",
+      "terms": "https://www.wikidata.org/wiki/Wikidata:Data_access",
+      "licence": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "cleared": true,
+      "inspected_at": "2026-12-15T21:15:19.000000Z",
+      "checked_at": "2026-12-15T21:15:39.000000Z",
+      "review_by": "2027-03-15T18:30:00.000000Z",
+      "site_reference": {
+        "longitude": 73.490167,
+        "latitude": 18.721733,
+        "precision": "rounded to six decimals"
+      },
+      "travel_dates": null
+    }
+  ],
+  "access_point": [],
+  "entry": [],
+  "claim": [],
+  "blocked": [
+    {
+      "access_point": {
+        "id": "mh_bhaja_entrance_01",
+        "attraction_id": "mh_bhaja",
+        "kind": "entrance",
+        "label": null,
+        "longitude": null,
+        "latitude": null
+      },
+      "entry": {
+        "version": "mh_lonavala_candidate_01",
+        "attraction_id": "mh_bhaja",
+        "entrance_id": "mh_bhaja_entrance_01",
+        "display_name": "Bhaja Caves",
+        "zone": "Asia/Kolkata"
+      },
+      "unresolved": {
+        "fee": null,
+        "hours": null,
+        "closure": null,
+        "ticketCutoff": null,
+        "lastEntry": null,
+        "visit_duration": null,
+        "valid_from": null,
+        "valid_to": null,
+        "walking": null,
+        "parking": null,
+        "washrooms": null,
+        "functional_access": null
+      }
+    },
+    {
+      "access_point": {
+        "id": "mh_karla_entrance_01",
+        "attraction_id": "mh_karla",
+        "kind": "entrance",
+        "label": null,
+        "longitude": null,
+        "latitude": null
+      },
+      "entry": {
+        "version": "mh_lonavala_candidate_01",
+        "attraction_id": "mh_karla",
+        "entrance_id": "mh_karla_entrance_01",
+        "display_name": "Karla Caves",
+        "zone": "Asia/Kolkata"
+      },
+      "unresolved": {
+        "fee": null,
+        "hours": null,
+        "closure": null,
+        "ticketCutoff": null,
+        "lastEntry": null,
+        "visit_duration": null,
+        "valid_from": null,
+        "valid_to": null,
+        "walking": null,
+        "parking": null,
+        "washrooms": null,
+        "functional_access": null
+      }
+    },
+    {
+      "access_point": {
+        "id": "mh_lohagad_entrance_01",
+        "attraction_id": "mh_lohagad",
+        "kind": "entrance",
+        "label": null,
+        "longitude": null,
+        "latitude": null
+      },
+      "entry": {
+        "version": "mh_lonavala_candidate_01",
+        "attraction_id": "mh_lohagad",
+        "entrance_id": "mh_lohagad_entrance_01",
+        "display_name": "Lohagad",
+        "zone": "Asia/Kolkata"
+      },
+      "unresolved": {
+        "fee": null,
+        "hours": null,
+        "closure": null,
+        "ticketCutoff": null,
+        "lastEntry": null,
+        "visit_duration": null,
+        "valid_from": null,
+        "valid_to": null,
+        "walking": null,
+        "parking": null,
+        "washrooms": null,
+        "functional_access": null
+      }
+    },
+    {
+      "access_point": {
+        "id": "mh_visapur_entrance_01",
+        "attraction_id": "mh_visapur",
+        "kind": "entrance",
+        "label": null,
+        "longitude": null,
+        "latitude": null
+      },
+      "entry": {
+        "version": "mh_lonavala_candidate_01",
+        "attraction_id": "mh_visapur",
+        "entrance_id": "mh_visapur_entrance_01",
+        "display_name": "Visapur Fort",
+        "zone": "Asia/Kolkata"
+      },
+      "unresolved": {
+        "fee": null,
+        "hours": null,
+        "closure": null,
+        "ticketCutoff": null,
+        "lastEntry": null,
+        "visit_duration": null,
+        "valid_from": null,
+        "valid_to": null,
+        "walking": null,
+        "parking": null,
+        "washrooms": null,
+        "functional_access": null
+      }
+    }
+  ]
+}
