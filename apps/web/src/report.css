@@ -84,3 +84,12 @@
   .report .metadata div { display: block; }
   .report .metadata dd { text-align: left; }
 }
+
+.report { overflow-wrap: anywhere; }
+.report .assumption-note { margin-top: 14px; padding: 12px 16px; border-left: 3px solid #33765b; background: #f0f6ef; }
+.timeline .references { margin-top: 4px; }
+.timeline .references dl { padding: 8px 12px; background: #f5f8f5; border-radius: 10px; }
+@media (max-width: 420px) {
+  .timeline .references dl div { display: block; }
+  .timeline .references dd { text-align: left; }
+}

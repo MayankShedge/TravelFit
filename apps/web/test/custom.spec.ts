@@ -132,3 +132,135 @@ for (const action of ["switch", "edit"]) {
     expect(calls).toBe(1);
   });
 }
+
+test.describe("Submitted guest reports", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("navigates independent operating findings and rechecks every correction in IST", async ({ page }) => {
+    await page.goto("/");
+    await custom(page).click();
+    await example(page).click();
+    const report = page.locator(".report");
+    const cave = page.locator(".visit").nth(1);
+    const { result } = await submit(page);
+    await expect(report.locator(".finding")).toHaveCount(result.findings.length);
+    await expect(report).toContainText("Based on your assumptions only");
+    await expect(report).toContainText("Illustrative example");
+    await expect(report).toContainText("6:15 PM – 6:45 PM");
+    await expect(report).toContainText("Exit is at least 10 minutes late");
+    await expect(report).toContainText("Ticket sales cutoff unknown");
+    await report.getByText("Assessment details").press("Enter");
+    await expect(report).toContainText(result.asOf);
+    await expect(report).toContainText(result.inputVersion);
+    await expect(report).toContainText(result.rulesVersion);
+    await expect(report).not.toContainText("Catalogue");
+    await report.locator(".timeline summary").nth(1).press("Enter");
+    await expect(report.locator(".timeline details[open]").getByText("Assumed unrestricted")).toBeVisible();
+    await report.locator(".finding.conflict button").press("Enter");
+    const close = cave.getByLabel("Closing time");
+    await expect(close).toBeFocused();
+    await close.fill("12:30");
+    await expect(report).toHaveCount(0);
+    expect((await submit(page)).result.verdict).toBe("needs_confirmation");
+    await cave.locator("summary").press("Enter");
+    await report.locator(".finding.unknown button").press("Enter");
+    const cutoff = cave.getByRole("combobox", { name: "Ticket sales cutoff", exact: true });
+    await expect(cutoff).toBeFocused();
+    await cutoff.selectOption("time");
+    const time = cave.getByLabel("Ticket sales cutoff time");
+    await time.fill("10:55");
+    expect((await submit(page)).result.verdict).toBe("conflict");
+    await expect(report).toContainText("Ticket purchase is at least 5 minutes late");
+    await report.locator(".finding.conflict button").click();
+    await expect(time).toBeFocused();
+    await time.fill("11:00");
+    expect((await submit(page)).result.verdict).toBe("meets_checked");
+    await expect(report).toContainText("does not guarantee feasibility or safety");
+    await button(page, "Catalogue").click();
+    await expect(report).toHaveCount(0);
+    await custom(page).click();
+    await expect(report).toContainText("Meets the checked requirements");
+  });
+
+  test("shows an exact minimum overrun and a next-day return without hiding the cutoff gap", async ({ page }) => {
+    await page.goto("/");
+    await custom(page).click();
+    await example(page).click();
+    await page.getByLabel("Budget").fill("1374.99");
+    const travel = page.locator(".travel fieldset").nth(4);
+    await travel.getByLabel("Minimum (min)").fill("480");
+    await travel.getByLabel("Maximum (min)").fill("500");
+    await submit(page);
+    const report = page.locator(".report");
+    await expect(report).toContainText("over budget by at least ₹0.01");
+    await expect(report).toContainText("2026-12-21 12:15 AM");
+    await expect(report).toContainText("Ticket sales cutoff unknown");
+    await report.getByText("Review budget", { exact: false }).click();
+    await expect(page.getByLabel("Budget")).toBeFocused();
+    await report.getByText("Review return deadline").click();
+    await expect(page.getByLabel("Return by")).toBeFocused();
+  });
+
+  test("ten manual visits keep repeated names, unknowns, zero and ranges separate on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/");
+    await custom(page).click();
+    await page.getByLabel("Travel date").fill("2026-12-20");
+    await page.getByLabel("Departure").fill("06:00");
+    await page.getByLabel("Return by").fill("20:00");
+    await page.getByLabel("Budget").fill("200");
+    for (let i = 0; i < 10; i++) {
+      await button(page, "+ Add visit").click();
+      const visit = page.locator(".visit").nth(i);
+      await visit.getByLabel("Attraction name").fill(i === 0 ? "<img src=x>" + "X".repeat(89) : "Park");
+      await visit.getByLabel("Planned start").fill(String(8 + i).padStart(2, "0") + ":00");
+    }
+    const free = page.locator(".visit").nth(1);
+    await free.getByRole("combobox", { name: /Admission/ }).selectOption("exact");
+    await free.getByLabel("Amount (₹)").fill("0");
+    const paid = page.locator(".visit").nth(2);
+    await paid.getByRole("combobox", { name: /Admission/ }).selectOption("range");
+    await paid.getByLabel("Minimum (₹)").fill("1.01");
+    await paid.getByLabel("Maximum (₹)").fill("2.99");
+    const { result } = await submit(page);
+    const report = page.locator(".report");
+    await expect(report.locator(".finding")).toHaveCount(result.findings.length);
+    await expect(report.locator("img")).toHaveCount(0);
+    await expect(report).not.toContainText("Illustrative");
+    await expect(report).toContainText("Partial subtotal");
+    await expect(report).toContainText("Projected arrival · Unknown");
+    await expect(report.locator(".timeline h4").nth(9)).toHaveText("9. Park");
+    const rows = report.locator(".costs dd");
+    await expect(rows.nth(0)).toHaveText("Unknown");
+    await expect(rows.nth(1)).toHaveText("₹0");
+    await expect(rows.nth(2)).toHaveText("₹1.01 – ₹2.99");
+    for (const [name, field] of [["visit 1 · entry fee", "v0.fee"], ["visit 2 · visit duration", "v1.duration"],
+      ["outbound travel time", "j0.minutes"], ["visit 4 · opening hours", "v3.closed"]] as const) {
+      await report.getByRole("button", { name: "Review " + name, exact: true }).press("Enter");
+      await expect(page.locator('[data-field="' + field + '"]')).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+
+  test("retains the guest draft after invalid data, rejected requests and timeout", async ({ page }) => {
+    await page.goto("/");
+    await custom(page).click();
+    await example(page).click();
+    for (const [status, code, message] of [[200, "bad", "could not be verified"], [422, "INVALID_ITINERARY", "Check the times"],
+      [429, "RATE_LIMITED", "Too many checks"], [503, "AUDIT_BUSY", "busy"]] as const) {
+      await page.route(post, r => r.fulfill({ status, json: { code, message: "Error",
+        requestId: "df556dc0-728b-4871-8351-c0d51c06b9ab" } }), { times: 1 });
+      await check(page).click();
+      await expect(page.getByRole("alert")).toContainText(message);
+      await expect(page.getByLabel("Attraction name").nth(1)).toHaveValue("Cave walk");
+    }
+    await page.route(post, async route => {
+      await new Promise(resolve => setTimeout(resolve, 5300));
+      await route.abort();
+    }, { times: 1 });
+    await check(page).click();
+    await expect(page.getByRole("alert")).toContainText("timed out", { timeout: 7000 });
+    await expect(page.getByLabel("Budget")).toHaveValue("2000");
+    await expect(page.locator(".report")).toHaveCount(0);
+  });
+});

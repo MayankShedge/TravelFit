@@ -1,3 +1,4 @@
+import { explain, operatingValues, target } from "../src/presentation";
 import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { guestAuditRequest } from "@travelfit/contracts";
@@ -89,4 +90,27 @@ it("rejects a cancelled or obsolete guest response even when a newer check is pe
     expect(editorReducer(state, { type: "finish", token: 1, revision: 0,
       audit: { phase: "failed", error: new ApiFailure("network") } })).toBe(state);
   }
+});
+
+it("maps guest fields independently of catalogue controls and retains restriction meanings", () => {
+  const trip = payload();
+  const field = (path: string) => target("stops[1]." + path, 4, trip).field;
+  expect(field("fee")).toBe("v1.fee");
+  expect(field("duration")).toBe("v1.duration");
+  expect(field("hours")).toBe("v1.closed");
+  expect(field("hours.close")).toBe("v1.close.time");
+  expect(field("hours.ticketCutoff")).toBe("v1.ticketCutoff");
+  expect(field("hours.lastEntry")).toBe("v1.lastEntry");
+  expect(operatingValues(trip.stops[1]!.hours, trip.date)).toMatchObject({
+    close: "12:20 PM", ticketCutoff: "Unknown", lastEntry: "Assumed unrestricted",
+  });
+  expect(operatingValues({ closed: true }, trip.date)).toEqual({ closed: "Assumed closed" });
+  expect(operatingValues(null, trip.date).closed).toBe("Unknown");
+});
+
+it("uses structured deltas even when the human explanation changes", () => {
+  const base = { path: "deadline", refs: [], action: "Review", reason: "Changed" };
+  expect(explain({ ...base, code: "COST_RANGE", status: "unknown", overrunPaise: 1 })).toContain("up to ₹0.01");
+  expect(explain({ ...base, code: "AFTER_CLOSE", status: "unknown", lateMinutes: 1 })).toContain("may be 1 minute late");
+  expect(explain({ ...base, code: "AFTER_CLOSE", status: "conflict", lateMinutes: 2 })).toContain("at least 2 minutes late");
 });

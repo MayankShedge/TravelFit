@@ -277,4 +277,18 @@ One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 
 - [Editor](../apps/web/src/Editor.tsx) keeps separate reducers mounted for each mode. A null release selects guest fields. Shared validation rejects mismatched visit shapes. Mode-tagged successes pair the submitted request with its own response. Edits advance the revision and clear results. Switching cancels pending work. Only the current pending token and revision can finish.
 - [Draft](../apps/web/src/draft.ts) assigns stable temporary IDs independent of name and position. Each nonempty route has n+1 directed legs. Reuse estimates only for matching endpoints including raw guest names. Even spelling changes clear adjacent legs because identity is ambiguous. Other legs survive.
 - [Validation](../apps/web/src/validate.ts) converts controlled strings into integer paise and dated IST times before schema parsing. Unanswered restrictions stay unknown. Explicit absence requires a choice. Closed visits send only the closure flag. Expand the first invalid section for keyboard correction.
-- [Client](../apps/web/src/client.ts) validates both shapes and matches schedule IDs, starts, date, deadline and cap. The summary shows the server verdict, cost and return ranges and up to three issues with conflicts first. Future extraction can populate an editable draft for traveller review and the same explicit submission.
+- [Client](../apps/web/src/client.ts) validates both shapes and matches schedule IDs, starts, date, deadline and cap. The shared report displays all conflicts and gaps, with advisory findings expandable. Submitted IDs identify names and duration assumptions. Structured paths and operating references map to controls. Expand collapsed fields before focus. Never derive verdicts from formatted ranges. Future extraction can populate an editable draft for traveller review and the same explicit submission.
+
+## Guest auditor acceptance
+
+17 December 2026 · Local Chrome · Task 5.3.4 awaiting review
+
+| Verified workflow | Observed result |
+| --- | --- |
+| [Manual entry and deterministic evaluation](../apps/web/test/custom.spec.ts) | Normal API with empty development catalogue accepted one and ten visits. Identical names retained independent fees. Unknown duration and return remained unknown. Zero, ranged and excluded costs stayed distinct. |
+| [Illustrative report](API.md#reusable-guest-example) | ₹1,375–₹1,475 against ₹2,000, return 18:15–18:45 before 19:00 IST. Ten-minute closing violation and unknown ticket cutoff shown together. |
+| Manual correction and re-evaluation | Closing 12:30 left a missing cutoff. Entering 10:55 produced five minutes of lateness. At 11:00 checks passed subject to assumptions. No automatic changes. |
+| Explanation and recovery | One-paise overrun, next-day return in a non-IST browser, keyboard correction, long names, no horizontal overflow at 320/390/768/1366 px. Simulated bad response, network failure, timeout, 422/429/503 and delayed submissions preserved drafts. |
+| Catalogue isolation | Explicit demo launcher covers synthetic conflicts, correction, evidence IDs and release recovery. Guest assumptions never enter the catalogue. |
+
+Entry, evaluation, explanations and manual resubmission are complete locally. Independent real-world catalogue clearance, AI extraction, optimization, automatic repair, agentic workflows and public deployment remain deferred. The flagship remains in development.

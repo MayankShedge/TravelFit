@@ -84,7 +84,7 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
       <Field field={key + "start"} label="Planned start" type="time" value={visit.start} onChange={start => change({ start })}
         error={errors[key + "start"]} />
       {guest ? <label>Visit duration
-        <select value={guest.durationKnown ? "custom" : "unknown"}
+        <select data-field={key + "duration"} value={guest.durationKnown ? "custom" : "unknown"}
           onChange={event => change({ guest: { ...guest, durationKnown: event.target.value === "custom" } })}>
           <option value="unknown">Unknown</option>
           <option value="custom">My estimate</option>
@@ -128,7 +128,7 @@ function GuestFields({ guest, prefix, change, errors }: {
       <summary>Opening hours & entry <span>{status}</span></summary>
       <p className="hint">Your assumptions for this date. Ticket sales can end before the last time you can enter.</p>
       <label>Open on this date?
-        <select value={closure} onChange={e => change({ ...guest, closure: e.target.value as GuestDetails["closure"] })}>
+        <select data-field={prefix + "closed"} value={closure} onChange={e => change({ ...guest, closure: e.target.value as GuestDetails["closure"] })}>
           <option value="unknown">I don’t know</option>
           <option value="open">Yes, I assume it’s open</option>
           <option value="closed">No, I assume it’s closed</option>
@@ -140,13 +140,13 @@ function GuestFields({ guest, prefix, change, errors }: {
           limits: { ...guest.limits, [key]: { ...value, ...patch } } });
         return <div key={key}>
           <label>{limitNames[key]}
-            <select value={value.mode} onChange={e => update({ mode: e.target.value as Limit["mode"] })}>
+            <select data-field={prefix + key} value={value.mode} onChange={e => update({ mode: e.target.value as Limit["mode"] })}>
               <option value="unknown">I don’t know</option>
               <option value="none">No restriction</option>
               <option value="time">Enter time</option>
             </select>
           </label>
-          {value.mode === "time" && <Field type="time" label={limitNames[key] + " time"} value={value.time}
+          {value.mode === "time" && <Field field={prefix + key + ".time"} type="time" label={limitNames[key] + " time"} value={value.time}
             onChange={time => update({ time })} error={errors[prefix + key]} />}
         </div>;
       })}</div>}

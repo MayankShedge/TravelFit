@@ -1,14 +1,15 @@
-import type { AuditRequest, AuditResponse, CatalogueResponse } from "@travelfit/contracts";
+import type { AuditResponse, CatalogueResponse, GuestAuditResponse, GuestAuditRequest } from "@travelfit/contracts";
 import { bounds, classifications, clock, costLabel, explain, labels, money, supplied, target, verdicts,
-  type Claim, type Finding } from "./presentation";
+  operatingValues, restrictions, type Claim, type Finding } from "./presentation";
 import "./report.css";
 
-type Props = {
-  result: AuditResponse;
-  request: AuditRequest;
-  release: CatalogueResponse;
-  review: (field: string) => void;
-};
+import type { EditorState } from "./editorState";
+
+type Success = Extract<EditorState["audit"], { phase: "success" }>;
+type Props = { review: (field: string) => void } & (
+  | Extract<Success, { mode: "guest" }>
+  | (Extract<Success, { mode: "catalogue" }> & { release: CatalogueResponse })
+);
 
 const reasons: Record<string, string> = {
   current: "Current for this check", disagreement: "Sources disagree", expired: "Expired",
@@ -29,7 +30,7 @@ function ClaimDetails({ claim }: { claim: Claim }) {
   </li>;
 }
 
-function Evidence({ result }: Pick<Props, "result">) {
+function Evidence({ result }: { result: AuditResponse }) {
   const entries = [...result.budget.evidence, ...result.schedule.evidence];
   return <details className="report-block provenance">
     <summary>Evidence & sources</summary>
@@ -58,22 +59,48 @@ function Evidence({ result }: Pick<Props, "result">) {
   </details>;
 }
 
-function FindingRow({ finding, request, result, review }: Pick<Props, "request" | "result" | "review"> & { finding: Finding }) {
-  const { field, label } = target(finding.path, request.stops.length);
-  const value = supplied(finding.path, request);
+function Assessment({ result }: { result: GuestAuditResponse }) {
+  return <details className="report-block provenance">
+    <summary>Assessment details</summary>
+    <div className="inside">
+      <p>Exact values and ranges come from you. ₹0 means you entered no cost. Unknown costs are excluded.
+        An assumed unrestricted time means you explicitly chose no limit. Unknown restrictions could not be checked.</p>
+      <dl className="metadata">
+        <div><dt>Mode</dt><dd>Guest · Custom itinerary</dd></div>
+        <div><dt>Evaluated (UTC)</dt><dd>{result.asOf}</dd></div>
+        <div><dt>Input version</dt><dd>{result.inputVersion}</dd></div>
+        <div><dt>Audit rules</dt><dd>{result.rulesVersion}</dd></div>
+      </dl>
+      <p>This timestamp records the assessment only. No trip history is saved.
+        Reproducing this check requires the same inputs and rules.</p>
+    </div>
+  </details>;
+}
+
+function FindingRow({ finding, request, result, review }: Props & { finding: Finding }) {
+  const guest = "mode" in request ? request : undefined;
+  // Operating violations often point at start or duration and reference the actual limit.
+  const limit = guest && ["AFTER_CLOSE", "BEFORE_OPEN", "TICKET_CUTOFF", "LAST_ENTRY", "CLOSED"].includes(finding.code) &&
+    finding.refs.find(ref => /^stops\[\d+\]\.hours\./.test(ref));
+  const destination = target(limit || finding.path, request.stops.length, guest);
+  const { field, label } = destination;
+  const value = "value" in destination ? destination.value : supplied(finding.path, request);
+  const unresolved = finding.code === "UNRESOLVED" && "restriction" in destination;
+  const stop = /^stops\[(\d+)\]/.exec(finding.path);
+  const name = stop && guest?.stops[Number(stop[1])]?.name;
   const status = {
     conflict: ["!", "Confirmed conflict"], unknown: ["?", "Check needed"], advisory: ["i", "Assumption"],
   }[finding.status];
   return <li className={"finding " + finding.status}>
     <span className="signal" aria-hidden="true">{status[0]}</span>
     <div>
-      <p className="caption">{status[1]} · {label}{value && " · " + value}</p>
-      <h4>{Object.hasOwn(labels, finding.code) ? labels[finding.code] : "Review this detail"}</h4>
-      <p>{explain(finding, result.budget.evidence.find(entry => entry.path === finding.path))}. {finding.action}.</p>
+      <p className="caption">{status[1]} · {name && name + " · "}{label}{value && " · " + value}</p>
+      <h4>{unresolved ? destination.restriction + " unknown" : Object.hasOwn(labels, finding.code) ? labels[finding.code] : "Review this detail"}</h4>
+      <p>{unresolved ? "This restriction could not be checked" : explain(finding, result.budget.evidence.find(entry => entry.path === finding.path))}. {finding.action}.</p>
       {finding.refs.length > 0 && <details className="references">
-        <summary>Related inputs & evidence ({finding.refs.length})</summary>
+        <summary>{guest ? "Related inputs" : "Related inputs & evidence"} ({finding.refs.length})</summary>
         <p>{finding.refs.map(ref => {
-          const input = target(ref, request.stops.length);
+          const input = target(ref, request.stops.length, guest);
           return input.field === "date" ? ref : input.label;
         }).join(" · ")}</p>
       </details>}
@@ -82,14 +109,20 @@ function FindingRow({ finding, request, result, review }: Pick<Props, "request" 
   </li>;
 }
 
-function Budget({ result, request }: Pick<Props, "result" | "request">) {
+function Budget({ result, request }: Props) {
+  function expenseLabel(path: string) {
+    const label = target(path, request.stops.length).label;
+    const fee = /^stops\[(\d+)\]\.fee$/.exec(path);
+    const visit = fee && "mode" in request && request.stops[Number(fee[1])];
+    return visit ? label + " · " + visit.name : label;
+  }
   return <section className="report-block">
     <h3>Budget breakdown</h3>
     <p>{result.costComplete ? "All submitted costs are accounted for." :
       "Incomplete subtotal. Unresolved expenses are excluded and may increase your cost."}</p>
     <dl className="costs">
       {result.budget.evidence.map(entry => <div key={entry.path}>
-        <dt>{target(entry.path, request.stops.length).label}
+        <dt>{expenseLabel(entry.path)}
           {["traveller", "verified", "estimate"].includes(entry.kind) &&
             <span>{classifications[entry.kind]}</span>}</dt>
         <dd>{costLabel(entry, result, request)}</dd>
@@ -98,7 +131,18 @@ function Budget({ result, request }: Pick<Props, "result" | "request">) {
   </section>;
 }
 
-function Timeline({ result, request, release }: Pick<Props, "result" | "request" | "release">) {
+function Operating({ visit, date }: { visit: GuestAuditRequest["stops"][number]; date: string }) {
+  const values = operatingValues(visit.hours, date);
+  return <details className="references">
+    <summary>Hours & entry assumptions</summary>
+    <dl>{Object.entries(values).map(([key, value]) => <div key={key}>
+      <dt>{restrictions[key as keyof typeof restrictions]}</dt><dd>{value}</dd>
+    </div>)}</dl>
+  </details>;
+}
+
+function Timeline(props: Props) {
+  const { result, request } = props;
   const time = (value: string) => clock(value, result.date);
   return <section className="report-block">
     <h3>Day timeline</h3>
@@ -106,17 +150,22 @@ function Timeline({ result, request, release }: Pick<Props, "result" | "request"
     <ol className="timeline">
       <li><h4>Depart · {time(request.depart)}</h4></li>
       {result.schedule.stops.map((stop, index) => {
-        const place = release.items.find(item => item.id === stop.id);
+        const guest = props.mode === "guest" ? props.request.stops.find(item => item.id === stop.id) : undefined;
+        const place = props.mode === "catalogue" ? props.release.items.find(item => item.id === stop.id) : guest;
         const visit = request.stops[index];
         return <li key={index}>
           <h4>{index + 1}. {place?.name ?? stop.id}</h4>
           <dl>
+            {guest && <div><dt>{index ? "Journey " + (index + 1) : "Outbound"}</dt>
+              <dd>{supplied("legs[" + index + "].duration", request)}</dd></div>}
             <div><dt>Planned start</dt><dd>{time(stop.plannedStart)}</dd></div>
             <div><dt>Arrival</dt><dd>{bounds(stop.arrival, time)}</dd></div>
             <div><dt>Projected start</dt><dd>{bounds(stop.start, time)}</dd></div>
+            {guest && <div><dt>Visit duration</dt><dd>{guest.duration === null ? "Unknown" : guest.duration + " min"}</dd></div>}
             <div><dt>Finish</dt><dd>{bounds(stop.completion, time)}</dd></div>
           </dl>
-          {visit && <p>Break after visit · {visit.breakAfter} min</p>}
+          {visit && <p>Break after visit · {(guest ?? visit).breakAfter} min</p>}
+          {guest && <Operating visit={guest} date={result.date} />}
         </li>;
       })}
       <li><h4>Return by {time(result.schedule.deadline)}</h4>
@@ -127,30 +176,36 @@ function Timeline({ result, request, release }: Pick<Props, "result" | "request"
   </section>;
 }
 
-export function Report({ result, request, release, review }: Props) {
+export function Report(props: Props) {
+  const { result, request } = props;
   const overall = verdicts[result.verdict];
   const issues = result.findings.filter(f => f.status !== "advisory");
   const assumptions = result.findings.filter(f => f.status === "advisory");
   const rows = (group: Finding[]) => group.map((finding, i) =>
-    <FindingRow key={i} finding={finding} result={result} request={request} review={review} />);
-  return <article className="report">
+    <FindingRow key={i} finding={finding} {...props} />);
+  return <article className={props.mode === "guest" ? "report guest-summary" : "report"}>
     <div className="feedback overview">
       <div className="report-heading">
         <p className="caption">Trip report · {result.date} · IST</p>
-        {result.dataset === "synthetic" && <span>Synthetic demo · Fictional trip</span>}
+        {props.mode === "guest" && props.illustrative && <span>Illustrative example · Fictional places</span>}
+        {"dataset" in result && result.dataset === "synthetic" && <span>Synthetic demo · Fictional trip</span>}
       </div>
       <h2 id="report-title" className={"status " + overall.tone}>
         <b className="signal" aria-hidden="true">{overall.icon}</b>{overall.title}
       </h2>
-      <p>{overall.note} Your travel times and fares have not been independently verified.</p>
+      <p>{overall.note}{props.mode === "catalogue" && " Your travel times and fares have not been independently verified."}</p>
+      {props.mode === "guest" && <p className="assumption-note"><strong>Based on your assumptions only.</strong>{" "}
+        Places, operating restrictions, costs and travel times have not been independently verified.</p>}
       <div className="metrics">
         <div>
-          <p className="caption">Known costs · {verdicts[result.budget.verdict].short}</p>
+          <p className="caption">{props.mode === "guest" ? "Budget" : "Known costs"} · {verdicts[result.budget.verdict].short}</p>
+          {props.mode === "guest" && <p>Known costs</p>}
           <strong>{bounds(result.knownCostPaise, money)}</strong>
           <p>Budget {money(result.budget.capPaise)} · {result.costComplete ? "All submitted costs included" : "Partial subtotal"}</p>
         </div>
         <div>
-          <p className="caption">Projected return · {verdicts[result.schedule.verdict].short}</p>
+          <p className="caption">{props.mode === "guest" ? "Schedule" : "Projected return"} · {verdicts[result.schedule.verdict].short}</p>
+          {props.mode === "guest" && <p>Projected return</p>}
           <strong>{bounds(result.returnAt, value => clock(value, result.date))}</strong>
           <p>Return by {clock(result.schedule.deadline, result.date)} IST</p>
         </div>
@@ -161,13 +216,13 @@ export function Report({ result, request, release, review }: Props) {
       <ul>{rows(issues.filter(f => f.status === "conflict"))}{rows(issues.filter(f => f.status === "unknown"))}</ul>
     </section>}
     <div className="breakdown">
-      <Budget result={result} request={request} />
-      <Timeline result={result} request={request} release={release} />
+      <Budget {...props} />
+      <Timeline {...props} />
     </div>
     {assumptions.length > 0 && <details className="report-block">
       <summary>Assumptions & estimates ({assumptions.length})</summary>
       <ul className="inside">{rows(assumptions)}</ul>
     </details>}
-    <Evidence result={result} />
+    {props.mode === "guest" ? <Assessment result={props.result} /> : <Evidence result={props.result} />}
   </article>;
 }

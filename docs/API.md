@@ -158,6 +158,8 @@ Use hours null for wholly unknown, {"closed":true} for assumed closure, otherwis
 
 GuestAuditResponse shares checks, date, zone, rulesVersion and server asOf. It supplies mode "guest" and inputVersion "guest-1" without catalogue metadata or claim rows. Evidence refs are empty. Finding refs can point to input paths. Meets_checked covers supplied assumptions only.
 
+For reports, match returned stop IDs to the submitted names. Use the response for verdicts, projections, overrunPaise and lateMinutes. For example AFTER_CLOSE points at visit duration and references the closing field. Review opens that field without altering it. The UTC assessment time records evaluation only. Rechecking requires the same inputs and applicable rules. No guest history is available.
+
 ### Reusable guest example
 
 In ordinary development with an empty catalogue choose **Custom itinerary → Load illustrative example → Check my trip**. This uses the request below without a demo database. All values are hypothetical. Expand **Opening hours & entry** for Cave walk, change closing to 12:30 and resubmit. Expect needs_confirmation until the ticket cutoff is resolved. Enter 10:55 for a five-minute conflict or 11:00 to meet the checked constraints. Switching modes preserves both drafts until reload.

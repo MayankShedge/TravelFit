@@ -1,4 +1,4 @@
-import type { AuditRequest, AuditResponse } from "@travelfit/contracts";
+import type { AuditRequest, AuditResponse, GuestAuditRequest, GuestAuditResponse } from "@travelfit/contracts";
 
 export type Finding = AuditResponse["findings"][number];
 export type Attribution = AuditResponse["budget"]["evidence"][number];
@@ -73,7 +73,36 @@ export function explain(finding: Finding, evidence?: Attribution) {
   return finding.reason;
 }
 
-export function target(path: string, count: number) {
+export const restrictions = {
+  closed: "Open on this date", open: "Opening time", close: "Closing time",
+  ticketCutoff: "Ticket sales cutoff", lastEntry: "Last admission",
+};
+
+type Hours = GuestAuditRequest["stops"][number]["hours"];
+
+export function operatingValues(hours: Hours, date: string) {
+  if (hours?.closed) return { closed: "Assumed closed" };
+  const value = (limit: string | null | undefined) =>
+    !limit ? "Unknown" : limit === "none" ? "Assumed unrestricted" : clock(limit, date);
+  return {
+    closed: hours?.closed === false ? "Assumed open" : "Unknown",
+    open: value(hours?.open), close: value(hours?.close),
+    ticketCutoff: value(hours?.ticketCutoff), lastEntry: value(hours?.lastEntry),
+  };
+}
+
+export function target(path: string, count: number, guest?: GuestAuditRequest) {
+  const limit = /^stops\[(\d+)\]\.hours(?:\.(closed|open|close|ticketCutoff|lastEntry))?$/.exec(path);
+  if (guest && limit) {
+    const i = Number(limit[1]);
+    const key = (limit[2] ?? "closed") as keyof typeof restrictions;
+    const hours = guest.stops[i]?.hours;
+    const timed = key !== "closed" && hours && !hours.closed && hours[key] && hours[key] !== "none";
+    const restriction = limit[2] ? restrictions[key] : "Opening hours";
+    return { restriction, label: "Visit " + (i + 1) + " · " + restriction,
+      value: operatingValues(hours ?? null, guest.date)[key],
+      field: "v" + i + "." + key + (timed ? ".time" : "") };
+  }
   const leg = /^legs\[(\d+)\]\.(duration|costPaise)$/.exec(path);
   if (leg) {
     const i = Number(leg[1]);
@@ -88,7 +117,7 @@ export function target(path: string, count: number) {
     const names: Record<string, string> = { fee: "entry fee", hours: "opening hours", start: "planned start",
       duration: "visit duration", breakAfter: "break" };
     return { label: "Visit " + (i + 1) + " · " + names[kind],
-      field: "v" + i + "." + (kind === "fee" || kind === "hours" ? "id" : kind) };
+      field: "v" + i + "." + (!guest && (kind === "fee" || kind === "hours") ? "id" : kind) };
   }
   switch (path) {
     case "capPaise": return { label: "Budget", field: "budget" };
@@ -100,7 +129,9 @@ export function target(path: string, count: number) {
   }
 }
 
-export function supplied(path: string, request: AuditRequest) {
+export function supplied(path: string, request: AuditRequest | GuestAuditRequest) {
+  const fee = /^stops\[(\d+)\]\.fee$/.exec(path);
+  if (fee && "mode" in request) return bounds(request.stops[Number(fee[1])]?.feePaise ?? null, money);
   if (path === "extrasPaise") return bounds(request.extrasPaise, money);
   const leg = /^legs\[(\d+)\]\.(duration|costPaise)$/.exec(path);
   if (leg) {
@@ -115,9 +146,9 @@ export function supplied(path: string, request: AuditRequest) {
   return undefined;
 }
 
-export function costLabel(entry: Attribution, result: AuditResponse, request: AuditRequest) {
+export function costLabel(entry: Attribution, result: AuditResponse | GuestAuditResponse, request: AuditRequest | GuestAuditRequest) {
   if (entry.kind === "traveller") return supplied(entry.path, request);
-  if (entry.kind === "verified" || entry.kind === "estimate") {
+  if ("evidence" in result && (entry.kind === "verified" || entry.kind === "estimate")) {
     const claim = result.evidence.find(c => entry.refs.includes(c.id) && c.status === entry.kind && c.valuePaise);
     if (claim?.valuePaise) return bounds(claim.valuePaise, money);
   }

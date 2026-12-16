@@ -5,7 +5,7 @@ import type { Draft } from "./draft";
 type Audit =
   | { phase: "idle" | "edited" }
   | { phase: "pending"; token: number }
-  | { phase: "success"; mode: "guest"; result: GuestAuditResponse; request: GuestAuditRequest }
+  | { phase: "success"; mode: "guest"; illustrative: boolean; result: GuestAuditResponse; request: GuestAuditRequest }
   | { phase: "success"; mode: "catalogue"; result: AuditResponse; request: AuditRequest }
   | { phase: "failed"; error: ApiFailure };
 

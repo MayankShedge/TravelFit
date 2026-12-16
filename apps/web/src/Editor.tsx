@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type FormEvent } from "react";
-import type { CatalogueResponse, GuestAuditResponse } from "@travelfit/contracts";
+import type { CatalogueResponse } from "@travelfit/contracts";
 import { ApiFailure, type createClient } from "./client";
 import { add, blank, demo, guestExample, move, route, type Draft } from "./draft";
 import { editorReducer, start } from "./editorState";
 import { EstimateFields, Field, VisitFields } from "./Fields";
-import { bounds, clock, explain, money, target, verdicts } from "./presentation";
 import { Button } from "./ui";
 import { Report } from "./Report";
 import { validate } from "./validate";
@@ -73,6 +72,13 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     setConfirmDemo(false);
     dispatch({ type: "edit", draft: next });
   }
+  function review(field: string) {
+    const control = form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
+    const section = control?.closest("details");
+    if (section) section.open = true;
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ block: "center" });
+  }
   function focusVisit(index: number) {
     requestAnimationFrame(() => {
       const visit = form.current?.querySelectorAll(".visit")[index];
@@ -102,7 +108,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
       if ("mode" in request) {
         const { data } = await api.guest(request, controller.signal);
         if (!controller.signal.aborted) dispatch({ type: "finish", token, revision,
-          audit: { phase: "success", mode: "guest", request, result: data } });
+          audit: { phase: "success", mode: "guest", illustrative: !!draft.illustrative, request, result: data } });
       } else {
         const { data } = await api.audit(request, controller.signal);
         if (data.dataset !== release?.dataset || data.date !== request.date) throw new ApiFailure("invalid");
@@ -209,11 +215,8 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     </div>
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
     {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
-      {audit.mode === "guest" ? <GuestSummary result={audit.result} /> : release && <Report result={audit.result} request={audit.request} release={release} review={field => {
-        const control = form.current?.querySelector<HTMLElement>(`[data-field="${field}"]`);
-        control?.focus({ preventScroll: true });
-        control?.scrollIntoView({ block: "center" });
-      }} />}
+      {audit.mode === "guest" ? <Report {...audit} review={review} />
+        : release && <Report {...audit} release={release} review={review} />}
     </div>}
     {audit.phase === "failed" && <div ref={feedback} tabIndex={-1} role="alert" className="feedback">
       <p>{!release && audit.error.status === 422 ? "Check the times and make sure visits finish on the trip date." : problem(audit.error)} Your draft is still here.</p>
@@ -221,28 +224,4 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
       {audit.error.requestId && <p className="hint">Request ID · {audit.error.requestId}</p>}
     </div>}
   </form>;
-}
-
-function GuestSummary({ result }: { result: GuestAuditResponse }) {
-  const verdict = verdicts[result.verdict];
-  const issues = result.findings.filter(f => f.status !== "advisory")
-    .sort((a, b) => Number(b.status === "conflict") - Number(a.status === "conflict"));
-  return <section className="feedback guest-summary">
-    <h2 id="report-title" className={verdict.tone}>{verdict.title}</h2>
-    <p>Based on your assumptions only. Places and travel times haven’t been independently checked.</p>
-    <p>Known costs <strong>{bounds(result.knownCostPaise, money)}</strong>{!result.costComplete && " · Some costs unknown"}</p>
-    <p>Projected return <strong>{bounds(result.returnAt, value => clock(value, result.date))}</strong></p>
-    {issues.slice(0, 3).map((finding, i) => {
-      const field = target(finding.path, result.schedule.stops.length);
-      const limit = /^stops\[(\d+)\]\.hours\.(\w+)$/.exec(finding.path);
-      if (limit) {
-        const labels: Record<string, string> = { open: "Opening time", close: "Closing time",
-          closed: "Closure", ticketCutoff: "Ticket sales cutoff", lastEntry: "Last admission" };
-        return <p key={i}>Visit {Number(limit[1]) + 1} · {labels[limit[2]!] ?? "Restriction"} unknown</p>;
-      }
-      const evidence = result.budget.evidence.find(e => e.path === finding.path);
-      return <p key={i}>{field.label} · {explain(finding, evidence)}</p>;
-    })}
-    {issues.length > 3 && <p className="hint">Showing 3 of {issues.length} findings.</p>}
-  </section>;
 }

@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage** — [Synthetic guest audit](docs/LLD.md#synthetic-slice-acceptance) verified locally, awaiting Task 4.4 review. One traveller, one day, 1–10 visits and supplied journeys. Guest drafts clear on reload. No cleared real catalogue, live routing, saved trips or public deployment.
+**Current stage** — [Custom guest auditing](docs/LLD.md#guest-auditor-acceptance) verified locally, awaiting Task 5.3.4 review. One traveller, one day, 1–10 visits and supplied journeys. Guest drafts clear on reload. No cleared real catalogue, live routing, saved trips or public deployment.
 
 ## Local quick start
 
@@ -37,7 +37,7 @@ TRAVELFIT_API_ORIGIN=http://127.0.0.1:4318 npm run dev -w @travelfit/web
 
 Open http://127.0.0.1:5173 and choose **Load four-stop demo**, then **Check my trip**. The test reader uses fictional records and a fixed evaluation clock. See [manual corrections and report](docs/API.md#check-a-synthetic-trip).
 
-For ordinary development replace the API command with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `TRAVELFIT_API_ORIGIN=http://127.0.0.1:3000 npm run dev -w @travelfit/web` for the frontend. The empty real catalogue is expected. Ordinary startup always excludes synthetic records.
+For ordinary development replace the API command with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `TRAVELFIT_API_ORIGIN=http://127.0.0.1:3000 npm run dev -w @travelfit/web` for the frontend. The empty real catalogue is expected. Ordinary startup always excludes synthetic records. Choose **Custom itinerary** to enter your own assumptions or [try the illustrative example](docs/API.md#reusable-guest-example). Review the findings, edit and resubmit. Guest results cannot independently establish opening hours or actual transport availability.
 
 Stop each terminal with Ctrl+C. Restart both after shared contract changes. Playwright requires installed Chrome and uses separate temporary ports 14318 and 15173. For port conflicts, origin mismatches, unavailable PostgreSQL or missing fixtures see [troubleshooting](docs/API.md#startup-troubleshooting).
 
