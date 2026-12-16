@@ -234,3 +234,7 @@ JSON
 ```
 
 Expected HTTP 200, mode guest, verdict conflict, budget meets_checked, knownCostPaise [137500,147500], return 18:15–18:45 IST. The second visit ends at 12:30. AFTER_CLOSE carries lateMinutes 10 and UNRESOLVED identifies stops[1].hours.ticketCutoff. Setting only that cutoff to "none" keeps the closing conflict. Names are submitted for validation and discarded before evaluation. Use opaque IDs because visit IDs appear in the response.
+
+## Extraction contracts · offline only
+
+No extraction HTTP route exists. [extractionInput](../packages/contracts/src/extraction.ts) accepts only a text property, 1–6,000 UTF-16 units, nonblank without NUL. [extractionCandidate](EXTRACTION.md) is incomplete review data. The guest audit endpoint still requires a complete guestAuditRequest. No extraction output triggers submission. Private guest text must remain local until informed consent and separate approval for external processing.

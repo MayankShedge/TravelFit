@@ -281,7 +281,7 @@ One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 
 
 ## Guest auditor acceptance
 
-17 December 2026 · Local Chrome · Task 5.3.4 awaiting review
+17 December 2026 · Local Chrome · Task 5.3.4 approved at `94f7d2c`
 
 | Verified workflow | Observed result |
 | --- | --- |
@@ -292,3 +292,9 @@ One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 
 | Catalogue isolation | Explicit demo launcher covers synthetic conflicts, correction, evidence IDs and release recovery. Guest assumptions never enter the catalogue. |
 
 Entry, evaluation, explanations and manual resubmission are complete locally. Independent real-world catalogue clearance, AI extraction, optimization, automatic repair, agentic workflows and public deployment remain deferred. The flagship remains in development.
+
+## Offline itinerary extraction
+
+[extract](../apps/api/src/extraction/extract.ts) validates input and server settings, calls one injected provider and races its result against cancellation and a deadline of at most 30 seconds. An adapter must cap the response stream before buffering, normalize to JSON text (at most 48,000 UTF-16 units) and optionally supply integer token counts. No retries. Aborting bounds the wait, without guaranteeing remote cancellation. Provider exceptions, bad envelopes, malformed JSON, invalid candidates and failed source checks return fixed error codes without raw contents.
+
+[Candidate fields](../packages/contracts/src/extraction.ts) carry literal excerpts. Null represents missing information. Ambiguous paths must exist and remain null. Times are local IST HH:mm, separate from the calendar date. A future reviewed conversion will allocate editor IDs, preserve unknowns, validate guest input and require explicit submission. See [evaluation and limitations](EXTRACTION.md).
