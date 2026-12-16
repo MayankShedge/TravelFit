@@ -1,12 +1,12 @@
 # TravelFit session handoff
 
-**16 December 2026 · Task 5.3.1 approved · Task 5.3.2 awaiting review**
+**17 December 2026 · Task 5.3.2 approved · Task 5.3.3 awaiting review**
 
-Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md), [LLD](LLD.md#guest-http-boundary--task-532) and [API](API.md#guest-only-contracts).
+Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [requirements](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md), [LLD](LLD.md#custom-itinerary-editor) and [API](API.md#reusable-guest-example).
 
-- D77 records approval at 11874bd. Clean baseline matched local origin/main. [Guest endpoint](API.md#reusable-guest-example) shares audit admission and returns only the public DTO. No guest UI or persistence. Real catalogue ingestion and publication remain blocked. Primary interviews pending.
-- Baseline 280 passed. Final 291 passed including 13 contracts, 104 engine, 86 API, 18 web, 14 schema, 38 database integration and 18 browser cases. Strict types, contracts, API and web builds passed. Runtime roles and all three migration hashes passed in both databases before and after. Seven development tables remained empty. Existing test-suite writes limited to travelfit_test. No provisioning or migration edits.
-- [Local measurements](LLD.md#local-measurements--16-december-2026) include zero additional SQL calls over 30 guest requests. Simulated readiness failure, shared overload, disconnects and quota recovery tested. No temporary listeners or other runtime database sessions at cleanup. Synchronous work cannot be interrupted by the timer.
-- Stop for owner review. Proposed Task 5.3.3 custom editor should use explicit guest mode, stable per-visit IDs, untrusted display text and distinct unknown / absent assumptions. No staging, commit or push.
+- D78 records approval at `e80990c`. Clean baseline matched origin/main. Custom itinerary supports 1–10 visits independently of catalogue status. Separate memory-only drafts, shared editor, typed POST and a minimal verdict summary. No backend or dependency changes.
+- Baseline 291 passed. Final 302 passed including 13 contracts, 104 engine, 86 API, 24 web, 14 schema, 38 database integration and 23 browser cases. Scoped the catalogue loading test to Refresh after adding mode buttons. Strict checks, contracts/API/web builds and both npm audits passed. Both database roles and three historical checksums verified per database. Seven development catalogue tables stayed empty. Test writes restricted to travelfit_test.
+- Normal API with empty development catalogue accepted a manual one-stop draft and the illustrative conflict, correction and resubmission. Chrome checks at 320/390/768/1024/1366 px, screenshots ignored under apps/web/tmp/review533/. No temporary listeners or additional runtime database sessions remained. Physical devices, other browsers and screen readers unverified.
+- Stop for owner review before Task 5.3.4 guest reporting and acceptance. Real ingestion and publication remain blocked. Primary interviews pending. No staging, commit or push.
 
-**Ownership exercise** — In the [example](API.md#reusable-guest-example) change just the second cutoff from null to "none". Predict the verdict and remaining violation, then change the closing time to 12:30 and compare.
+**Ownership exercise** — Rename Cave walk in the example. Predict which two journeys revert to unknown. Compare the guest POST in DevTools with the original and follow the stable visit ID into [guest normalization](../apps/api/src/audits/guest.ts).

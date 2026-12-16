@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { Draft, Estimate, Visit } from "./draft";
+import { limits, type Draft, type Estimate, type GuestDetails, type Limit, type Visit } from "./draft";
 import type { Errors } from "./validate";
 
 type FieldProps = {
@@ -52,7 +52,8 @@ type VisitProps = {
 export function VisitFields({ draft, visit, index, errors, change, shift, remove }: VisitProps) {
   const number = index + 1;
   const key = "v" + index + ".";
-  const item = draft.release.items.find(item => item.id === visit.id);
+  const guest = visit.guest;
+  const item = draft.release?.items.find(item => item.id === visit.id);
   const error = errors[key + "id"];
   const id = useId();
   return <fieldset className="visit">
@@ -67,33 +68,88 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
       </div>
     </div>
     <div className="visit-fields">
-      <div className="control">
+      {guest ? <Field field={key + "name"} label="Attraction name" value={guest.name} error={errors[key + "name"]}
+        onChange={name => change({ guest: { ...guest, name } })} /> : <div className="control">
         <label htmlFor={id}>Attraction</label>
         <select data-field={key + "id"} id={id} required value={visit.id} onChange={event => change({ id: event.target.value })}
           aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined}>
           <option value="">Choose a place</option>
           {visit.id && !item && <option disabled value={visit.id}>Unavailable · {visit.id}</option>}
-          {draft.release.items.map(place => <option value={place.id} key={place.id}>
+          {draft.release?.items.map(place => <option value={place.id} key={place.id}>
             {place.name} · {place.destination.name}
           </option>)}
         </select>
         {error && <small id={id + "-error"}>{error}</small>}
-      </div>
+      </div>}
       <Field field={key + "start"} label="Planned start" type="time" value={visit.start} onChange={start => change({ start })}
         error={errors[key + "start"]} />
-      <label>Visit duration
+      {guest ? <label>Visit duration
+        <select value={guest.durationKnown ? "custom" : "unknown"}
+          onChange={event => change({ guest: { ...guest, durationKnown: event.target.value === "custom" } })}>
+          <option value="unknown">Unknown</option>
+          <option value="custom">My estimate</option>
+        </select>
+      </label> : <label>Visit duration
         <select data-field={key + "duration"} value={visit.catalogue ? "catalogue" : "custom"}
           onChange={event => change({ catalogue: event.target.value === "catalogue" })}>
           <option value="custom">My estimate</option>
           <option value="catalogue">Catalogue</option>
         </select>
-      </label>
-      {!visit.catalogue && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}
+      </label>}
+      {(guest ? guest.durationKnown : !visit.catalogue) && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}
         onChange={minutes => change({ minutes })} />}
       <Field field={key + "breakAfter"} label="Break after" unit="min" value={visit.rest} error={errors[key + "rest"]}
         onChange={rest => change({ rest })} />
     </div>
+    {guest && <GuestFields guest={guest} prefix={key} errors={errors} change={next => change({ guest: next })} />}
     {item && <p className="hint">{item.destination.name} · {item.entrance} · Fee {item.evidence.fee} · Hours {item.evidence.hours}
       {" · "}Duration {item.evidence.visitDuration}</p>}
   </fieldset>;
+}
+
+const limitNames = { open: "Opening", close: "Closing", ticketCutoff: "Ticket sales cutoff", lastEntry: "Last admission" };
+
+function GuestFields({ guest, prefix, change, errors }: {
+  guest: GuestDetails; prefix: string; change: (next: GuestDetails) => void; errors: Errors;
+}) {
+  const { closure, admission } = guest;
+  const missing = limits.filter(key => guest.limits[key].mode === "unknown");
+  const incomplete = limits.some(key => guest.limits[key].mode === "time" && !guest.limits[key].time);
+  const status = closure === "closed" ? "Closed" : incomplete ? "Time needed"
+    : closure === "unknown" && missing.length === limits.length ? "Unknown"
+    : closure === "unknown" || missing.length ? "Partly supplied" : "Supplied";
+  return <>
+    <div className="admission">
+      <EstimateFields prefix={prefix + "fee"} label="Admission (₹)" unit="₹" value={admission}
+        onChange={next => change({ ...guest, admission: next })} errors={errors} />
+      <p className="hint">For free entry, choose Exact and enter ₹0.</p>
+    </div>
+    <details className="operating">
+      <summary>Opening hours & entry <span>{status}</span></summary>
+      <p className="hint">Your assumptions for this date. Ticket sales can end before the last time you can enter.</p>
+      <label>Open on this date?
+        <select value={closure} onChange={e => change({ ...guest, closure: e.target.value as GuestDetails["closure"] })}>
+          <option value="unknown">I don’t know</option>
+          <option value="open">Yes, I assume it’s open</option>
+          <option value="closed">No, I assume it’s closed</option>
+        </select>
+      </label>
+      {closure !== "closed" && <div className="limits">{limits.map(key => {
+        const value = guest.limits[key];
+        const update = (patch: Partial<Limit>) => change({ ...guest,
+          limits: { ...guest.limits, [key]: { ...value, ...patch } } });
+        return <div key={key}>
+          <label>{limitNames[key]}
+            <select value={value.mode} onChange={e => update({ mode: e.target.value as Limit["mode"] })}>
+              <option value="unknown">I don’t know</option>
+              <option value="none">No restriction</option>
+              <option value="time">Enter time</option>
+            </select>
+          </label>
+          {value.mode === "time" && <Field type="time" label={limitNames[key] + " time"} value={value.time}
+            onChange={time => update({ time })} error={errors[prefix + key]} />}
+        </div>;
+      })}</div>}
+    </details>
+  </>;
 }

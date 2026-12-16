@@ -160,6 +160,8 @@ GuestAuditResponse shares checks, date, zone, rulesVersion and server asOf. It s
 
 ### Reusable guest example
 
+In ordinary development with an empty catalogue choose **Custom itinerary → Load illustrative example → Check my trip**. This uses the request below without a demo database. All values are hypothetical. Expand **Opening hours & entry** for Cave walk, change closing to 12:30 and resubmit. Expect needs_confirmation until the ticket cutoff is resolved. Enter 10:55 for a five-minute conflict or 11:00 to meet the checked constraints. Switching modes preserves both drafts until reload.
+
 Hypothetical car day trip from Navi Mumbai. Every name, fare, admission, duration and operating limit is invented for testing. With the API on its default port, run in a terminal:
 
 ```sh

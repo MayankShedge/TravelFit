@@ -1,17 +1,28 @@
 import type { CatalogueResponse } from "@travelfit/contracts";
 
 export type Estimate = { mode: "unknown" | "exact" | "range"; low: string; high: string };
+export type Limit = { mode: "unknown" | "none" | "time"; time: string };
+export const limits = ["open", "close", "ticketCutoff", "lastEntry"] as const;
+export type GuestDetails = {
+  name: string;
+  durationKnown: boolean;
+  admission: Estimate;
+  closure: "unknown" | "open" | "closed";
+  limits: Record<typeof limits[number], Limit>;
+};
 export type Visit = {
   key: number;
   id: string;
   start: string;
   catalogue: boolean;
+  guest?: GuestDetails;
   minutes: string;
   rest: string;
 };
 export type Journey = { key: string; minutes: Estimate; fare: Estimate };
 export type Draft = {
-  release: CatalogueResponse;
+  release: CatalogueResponse | null;
+  illustrative?: boolean;
   date: string;
   depart: string;
   deadline: string;
@@ -26,7 +37,7 @@ export function estimate(low = "", high = ""): Estimate {
   return { mode: high ? "range" : low ? "exact" : "unknown", low, high };
 }
 
-export function blank(release: CatalogueResponse): Draft {
+export function blank(release: CatalogueResponse | null): Draft {
   return { release, date: "", depart: "", deadline: "", budget: "", extras: estimate(),
     visits: [], journeys: [], nextKey: 1 };
 }
@@ -36,7 +47,8 @@ export function blank(release: CatalogueResponse): Draft {
 export function route(draft: Draft, visits: Visit[], release = draft.release): Draft {
   const old = new Map(draft.journeys.map(journey => [journey.key, journey]));
   const endpoints = visits.map(v => {
-    const item = release.items.find(item => item.id === v.id);
+    if (v.guest) return [v.key, v.guest.name];
+    const item = release?.items.find(item => item.id === v.id);
     return [v.key, v.id, item?.entranceId ?? null];
   });
   const points = ["home", ...endpoints, "home"];
@@ -49,7 +61,11 @@ export function route(draft: Draft, visits: Visit[], release = draft.release): D
 
 export function add(draft: Draft): Draft {
   if (draft.visits.length >= 10) return draft;
-  const visit = { key: draft.nextKey, id: "", start: "", catalogue: false, minutes: "", rest: "0" };
+  const visit: Visit = { key: draft.nextKey, id: "", start: "", catalogue: false, minutes: "", rest: "0" };
+  if (!draft.release) {
+    visit.id = "v" + visit.key;
+    visit.guest = guestDetails();
+  }
   return { ...route(draft, [...draft.visits, visit]), nextKey: draft.nextKey + 1 };
 }
 
@@ -75,4 +91,35 @@ export function demo(release: CatalogueResponse): Draft | undefined {
       fare: i === 4 ? estimate() : estimate("50"),
     })),
   };
+}
+
+function limit(time = ""): Limit {
+  return { mode: time === "none" ? "none" : time ? "time" : "unknown", time: time === "none" ? "" : time };
+}
+
+function guestDetails(): GuestDetails {
+  return { name: "", durationKnown: false, admission: estimate(), closure: "unknown",
+    limits: { open: limit(), close: limit(), ticketCutoff: limit(), lastEntry: limit() } };
+}
+
+// Fictional four-stop example from docs/API.md. All inputs remain editable assumptions.
+export function guestExample(): Draft {
+  const rows = [
+    ["Hill garden", "09:00", "60", "0", "0", "09:00", "17:00"],
+    ["Cave walk", "11:00", "90", "30", "25", "09:00", "12:20"],
+    ["Local museum", "13:30", "60", "0", "50", "10:00", "16:30"],
+    ["Lake viewpoint", "15:30", "45", "0", "0", "08:00", "17:30"],
+  ] as const;
+  const draft = route(blank(null), rows.map(([name, start, minutes, rest, fee, open, close], i) => ({
+    key: i + 1, id: "v" + (i + 1), catalogue: false, start, minutes, rest,
+    guest: { name, durationKnown: true, admission: estimate(fee), closure: "open",
+      limits: { open: limit(open), close: limit(close), lastEntry: limit("none"),
+        ticketCutoff: limit(i === 1 ? "" : "none") } },
+  })));
+  const times = [["120", "150"], ["25", "45"], ["15", "30"], ["20", "40"], ["120", "150"]];
+  return { ...draft, illustrative: true, date: "2026-12-20", depart: "06:30", deadline: "19:00",
+    budget: "2000", nextKey: 5, extras: estimate("200", "300"),
+    journeys: draft.journeys.map((leg, i) => ({
+      ...leg, minutes: estimate(...times[i]!), fare: estimate(i === 0 || i === 4 ? "400" : "100"),
+    })) };
 }

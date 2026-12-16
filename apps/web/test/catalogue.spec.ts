@@ -43,10 +43,12 @@ test("loading, empty, dependency failure, retry and persistent demo label", asyn
   });
   await page.goto("/");
   await expect(page.getByText("Loading destinations…")).toBeVisible();
-  await expect(page.getByRole("button")).toBeDisabled();
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  await expect(refresh).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Custom itinerary" })).toBeEnabled();
   release();
   await expect(page.getByText("No attractions available yet")).toBeVisible();
-  await page.getByRole("button").click();
+  await refresh.click();
   await expect(page.getByRole("alert")).toContainText("service is unavailable");
   await expect(page.getByText("Synthetic demo")).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();

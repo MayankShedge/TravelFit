@@ -1,8 +1,8 @@
-import { auditRequest, type AuditRequest } from "@travelfit/contracts";
-import type { Draft, Estimate } from "./draft";
+import { auditRequest, guestAuditRequest, type GuestAuditRequest, type AuditRequest } from "@travelfit/contracts";
+import { limits, type GuestDetails, type Draft, type Estimate } from "./draft";
 
 export type Errors = Record<string, string>;
-type Validation = { errors: Errors; request?: AuditRequest };
+type Validation = { errors: Errors; request?: AuditRequest | GuestAuditRequest };
 
 export function paise(value: string) {
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return;
@@ -53,19 +53,44 @@ export function validate(draft: Draft): Validation {
   if (!errors.depart && !errors.deadline && deadline <= depart) {
     errors.deadline = "Return must be after departure on the same day.";
   }
-  if (!release.version || !visits.length || visits.length > 10 || journeys.length !== visits.length + 1) {
+  if ((release && !release.version) || !visits.length || visits.length > 10 || journeys.length !== visits.length + 1) {
     errors.route = "Add at least one visit. You can include up to 10.";
   }
+  function operating(key: string, details: GuestDetails) {
+    if (details.closure === "closed") return { closed: true };
+    if (details.closure === "unknown" && limits.every(k => details.limits[k].mode === "unknown")) return null;
+    function value(k: typeof limits[number]) {
+      const field = details.limits[k];
+      return field.mode === "time" ? local(key + "." + k, field.time) : field.mode === "none" ? "none" : null;
+    }
+    const open = value("open"), close = value("close");
+    const ticketCutoff = value("ticketCutoff"), lastEntry = value("lastEntry");
+    if (close && close !== "none") {
+      if (open && open !== "none" && open >= close) errors[key + ".close"] = "Closing must be after opening.";
+      if (ticketCutoff && ticketCutoff !== "none" && ticketCutoff > close) errors[key + ".ticketCutoff"] = "Ticket sales must end by closing.";
+      if (lastEntry && lastEntry !== "none" && lastEntry > close) errors[key + ".lastEntry"] = "Last admission must be by closing.";
+    }
+    return { closed: details.closure === "unknown" ? null : false, open, close, ticketCutoff, lastEntry };
+  }
   const candidate = {
-    version: release.version, date, zone: "Asia/Kolkata", depart, deadline,
+    date, zone: "Asia/Kolkata", depart, deadline,
     capPaise: number("budget", draft.budget, "₹"),
     extrasPaise: range("extras", draft.extras, "₹"),
     stops: visits.map((v, i) => {
       const key = "v" + i;
-      if (!release.items.some(item => item.id === v.id)) errors[key + ".id"] = "Select an available attraction.";
-      return { id: v.id, start: local(key + ".start", v.start),
-        duration: v.catalogue ? "catalogue" : number(key + ".minutes", v.minutes, "min", 1),
+      const common = { id: v.id, start: local(key + ".start", v.start),
         breakAfter: number(key + ".rest", v.rest, "min") };
+      if (v.guest && !release) {
+        const { name, admission, durationKnown } = v.guest;
+        if (!guestAuditRequest.shape.stops.element.shape.name.safeParse(name).success) {
+          errors[key + ".name"] = "Enter a place name of 1–100 characters without control characters.";
+        }
+        return { ...common, name, feePaise: range(key + ".fee", admission, "₹"),
+          duration: durationKnown ? number(key + ".minutes", v.minutes, "min", 1) : null,
+          hours: operating(key, v.guest) };
+      }
+      if (v.guest || !release?.items.some(item => item.id === v.id)) errors[key + ".id"] = "Select an available attraction.";
+      return { ...common, duration: v.catalogue ? "catalogue" : number(key + ".minutes", v.minutes, "min", 1) };
     }),
     legs: journeys.map((leg, i) => ({
       duration: range("j" + i + ".minutes", leg.minutes, "min"),
@@ -73,7 +98,8 @@ export function validate(draft: Draft): Validation {
     })),
   };
   if (Object.keys(errors).length) return { errors };
-  const result = auditRequest.safeParse(candidate);
-  if (!result.success) return { errors: { route: "Check the selected catalogue and itinerary details." } };
+  const result = release ? auditRequest.safeParse({ ...candidate, version: release.version })
+    : guestAuditRequest.safeParse({ ...candidate, mode: "guest" });
+  if (!result.success) return { errors: { route: "Check the visit and itinerary details." } };
   return { errors, request: result.data };
 }

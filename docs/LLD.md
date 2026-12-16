@@ -271,3 +271,10 @@ Node 24.24.0, macOS arm64, compiled app and fetch client in one process, IPv4 lo
 | 10 | 0.035 / 0.045 | 0.189 / 0.223 | 0.582 / 0.707 |
 
 One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 ms median per request. All returned 200. This does not demonstrate simultaneous CPU execution or production throughput. Instrumented pg Client.query counted three calls during control checks, zero additional calls over 30 guest evaluations. Attempt 31 returned 429. Listener closed after the sample.
+
+## Custom itinerary editor
+
+- [Editor](../apps/web/src/Editor.tsx) keeps separate reducers mounted for each mode. A null release selects guest fields. Shared validation rejects mismatched visit shapes. Mode-tagged successes pair the submitted request with its own response. Edits advance the revision and clear results. Switching cancels pending work. Only the current pending token and revision can finish.
+- [Draft](../apps/web/src/draft.ts) assigns stable temporary IDs independent of name and position. Each nonempty route has n+1 directed legs. Reuse estimates only for matching endpoints including raw guest names. Even spelling changes clear adjacent legs because identity is ambiguous. Other legs survive.
+- [Validation](../apps/web/src/validate.ts) converts controlled strings into integer paise and dated IST times before schema parsing. Unanswered restrictions stay unknown. Explicit absence requires a choice. Closed visits send only the closure flag. Expand the first invalid section for keyboard correction.
+- [Client](../apps/web/src/client.ts) validates both shapes and matches schedule IDs, starts, date, deadline and cap. The summary shows the server verdict, cost and return ranges and up to three issues with conflicts first. Future extraction can populate an editable draft for traveller review and the same explicit submission.

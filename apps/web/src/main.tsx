@@ -20,7 +20,7 @@ function Notice({ state }: { state: State }) {
   if (state.phase === "loading") return <p className="notice">Loading destinations…</p>;
   if (state.phase === "empty") return <div className="notice">
     <Icon name="map" /><h3>No attractions available yet</h3>
-    <p>The catalogue is connected. Check back when destinations are published.</p>
+    <p>Choose Custom itinerary above to check your own places now.</p>
     {state.catalogue.version && <code>{state.catalogue.version}</code>}
   </div>;
   if (state.phase !== "failed") return null;
@@ -34,13 +34,14 @@ function Notice({ state }: { state: State }) {
   };
   return <div className="notice" role="alert">
     <Icon name="info" /><h3>Couldn’t load the catalogue</h3>
-    <p>{message[error.kind]}</p>
+    <p>{message[error.kind]} You can still edit a custom itinerary.</p>
     {error.requestId && <small>Request ID · {error.requestId}</small>}
   </div>;
 }
 
 function AuditPage() {
   const [state, dispatch] = useReducer(reducer, initial);
+  const [custom, setCustom] = useState(false);
   const [first, setFirst] = useState<CatalogueResponse>();
   const { generation, phase } = state;
   useEffect(() => {
@@ -75,10 +76,12 @@ function AuditPage() {
           </svg>TravelFit
         </a>
         <nav aria-label="Main"><a href="#audit" aria-label="Trip Auditor" aria-current="page"><Icon name="audit" /><span>Trip Auditor</span></a></nav>
-        <div className="ml-auto" role="status"><Connection phase={phase} /></div>
+        <div className="ml-auto" role="status" aria-label={custom ? "Draft storage" : "Catalogue connection"}>
+          {custom ? <Status tone="checked">In memory</Status> : <Connection phase={phase} />}
+        </div>
       </div>
     </header>
-    {(state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
+    {!custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
       <strong><Icon name="demo" />Synthetic demo</strong>
       <span>Fictional places · Fixed test time</span>
     </aside>}
@@ -89,10 +92,18 @@ function AuditPage() {
           <p>Check whether your stops fit your day and your budget.</p>
         </div>
       </div>
-      {first && <Editor api={api} initial={first}
+      <div className="wrap mode-row">
+        <div role="group" aria-label="Itinerary type" className="mode-switch">
+          <button type="button" aria-pressed={!custom} onClick={() => setCustom(false)}><Icon name="map" />Catalogue</button>
+          <button type="button" aria-pressed={custom} onClick={() => setCustom(true)}><Icon name="pin" />Custom itinerary</button>
+        </div>
+        <p>Switch freely. Both drafts stay here until you reload.</p>
+      </div>
+      <Editor api={api} initial={null} visible={custom} />
+      {first && <Editor api={api} initial={first} visible={!custom}
         latest={phase === "populated" || phase === "empty" ? state.catalogue : undefined}
         refresh={() => dispatch({ type: "refresh" })} />}
-      <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
+      {!custom && <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="heading">Destination catalogue</h2>
           <Button disabled={phase === "loading"} onClick={() => dispatch({ type: "refresh" })}>
@@ -103,7 +114,7 @@ function AuditPage() {
           {phase === "populated" ? <Catalogue data={state.catalogue} /> :
             <div className="mt-5"><Card><Notice state={state} /></Card></div>}
         </div>
-      </section>
+      </section>}
     </main>
   </>;
 }

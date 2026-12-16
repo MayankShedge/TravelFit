@@ -1,11 +1,12 @@
-import type { AuditRequest, AuditResponse } from "@travelfit/contracts";
+import type { AuditRequest, AuditResponse, GuestAuditRequest, GuestAuditResponse } from "@travelfit/contracts";
 import type { ApiFailure } from "./client";
 import type { Draft } from "./draft";
 
 type Audit =
   | { phase: "idle" | "edited" }
   | { phase: "pending"; token: number }
-  | { phase: "success"; result: AuditResponse; request: AuditRequest }
+  | { phase: "success"; mode: "guest"; result: GuestAuditResponse; request: GuestAuditRequest }
+  | { phase: "success"; mode: "catalogue"; result: AuditResponse; request: AuditRequest }
   | { phase: "failed"; error: ApiFailure };
 
 export type EditorState = { draft: Draft; revision: number; checked: boolean; audit: Audit };

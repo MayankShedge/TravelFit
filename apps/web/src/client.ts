@@ -1,6 +1,6 @@
 import {
   apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
-  type ApiError, type AuditRequest,
+  guestAuditRequest, guestAuditResponse, type GuestAuditRequest, type ApiError, type AuditRequest,
 } from "@travelfit/contracts";
 
 export class ApiFailure extends Error {
@@ -30,7 +30,7 @@ function health<T extends "live" | "ready">(status: T): Validator<{ status: T }>
 }
 
 export function createClient(origin: string, timeoutMs = 5000) {
-  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest) {
+  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest) {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = AbortSignal.any([caller, deadline]);
     let requestId: string | undefined;
@@ -73,6 +73,17 @@ export function createClient(origin: string, timeoutMs = 5000) {
       const response = await request("catalogue" + (query.version ? "?version=" + query.version : ""),
         catalogueResponse, signal);
       if (version && response.data.version !== version) throw new ApiFailure("invalid", response.requestId);
+      return response;
+    },
+    async guest(draft: GuestAuditRequest, signal: AbortSignal) {
+      const input = guestAuditRequest.parse(draft);
+      const response = await request("guest-audits", guestAuditResponse, signal, input);
+      const { date, schedule, budget } = response.data;
+      if (date !== input.date || budget.capPaise !== input.capPaise || schedule.deadline !== input.deadline ||
+          schedule.stops.length !== input.stops.length || schedule.stops.some((s, i) =>
+            s.id !== input.stops[i]?.id || s.plannedStart !== input.stops[i]?.start)) {
+        throw new ApiFailure("invalid", response.requestId);
+      }
       return response;
     },
     async audit(draft: AuditRequest, signal: AbortSignal) {

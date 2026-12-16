@@ -33,6 +33,8 @@ flowchart LR
 
 ## Temporary guest path · D76
 
+The React shell offers Catalogue and Custom itinerary independently. Two in-memory instances of the [shared editor](LLD.md#custom-itinerary-editor) isolate drafts and results. Only the active form renders. Catalogue status describes catalogue access only. A guest submission uses the same Fetch client directly, even with an empty or failed catalogue. No automatic fallback, mixed stops or browser persistence.
+
 [Guest normalization](../apps/api/src/audits/guest.ts) turns a validated request into a detached trip and per-visit lookup, using the same engine and result projection as the catalogue service. No catalogue read, persistence, source claims or implicit clock. Mode selection is explicit. Never switch to this path on catalogue failure. Task 5.3.2 exposes [POST /api/v1/guest-audits](API.md#guest-only-contracts) alongside catalogue audits. Both share a rolling quota and unfinished-operation limit. A running app can handle guest requests when database readiness fails, subject to available capacity. Standard startup still constructs the configured repository.
 
 ## First vertical slice · Audit
