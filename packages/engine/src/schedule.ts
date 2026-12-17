@@ -100,27 +100,6 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     return value;
   }
 
-  function operatingHours(path: string, hours: ScheduleStop["hours"]) {
-    if (hours.kind !== "fields") return resolve(path, hours, windowRule);
-    const closed = resolve(path + ".closed", hours.closed, value => {
-      if (typeof value !== "boolean") throw new TypeError("Expected closure assumption");
-      return value;
-    });
-    const fields = hours;
-    function limit(key: "open" | "close" | "ticketCutoff" | "lastEntry") {
-      const value = resolve(path + "." + key, fields[key], t => t === "none" ? t : epochMinute(t));
-      // Unknowns have already emitted a mandatory finding. Only numeric limits can be compared.
-      return value === "none" ? null : value;
-    }
-    const open = limit("open"), close = limit("close");
-    const ticketCutoff = limit("ticketCutoff"), lastEntry = limit("lastEntry");
-    if (close !== null && ((open !== null && open >= close) ||
-        (ticketCutoff !== null && ticketCutoff > close) || (lastEntry !== null && lastEntry > close))) {
-      throw new RangeError("Invalid operating limits");
-    }
-    return { closed, open, close, ticketCutoff, lastEntry };
-  }
-
   function checkLimit(time: Time, limit: EpochMinute, code: Code, path: string,
                       refs: readonly string[], label: string, action: string) {
     if (time.earliest > limit) {
@@ -147,7 +126,7 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     const pause = minutes(stop.breakAfter);
     const arrival = after(ready, journey(i));
     const duration = resolve(path + ".duration", stop.duration, visitBounds);
-    const hours = operatingHours(path + ".hours", stop.hours);
+    const hours = operatingHours(path + ".hours", stop.hours, resolve);
     const hoursRefs = (field: string) => {
       if (stop.hours.kind === "fields") return [path + ".hours." + field];
       return stop.hours.refs.length ? stop.hours.refs : [path + ".hours"];
@@ -213,4 +192,26 @@ export function evaluateSchedule(input: ScheduleInput, visitWindow?: Range): Sch
     verdict, stops: Object.freeze(projections), returnAt: home.range,
     evidence: Object.freeze(evidence), findings: Object.freeze(findings),
   });
+}
+
+export function operatingHours(path: string, hours: ScheduleStop["hours"],
+  resolve: <T>(path: string, fact: Fact<T>, validate: (value: T) => T) => T | null) {
+  if (hours.kind !== "fields") return resolve(path, hours, windowRule);
+  const closed = resolve(path + ".closed", hours.closed, value => {
+    if (typeof value !== "boolean") throw new TypeError("Expected closure assumption");
+    return value;
+  });
+  const fields = hours;
+  function limit(key: "open" | "close" | "ticketCutoff" | "lastEntry") {
+    const value = resolve(path + "." + key, fields[key], t => t === "none" ? t : epochMinute(t));
+    // Unknowns have already emitted a mandatory finding. Only numeric limits can be compared.
+    return value === "none" ? null : value;
+  }
+  const open = limit("open"), close = limit("close");
+  const ticketCutoff = limit("ticketCutoff"), lastEntry = limit("lastEntry");
+  if (close !== null && ((open !== null && open >= close) ||
+      (ticketCutoff !== null && ticketCutoff > close) || (lastEntry !== null && lastEntry > close))) {
+    throw new RangeError("Invalid operating limits");
+  }
+  return { closed, open, close, ticketCutoff, lastEntry };
 }

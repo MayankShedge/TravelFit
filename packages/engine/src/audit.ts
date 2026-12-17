@@ -59,7 +59,7 @@ export interface AuditResult extends Replay {
 
 export const RULES_VERSION = "audit-1";
 
-function validateSnapshot({ version, rulesVersion, asOf, entries }: Snapshot): void {
+export function validateSnapshot({ version, rulesVersion, asOf, entries }: Snapshot): void {
   if (typeof version !== "string" || !version.trim() || typeof entries?.get !== "function") {
     throw new TypeError("Expected a versioned snapshot lookup");
   }

@@ -37,7 +37,7 @@ export interface BudgetResult {
   readonly findings: readonly BudgetFinding[];
 }
 
-function readBounds({ path, cost }: Expense): Span<Paise> | undefined {
+export function readBounds({ path, cost }: Expense): Span<Paise> | undefined {
   if (typeof path !== "string" || !path.trim() || !Array.isArray(cost.refs)) {
     throw new TypeError("Expected an expense path and evidence references");
   }

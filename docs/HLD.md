@@ -141,3 +141,5 @@ Test fixed cases and interval boundaries with Vitest, invariants with fast-check
 **Task 7.4.** Current guest report → opt-in delay limits → protected preview → traveller accepts or dismisses. Acceptance updates one local start and sends the revised draft through ordinary guest auditing. The server remains stateless. The client retains the original report until an edit and never promotes the preview to an authoritative audit.
 
 [Task 7.5](LLD.md#repair-acceptance) verified the existing flow locally. The repair boundary remains one authorized delay with unchanged directed journeys. Broader selection needs explicit alternative leg evidence.
+
+**Task 8.1.** [Ordered selection](LLD.md#ordered-shortlist-optimization) is a pure engine operation alongside repair. A shortlist, directed journeys and fixed evidence snapshot feed two search strategies. Both construct ordinary Trip values and delegate all schedule and expense judgments to audit. Only fully checked results enter ranking. No new API, persistence, provider or UI boundary. Repair retains the original visits and may delay one start. Selection preserves starts and may omit explicitly optional visits.

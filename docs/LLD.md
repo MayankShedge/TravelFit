@@ -430,3 +430,40 @@ Check the ticket and normalized inputs on completion and again before applying. 
 | CPU isolation | Deferred | [Existing measurements](#protected-http-measurements) still apply. Per-process admission cannot preempt work |
 
 The native select test uses type-ahead because ArrowDown alone left the original selection unchanged in local Chrome. Minor retry wording uses plural seconds even at one second. No runtime change.
+
+## Ordered shortlist optimization
+
+Call [optimize](../packages/engine/src/optimize.ts) with a [Shortlist](../packages/engine/src/shortlist.ts), one immutable Snapshot and "greedy" or "exhaustive". Version ordered-1 covers 1–4 same-day occurrences, fixed starts and original order. A visit is mandatory unless marked optional with integer priority 1–100. This keeps explicit positive preferences comparable and caps the sum at 300. Require at least one mandatory occurrence. Invalid input throws, including duplicate IDs or arcs, unsupported dates, missing catalogue entries and malformed evidence. Use unresolved facts for unknown values.
+
+**Route projection.** Unique occurrence keys identify nodes. Visit IDs address snapshot entries and may repeat. Separate IDs allow different assumptions for repeated places. Origin and destination may coincide. Each directed pair has at most one leg and an inclusive departure window. Missing edges block construction. A → C must be supplied to skip B in A → B → C. Reverse edges and summed legs cannot substitute. There is no explicit unavailable-edge state. Retained stops preserve duration, start and following break, even after the last visit. Removed stops lose their break and fee. Fixed extras persist. Only required legs are charged. Audit paths use subset positions, mapped to selected keys and zero-based original ordinals. The returned trip shares readonly input facts.
+
+**Evidence.** Validate supplied facts up front, including unused alternatives. Check departure at origin and each projected completion range plus its break against the selected journey window. Incomplete coverage or an unknown departure withholds a conclusion. Missing cost differs from zero. Honor audit conflicts and preserve uncertain results separately. Only meets_checked with complete cost and return bounds enters ranking. The optimizer never repairs a conflict, fills evidence gaps or relaxes a cap.
+
+**Search.** Greedy tests mandatory visits first, then tries each optional once by descending priority and original position. Keep an addition only on a checked pass. Continue after a blocked or conflicting base. Two additions can jointly restore connectivity even when neither succeeds alone. Exhaustive visits every optional bit mask with no pruning. Compare feasible choices by higher priority sum, lower upper expense in paise, earlier upper return in epoch minutes, then lexicographically earlier original ordinals. No weighted trade against constraints.
+
+**Accounting.** For k optional visits, theoretical = 2^k. Generated counts distinct trials. Complete means generated equals theoretical. Missing counts blocked subsets once regardless of missing edge count. Constructed = generated − missing. Audits count invocations, including invalid dated projections rejected by VisitDateError. Constructed = feasible + infeasible + uncertain + invalid. EvidenceLimited flags encountered missing or uncertain trials only. Invalid also blocks proof. Greedy returns best_known or greedy_miss, even if coverage happens to be complete. Exhaustive returns proven_optimum or proven_infeasible only when all trials are decisive. Otherwise return best_known or none_found. No proof extends beyond these inputs, order, timing, evidence and rules.
+
+**Cost.** With n visits, E edges and A the cost of one audit, graph setup takes O(n + E) for bounded evidence. Greedy sorts in O(k log k) and runs k + 1 trials. Exhaustive runs 2^k. Each trial costs O(n + A) or less when blocked. Returned traces retain feasible audits and selected keys, so output memory grows with the number of trials. Four visits cap exhaustive work at eight and provide a reference for future pruning.
+
+### Local selection measurements
+
+Apple M4 macOS arm64, Node 24.24.0, 17 December 2026. [Synthetic benchmark](../packages/engine/test/optimize.benchmark.ts), 20 warmups then 200 timed calls per algorithm per case, including validation. Median and nearest-rank p95 in ms. Cells show generated / audits / feasible, then objective (priority, rupees, minutes after 09:00), then median / p95.
+
+| Case | Greedy | Exhaustive |
+|---|---|---|
+| Mandatory | 1/1/1 · 0,0,25 · .0132/.0255 | 1/1/1 · 0,0,25 · .0112/.0299 |
+| Pair | 2/2/2 · 10,900,85 · .0206/.0313 | 2/2/2 · 10,900,85 · .0201/.0335 |
+| Four fit | 4/4/4 · 24,1900,205 · .0452/.0812 | 8/8/8 · 24,1900,205 · .0769/.1257 |
+| Counterexample | 4/4/2 · 10,900,85 · .0398/.0722 | 8/8/5 · 14,1000,205 · .0794/.1464 |
+| Missing anchor → B | 4/4/2 · 10,900,85 · .0379/.0525 | 8/6/3 · 10,900,85 · .0547/.0917 |
+| Deadline | 4/4/0 · none · .0355/.0541 | 8/8/0 · none · .0741/.1162 |
+
+Greedy covers all subsets only for the first two cases. Exhaustive coverage is complete throughout. The missing edge blocks two subsets, preventing proof. The deadline case proves bounded infeasibility only with exhaustive evaluation. Other exhaustive optima are conclusive under the synthetic assumptions. Local timings do not establish deployment capacity.
+
+The free anchor and explicit five-minute free legs leave ₹1,000. Greedy keeps A (₹900, 10), then rejects A+B and A+C at ₹1,400 each. Exhaustive also tests B+C (₹500 and 7 each), retaining 14. [Independent checks](../packages/engine/test/optimize.property.test.ts) use 200 seeded small cases with recursive enumeration and arithmetic for complete synthetic costs, priority and fixed spaced times. They check ranking, order, mandatory inclusion, replay and immutability. [Scenario tests](../packages/engine/test/optimize.test.ts) cover ranges, restrictions, missing evidence and asymmetric journeys. These checks do not prove arbitrary routing or real-world data accuracy.
+
+```sh
+nvm use
+node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --rootDir packages/engine --noEmit false --noEmitOnError --outDir dist/ordered81
+node dist/ordered81/test/optimize.benchmark.js
+```

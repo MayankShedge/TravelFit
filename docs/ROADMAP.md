@@ -78,12 +78,12 @@ Approved. [Local acceptance and stale-state protection](LLD.md#guest-repair-inte
 
 ## Task 7.5 · Single-visit repair acceptance
 
-[Local verification complete](LLD.md#repair-acceptance). Await owner closure. No further repair development scheduled. Consider worker isolation only if observed contention warrants separate approval.
+[Local verification complete](LLD.md#repair-acceptance). Owner approved closure at 4cf6a61. No further repair development scheduled. Consider worker isolation only if observed contention warrants separate approval.
 
-## Proposed Task 8.1 · Ordered shortlist optimization
+## Task 8.1 · Ordered shortlist optimization
 
-Engine and fictional tests only. Retain the supplied order and fixed starts for up to four visits. Require at least one mandatory anchor, preserve all locked commitments, and accept explicit optional priorities. Keep the solo cap, deadline, breaks, fees, extras and operating constraints. Each usable route requires its own directed legs by occurrence including home, with duration and cost valid for the departure context. Skipping B in A → B → C requires A → C. Never infer it from the old legs.
+Engine-only implementation ready for review. [Selection rules and benchmark](LLD.md#ordered-shortlist-optimization). Four fixed-order occurrences, explicit directed legs, greedy baseline and complete subset search. [Phase 0 experiments](../research/phase06/bench.cjs) remain educational. No inferred travel facts.
 
-Implement deterministic greedy selection by descending priority with original position breaking ties. Replay candidates through audit. Compare against an independent subset enumeration (at most eight subsets with one anchor). A greedy miss proves nothing. Rank fully checked routes by summed optional priority, then lower upper cost, earlier upper return and original ordinal sequence. Track missing edges and uncertain audits separately. Claim optimality or infeasibility only after complete, decisive coverage of the declared space. Include a greedy counterexample, missing shortcut and unknown-cost tests.
+## Proposed Task 8.2 · Bounded backtracking and comparison
 
-Later proposals may add explicit timing windows and reordering, increasing up to 2^n subsets to a sum of permutations. Use deterministic node budgets, report the best incumbent and any cutoff, and prune only by proven bounds such as insufficient remaining priority. Arbitrary directed costs need not obey the triangle inequality. [Phase 0 experiments](../research/phase06/bench.cjs) used synthetic geometry and simplified costs. Reuse their comparison approach only. No implementation authorized.
+Keep the same four-visit input and ranking while implementing an include/exclude search with a deterministic node budget. Compare against exhaustive results, including cutoffs with and without incumbents. Only prune by proven bounds, initially when retained plus remaining priority is strictly below a feasible incumbent. Preserve separate evidence and coverage reporting. Never prune solely on a failed shortcut. No approval yet for this work, larger inputs, reordering or integration.

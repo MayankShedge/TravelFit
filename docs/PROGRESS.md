@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 7.4 approved · Task 7.5 local verification complete**
+**17 December 2026 · Repair closed · Task 8.1 implemented for review**
 
-D104–D105. Started clean at 883ec2c matching origin/main. [Repair acceptance](LLD.md#repair-acceptance) ready for owner closure. Only browser assertions and documentation changed. No production defect requiring correction. No live calls, installation, migration, staging, commit or push. Review [proposed Task 8.1](ROADMAP.md) before implementation.
+D106–D107. Clean baseline 4cf6a61 matching origin/main. [Ordered selection](LLD.md#ordered-shortlist-optimization) uses explicit applicable journeys and one audit snapshot. Greedy priority 10 vs exhaustive 14 in the counterexample. Missing shortcuts can prevent proof even after all masks are visited. [Local benchmark](LLD.md#local-selection-measurements). No optimizer service, UI, reordering or pruning. Review Task 8.1 and [proposed Task 8.2](ROADMAP.md) before implementation.
 
-598 passed (29 contracts, 135 engine, 304 API, 45 web, 14 schema, 38 database, 27 original + 6 repair Chrome). Six repair checks also passed separately against development. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 restrictions OK, six migration hashes matched and all seven development catalogue tables empty. Offline mock 26 structured, 25 accepted, 28/65 supplied. Groq key file ignored and 0600. Review outputs ignored.
+622 passed (29 contracts, 159 engine including 24 new, 304 API, 45 web, 14 schema, 38 database, 27 original + 6 repair Chrome). Independent selection property ran 200 cases. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 restrictions OK, six migration hashes matched, seven development tables empty. Offline mock 26 structured, 25 accepted, 28/65 supplied. Provider keys unset, startup extraction disabled. Credential file ignored and 0600. Benchmark output ignored under root dist. No live model calls, new dependencies, migrations, staging, commit or push.
 
 ## Historical checkpoints
 

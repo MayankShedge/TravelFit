@@ -12,3 +12,5 @@ export {
   audit, RULES_VERSION, type AuditResult, type CatalogueEntry, type Leg, type Snapshot, type Trip, type Visit,
 } from "./audit.js";
 export { repair, type Flexibility, type RepairResult } from "./repair.js";
+export type { Journey, Occurrence, Shortlist } from "./shortlist.js";
+export { optimize, type OptimizationResult, type Selection, type SelectionAlgorithm } from "./optimize.js";
