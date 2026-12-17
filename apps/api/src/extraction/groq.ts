@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { factSchemaName } from "./facts.js";
 import { ProviderFailure, type Provider } from "./extract.js";
 
 export const groqSettings = Object.freeze({ provider: "groq", model: "openai/gpt-oss-20b", timeoutMs: 15000 });
@@ -112,11 +113,11 @@ export type Measurement = {
 };
 
 export function groqProvider(key: string, send: typeof fetch, observe?: (m: Measurement) => void,
-  pinned: GroqModel = groqSettings.model): Provider {
+  pinned: GroqModel = groqSettings.model, facts = false): Provider {
   if (pinned !== groqSettings.model && pinned !== comparisonSettings.model) throw new Error("Invalid provider configuration");
   if (!/^[a-zA-Z0-9_-]{20,256}$/.test(key)) throw new Error("Invalid provider configuration");
   return {
-    id: groqSettings.provider, namedBounds: true,
+    id: groqSettings.provider, facts, namedBounds: !facts,
     async generate({ model, system, user, schema }, signal) {
       if (model !== pinned) throw new ProviderFailure("unauthorized");
       signal.throwIfAborted();
@@ -129,7 +130,7 @@ export function groqProvider(key: string, send: typeof fetch, observe?: (m: Meas
           model, stream: false, max_completion_tokens: MAX_COMPLETION, reasoning_effort: "low",
           messages: [{ role: "system", content: system }, { role: "user", content: user }],
           response_format: { type: "json_schema", json_schema: {
-            name: "travelfit_candidate_v2", strict: true, schema: project(schema as Node),
+            name: facts ? factSchemaName : "travelfit_candidate_v2", strict: true, schema: project(schema as Node),
           } },
         }),
       }).catch(() => { throw new ProviderFailure("upstream"); });

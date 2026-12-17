@@ -13,7 +13,7 @@ export function admitted(provider: Provider, now = () => performance.now()): Pro
   let next = 0;
   let running = false;
   return {
-    id: provider.id, namedBounds: !!provider.namedBounds,
+    id: provider.id, facts: !!provider.facts, namedBounds: !!provider.namedBounds,
     async generate(request, signal) {
       if (running) throw new ProviderFailure("busy");
       const time = now();

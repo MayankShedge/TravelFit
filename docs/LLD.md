@@ -306,3 +306,13 @@ Entry, evaluation, explanations and manual resubmission are complete locally. In
 Use the approved 20B model, low reasoning effort, 2,048 completion tokens, no tools, redirects or retries. Limit the decoded response stream to 96 KiB. Reject wrong model, missing choices, refusal, tool calls, non-stop completion or malformed content. For failures classify status or read up to 8 KiB of JSON for allowlisted categories. Private evaluation may retain categories, fixed paths, counts, bound presence, HTTP status, timing and confirmed model. Do not log request or response content.
 
 The HTTP process reserves 7,000 estimated tokens per dispatch including failures, up to 182,000 per rolling day. This is a conservative planning allowance, not a tokenizer. The single in-flight slot remains occupied until the provider settles even if the caller leaves. Provider Retry-After can extend the minute cooldown. Restart clears counters. Other applications share organization limits. See [API](API.md#extraction-contracts--offline-only).
+
+### D92 · Fact prototype
+
+Trusted opt-in selects [facts.ts](../apps/api/src/extraction/facts.ts) via the existing adapter. Envelope → strict list (1–128 facts) → resolve source spans and occurrence anchors → check target and interpret → shared normalization and candidate validation → original quotation, context and value checks → evaluation. Each fact has a kind, bounded zero-based index and excerpt (180 characters maximum). No client path or ID assignment. Only explicit outbound, return or positionally anchored transfer facts populate journey slots. Duplicates, invalid associations and unrecognized expressions fail closed. Evaluation traces contain fixed paths, counts and exact-match flags only.
+
+### D94 · Offline semantic safeguards
+
+After authoritative parsing and source checks, fact mode calls [review](../apps/api/src/extraction/semantics.ts). A flagged name or possible omission returns the existing sanitized failure. Review metadata is private to offline evaluation. No draft mutation, completion inference or automatic audit. See [limits and examples](EXTRACTION.md#task-62-experimental-closure). Task 6.2 is closed experimentally, disabled and deferred.
+
+**Browser observation.** Three bounded instrumented trials retained explicit zero. Animation-frame focus moved from a start input to the name. The test waits for intended focus and asserts zero before submission. The original zero disappearance was not conclusively reproduced or proven resolved.

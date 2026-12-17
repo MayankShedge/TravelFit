@@ -212,6 +212,8 @@ test.describe("Submitted guest reports", () => {
     for (let i = 0; i < 10; i++) {
       await button(page, "+ Add visit").click();
       const visit = page.locator(".visit").nth(i);
+      // Adding a visit schedules focus on the next animation frame.
+      await expect(visit.getByLabel("Attraction name")).toBeFocused();
       await visit.getByLabel("Attraction name").fill(i === 0 ? "<img src=x>" + "X".repeat(89) : "Park");
       await visit.getByLabel("Planned start").fill(String(8 + i).padStart(2, "0") + ":00");
     }
@@ -222,6 +224,7 @@ test.describe("Submitted guest reports", () => {
     await paid.getByRole("combobox", { name: /Admission/ }).selectOption("range");
     await paid.getByLabel("Minimum (₹)").fill("1.01");
     await paid.getByLabel("Maximum (₹)").fill("2.99");
+    await expect(free.getByLabel("Amount (₹)")).toHaveValue("0");
     const { result } = await submit(page);
     const report = page.locator(".report");
     await expect(report.locator(".finding")).toHaveCount(result.findings.length);

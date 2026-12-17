@@ -1,3 +1,4 @@
+import type { Review } from "./semantics.js";
 import { candidateFields, extractionShape, type ExtractionCandidate } from "@travelfit/contracts";
 import { candidateDiagnostic, type Diagnostic } from "./diagnostics.js";
 
@@ -6,6 +7,8 @@ type Match = {
   resolution?: "formatting" | "terminal_period";
 };
 export type Trace = {
+  review?: Review;
+  factShape?: boolean; factCount?: number; observations?: {path:string; exact:boolean}[];
   converted?: boolean;
   bounds?: {path: string; lower: boolean; upper: boolean; length?: number}[];
   visits?: number; rawLegs?: number; normalizedLegs?: number; constructed: boolean; quotes: Match[];
@@ -26,7 +29,7 @@ export function normalize(raw: unknown, trace?: Trace): Failure | { ok: true; da
 }
 
 // Keep UTF-16 source offsets. Never fold digits, non-ASCII letters or currency separators.
-function fold(text: string) {
+export function fold(text: string) {
   let key = "";
   const offsets: number[] = [];
   for (let i = 0; i < text.length; i++) {

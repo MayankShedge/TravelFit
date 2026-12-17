@@ -7,6 +7,7 @@ const relations = [
 ] as const;
 
 export type Diagnostic =
+  | {stage:"fact";rule:"BAD_ASSOCIATION"|"DUPLICATE"|"UNSUPPORTED_EXPRESSION"|"UNSUPPORTED_ROUTE"|"BAD_EXCERPT";path:string}
   | { stage: "candidate_relationship"; rule: typeof relations[number]; path: string;
       visitCount?: number; expectedJourneyCount?: number; actualJourneyCount?: number }
   | { stage: "candidate_structure"; rule: "UNKNOWN_PROPERTY" | "INVALID_TYPE_OR_MISSING" |
@@ -15,9 +16,10 @@ export type Diagnostic =
   | { stage: "provider"; rule: "TRANSPORT_FAILURE" | "MISSING_CONTENT" | "BAD_ENVELOPE" |
       "TIMEOUT" | "CANCELLED" | "RATE_LIMITED" | "REFUSED" | "TRUNCATED" | "UNAUTHORIZED" | "BUSY" }
   | { stage: "json"; rule: "INVALID_JSON" }
-  | { stage: "semantic"; rule: "FIXTURE_MISMATCH" };
+  | { stage: "semantic"; rule: "UNSAFE_NAME"; path: string }
+  | { stage: "semantic"; rule: "FIXTURE_MISMATCH" | "SUSPECTED_OMISSION" };
 
-const keys = new Set(["lowerMinutes","upperMinutes","lowerPaise","upperPaise","date", "depart", "deadline", "capPaise", "extrasPaise", "stops", "legs", "issues",
+const keys = new Set(["facts","index","lowerMinutes","upperMinutes","lowerPaise","upperPaise","date", "depart", "deadline", "capPaise", "extrasPaise", "stops", "legs", "issues",
   "unsupported", "name", "start", "duration", "breakAfter", "feePaise", "closed", "open", "close",
   "ticketCutoff", "lastEntry", "costPaise", "kind", "path", "excerpt", "value"]);
 

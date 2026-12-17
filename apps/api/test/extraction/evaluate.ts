@@ -64,6 +64,8 @@ export async function evaluate(adapter: Provider, config: Settings, rows: Row[] 
     if (hit) scores[metric].hits++;
   }
   const traces = [], ambiguity = [];
+  // Only fact-mode candidates reach this separate post-provenance review.
+  const review = { reached:0, passed:0, unsafeNames:0, suspectedOmissions:0 };
   const misses: string[] = [];
   // Store only fixture IDs, field paths and fixed codes. Never retain prompts or replies.
   const failures: { id: string; code: string; missing: string[]; incorrect: string[] }[] = [];
@@ -72,6 +74,12 @@ export async function evaluate(adapter: Provider, config: Settings, rows: Row[] 
     const trace = newTrace();
     const outcome = await extract({ text: row.text }, config, adapter, undefined, undefined, trace);
     traces.push({ id: row.id, ...trace });
+    if (trace.review) {
+      review.reached++;
+      if (trace.review.invalidName !== undefined) review.unsafeNames++;
+      else if (trace.review.suspected.length) review.suspectedOmissions++;
+      else review.passed++;
+    }
     mark("structured", outcome.ok || outcome.code === "unsupported_source");
     mark("valid", outcome.ok);
     const c = outcome.ok ? outcome.candidate : undefined;
@@ -122,5 +130,5 @@ export async function evaluate(adapter: Provider, config: Settings, rows: Row[] 
       failures.push({ id: row.id, code, missing, incorrect });
     }
   }
-  return { scores, misses, failures, traces, ambiguity };
+  return { scores, misses, failures, traces, ambiguity, review };
 }

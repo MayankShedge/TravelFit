@@ -1,3 +1,5 @@
+import { concern, review } from "./semantics.js";
+import { assemble, factSchema, factInstructions } from "./facts.js";
 import { wireShape, convert, inspect } from "./bounds.js";
 import { normalize, resolveQuotes, type Trace } from "./normalize.js";
 import { z } from "zod";
@@ -40,9 +42,10 @@ const settings = z.strictObject({
 export type Settings = z.infer<typeof settings>;
 export type Provider = {
   id: string;
+  facts?: boolean;
   namedBounds?: boolean;
   // The adapter normalizes its vendor response to JSON text and optional token counts.
-  generate(request: { model: string; system: string; user: string; schema: typeof schema | typeof namedSchema },
+  generate(request: { model: string; system: string; user: string; schema: typeof schema | typeof namedSchema | typeof factSchema },
     signal: AbortSignal): Promise<z.infer<typeof envelope>>;
 };
 type Outcome =
@@ -67,7 +70,7 @@ export async function extract(raw: unknown, config: Settings, adapter: Provider,
     const interrupted = new Promise<never>((_, reject) =>
       signal.addEventListener("abort", () => reject(), { once: true }));
     const response = await Promise.race([adapter.generate({
-      model: config.model, system: instructions, user: input.data.text, schema: structuredClone(adapter.namedBounds ? namedSchema : schema),
+      model: config.model, system: adapter.facts ? factInstructions : instructions, user: input.data.text, schema: structuredClone(adapter.facts ? factSchema : adapter.namedBounds ? namedSchema : schema),
     }, signal), interrupted]);
     signal.throwIfAborted();
     stage = "invalid_output";
@@ -83,7 +86,14 @@ export async function extract(raw: unknown, config: Settings, adapter: Provider,
       diagnose?.({ stage: "json", rule: "INVALID_JSON" });
       return { ok: false, code: "invalid_output" };
     }
-    if (adapter.namedBounds) {
+    if (adapter.facts) {
+      const assembled = assemble(input.data.text,value,trace);
+      if (!assembled.ok) {
+        diagnose?.(assembled.diagnostic);
+        return {ok:false,code:"invalid_output"};
+      }
+      value = assembled.data;
+    } else if (adapter.namedBounds) {
       if (trace) inspect(value, trace);
       const wire = wireShape.safeParse(value);
       if (trace) trace.converted = wire.success;
@@ -97,6 +107,10 @@ export async function extract(raw: unknown, config: Settings, adapter: Provider,
     if (!normalized.ok) {
       diagnose?.(normalized.diagnostic);
       return { ok: false, code: "invalid_output" };
+    }
+    if (adapter.facts && trace) {
+      delete trace.rawLegs;
+      trace.constructed = normalized.data.legs.length > 0;
     }
     const candidate = extractionCandidate.safeParse(normalized.data);
     if (!candidate.success) {
@@ -117,6 +131,15 @@ export async function extract(raw: unknown, config: Settings, adapter: Provider,
     if (problem) {
       diagnose?.({ stage: "source", ...problem });
       return { ok: false, code: "unsupported_source" };
+    }
+    if (adapter.facts) {
+      const checkedMeaning = review(input.data.text, checked.data);
+      if (trace) trace.review = checkedMeaning;
+      const unsafe = concern(checkedMeaning);
+      if (unsafe) {
+        diagnose?.(unsafe);
+        return { ok: false, code: "unsupported_source" };
+      }
     }
     return { ok: true, candidate: checked.data, usage: parsed.data.usage };
   } catch (error) {

@@ -215,3 +215,51 @@ All returned representations passed conversion. No quote repairs. Ten null trave
 | Mean provider latency across attempts | 950 ms | 1695 ms |
 
 Matched B/C prompt counts identical. Combined tokens rose from 4,154 to 4,417 and mean provider latency from 917 to 1,605 ms. Each batch reserved 28,000. Four short development cases cannot establish general accuracy or Free capacity. Option C proposed. Keep 20B default disabled. Before more live calls, seek approval for an offline comparison using a smaller fact representation with explicit qualifiers, retaining strict conversion and semantic checks.
+
+## Fact prototype
+
+17 December 2026 · D92. Server-only opt-in, prompt extraction-v5 and strict travelfit_facts_v1. The previous v2 projection required four arrays, 17 nullable fields and four named range objects. The new projection requires only facts[], each with kind (21 choices), index and excerpt. Model supplies field roles and source expressions. [Assembler](../apps/api/src/extraction/facts.ts) validates anchors and indexes, creates all empty slots and n+1 legs, converts supported ₹ decimals to paise using digit strings, maps free admission to zero, flags qualified prices and interprets ISO dates, HH:mm IST, minutes and limited English operating labels. Explicit relative or vague terms can yield issues. No implicit clock, group multiplication or arbitrary padding.
+
+Conservative limitations include repeated identical non-name quotations, unforeseen wording, complex punctuation, missing facts and incorrect semantic labels. Exact text alone cannot prove association. A rejected list yields no delivered fields. The prototype reuses folding and final quotation checks, with a stricter source lookup before parsing. It does not attempt general language understanding.
+
+[Hand-authored fictional fact lists](../apps/api/test/extraction/facts.test.ts) matched the unchanged 26-case gold and two variants, including both ambiguity targets, independently of live generation. Original mock control unchanged (26 structurally valid, 25 accepted, 28/65 supplied). Earlier evaluations remain historical. Count 15 previous reservations plus four new ones (133,000 of 182,000 local daily allowance), one shared controller, 61 s between attempts. No retry or fallback.
+
+| Fixture | HTTP | Prompt / completion (reasoning) / total | Provider / overall ms | Remaining requests / tokens | Observed result |
+| --- | --- | --- | --- | --- | --- |
+| complete | 200 | 492 / 491 (216) / 983 | 949 / 957 | 94 / 7327 | 16 facts, 14 exact. fact / BAD_EXCERPT at facts[8] (start). Stay also nonliteral. Both transport roles each way emitted. Only outbound reached interpretation. No completed candidate. Closed status, close and ticket cutoff kinds absent. |
+| repeat-fees | 200 | 436 / 92 (41) / 528 | 572 / 581 | 93 / 7393 | Two exact visit quotes, two incorrect names. Start, stay and fee omitted twice. Three unknown journeys assembled. Runtime and provenance passed. Semantic order and both names failed. |
+| each-around | 200 | 420 / 273 (142) / 693 | 780 / 783 | 92 / 7488 | Six facts, three exact. Visit span recovered by folding. Budget, extras and admission processed before fact / BAD_EXCERPT at facts[4] (travel_time). Both travel_time and fare lacked exact support. No delivered ambiguity credit. |
+| overnight | 400 | unavailable | 640 / 641 | 91 / 7411 | provider / TRANSPORT_FAILURE, STRUCTURED_GENERATION. No candidate, model identity or usage returned. |
+
+All three completions confirmed openai/gpt-oss-20b, passed fact shape and showed no truncation. Nineteen literal quotes across 24 facts. No raw model journey arrays by design. The only accepted output contains two incorrect populated names and six omitted supplied fields, preserving 23 expected unknowns. Rejections account for 21 additional missing fields. No completed monetary or transportation interpretation could be independently scored. No raw payloads retained.
+
+| Metric | v4 20B | v4 120B | v5 20B |
+| --- | ---: | ---: | ---: |
+| HTTP success / generation failures | 2/4 · 2/4 | 3/4 · 1/4 | 3/4 · 1/4 |
+| Accepted / fully correct | 1/4 · 1/4 | 2/4 · 1/4 | 1/4 · 0/4 |
+| Correct supplied / missing | 8/29 · 21/29 | 6/29 · 23/29 | 0/29 · 27/29 |
+| Incorrect delivered / unknown preserved | 0/8 · 23/45 | 0/6 · 28/45 | 2/2 · 23/45 |
+| Money / durations / transport | 2/8 · 2/6 · 0/4 | 2/8 · 2/6 · 0/4 | 0/8 · 0/6 · 0/4 |
+| Ambiguity / unsupported | 0/2 · 0/1 | 0/2 · 1/1 | 0/2 · 0/1 |
+| Known usage / completions | 4154 / 2 | 6228 / 3 | 2204 / 3 |
+| Mean provider / overall ms (all attempts) | 950 / 954 | 1695 / 1700 | 735 / 741 |
+
+Matched B+C prompt/completion/reasoning totals 3348/806/287 → 3348/1069/425 → 856/365/183. Total usage 4154 → 4417 → 1221. No inference about wider accuracy. Hold broader live evaluation and frontend. Exact quotations can be wrong name spans. Next proposed gate is an offline semantic rejection test on overbroad names, repeated occurrence omissions and unsupported extra facts. Require evidence of useful safe coverage before reconsidering integration.
+
+## Task 6.2 experimental closure
+
+D94 · 17 December 2026. Implemented experimentally behind the protected Groq backend. Disabled at ordinary and demo startup, absent from the frontend and deferred from the deterministic Portfolio Preview. Preserve both models, named bounds, fact assembly and the offline harness. Manual guest audits have no model dependency. No new live calls. The last live fact run remains 0/4 fully correct. No live gain established.
+
+[Semantic checks](../apps/api/src/extraction/semantics.ts) run only on fact candidates after runtime and source validation. Invalid shape, missing keys, duplicate targets and bad associations remain distinct from this review. UNSAFE_NAME withholds obvious itinerary clauses, price or instruction spans and some clipped visit names. SUSPECTED_OMISSION withholds candidates containing recognizable uncovered clocks, minute amounts, prices or directional travel expressions. The check compares source offsets with compatible field and issue quotes. It never fills a slot, assigns an expression to a particular visit, or declares the traveller wrong. Only fixed categories and occurrence indexes enter traces.
+
+| Offline input | Structure / provenance | Semantic outcome | Delivery |
+| --- | --- | --- | --- |
+| 26 original + two variants with synthetic facts | 28/28 passed both | 28/28 passed | 75/75 supplied correct, zero incorrect populated |
+| Seven valid incomplete names with numbers, dates or ordinary words | 7/7 passed both | 7/7 passed | 7/7 correct |
+| Eight invented unsafe names | 8/8 passed both | 8 unsafe | 0/8 accepted |
+| Seven omitted-expression cases and one repeated-visit omission | 8/8 passed both | 8 suspected | 0/8 accepted |
+| Malformed index and fabricated quotation | One malformed, one failed source lookup | Neither reached review | Both rejected |
+
+No false acceptance among those 16 targeted semantic negatives and no unnecessary rejection among those 35 valid examples. The historical live names were discarded. These are invented regressions. Earlier mock control unchanged at 26/26 structured, 25/26 accepted and 28/65 supplied. Neither synthetic result measures model reliability.
+
+Limitations include titles resembling instructions, abbreviated excerpts and unrelated quoted prices causing false alarms. Unmarked transfers, vague prose, other languages, omitted visits and incorrect names without recognizable cues may pass. Broad excerpts can cover unrelated tokens. Unsupported classifications skip completeness review. Retain the dormant experiment without further tuning.

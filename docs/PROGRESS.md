@@ -1,6 +1,12 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 6.1 approved · Task 6.2 offline portion approved · offline diagnostics approved · D85 approved · D90 comparison complete · no live authorization remaining**
+**17 December 2026 · Task 6.2 closed experimentally · extraction disabled · Task 7.1 proposal pending approval**
+
+D94–D95 supersede earlier next actions below. [Offline safeguards](EXTRACTION.md) completed with zero new model requests. Defer Task 6.3 and extraction from the deterministic preview. Review the [single-start repair proposal](ROADMAP.md) before implementation. No repair code, staging, commit or push.
+
+484 passed including 24 new cases (20 contracts, 104 engine, 255 API, 26 web, 14 schema, 38 database integration, 27 Chrome). Full offline control unchanged. Synthetic facts 28/28 accepted, 16 targeted semantic negatives withheld, seven valid name controls accepted. No live performance inference. Strict types, builds, runtime database restrictions and three migration hashes each passed. Development catalogue empty. Credential ignored with mode 0600, Git-visible scan clean. Provider environment keys unset for tests, normal and demo startup inject no adapter. Focus timing observed, earlier zero loss unresolved.
+
+## Historical checkpoints
 
 Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [PRD](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md), [LLD](LLD.md#task-62--protected-adapter), [API](API.md#extraction-contracts--offline-only) and [extraction handoff](EXTRACTION.md#task-62--offline-integration).
 
@@ -24,4 +30,8 @@ Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DE
 - D90–D91 · [120B comparison](EXTRACTION.md#controlled-120b-comparison--17-december-2026) · 4 attempts, 3 completions, 2 accepted, only overnight fully correct. Both models 1/4 fully correct. Await review of proposed offline simplification. No more live calls, default change, frontend or Git checkpoint.
 - 408 passed including three model control regressions. Full offline benchmark unchanged. Mobile guest test timed out twice awaiting submission with an empty zero-price input observed. Full suite then passed with tracing and again under default settings. Root cause unresolved. Strict checks, builds, both database checks and three hashes each passed. Seven dev tables empty. Git scan clean, credential ignored and 0600.
 
-**Ownership exercise** — Explain how acceptance doubled without improving fully correct itineraries.
+- D92–D93 · [Prototype results](EXTRACTION.md#fact-prototype). Baseline e7f23c0. Four attempts, three valid lists, one accepted candidate with two wrong names and zero complete cases. Hold broader evaluation and frontend. Review an offline semantic rejection gate. No more calls, commit or push.
+- 460 passed including 52 new tests. Synthetic fact assembly 28/28, previous 26-case control unchanged. Type checks, builds, both databases and three historical hashes each passed, development catalogue empty. Credential ignored 0600. Git-visible scan clean.
+- Bounded mobile investigation. Three instrumented trials preserved zero but recorded scheduled focus moving from start to name. Test now waits for intended focus and checks zero before submit. All 27 browser cases passed. Earlier zero loss not conclusively explained. No editor or timeout change.
+
+**Ownership exercise** — Why must a proposed start delay be re-audited through the return journey even after the local arrival conflict clears?
