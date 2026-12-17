@@ -245,7 +245,7 @@ HTTP 200 returns the [candidate](EXTRACTION.md) only. Preserve X-Request-Id, no-
 
 ## Guest repair service contract
 
-Application service only. No HTTP repair route exists. [Contracts](../packages/contracts/src/index.ts) expose guestRepairRequest and guestRepairResponse separately from ordinary auditing.
+`POST /api/v1/guest-repairs` returns HTTP 200 for every evaluated outcome, including a completed search without a safe adjustment. Preview only. No acceptance operation or persistence. [Contracts](../packages/contracts/src/index.ts) expose guestRepairRequest and guestRepairResponse separately from ordinary auditing.
 
 ```ts
 const request = {
@@ -263,4 +263,25 @@ Every result contains repairVersion, revision, original guest audit, outcome, se
 - no_target, locked and exhausted return null proposals. Exhaustion covers only permitted single-start positive delays.
 - Discard a preview on any draft or permission edit and ignore stale responses. Compare guestRepairRevision(currentRequest) with preview.revision when current inputs are available. Recompute and revalidate independently before any future explicit acceptance. The digest is neither authentication nor authorization. Changes never supplied to this stateless service are unobservable.
 
-Future HTTP work must bound body size and processing separately from audits. Up to 301 synchronous audits can block the event loop. Prefer independent admission and burst limits before execution. A timeout alone cannot interrupt synchronous CPU work. No repair admission policy is active yet.
+Use uncompressed application/json with no query, up to 16,384 bytes inclusive. Maximum-width compact fixture with escaped names measured 11,343 bytes. Padding and alternate escapes still count. A separate same-day payload passed at exactly 16,384 bytes and failed at 16,385. [Common errors](#failures-and-limits) apply. Malformed JSON or query 400, oversized 413, unsupported media 415, invalid contract or unsupported visit day 422, quota 429 with Retry-After seconds, deadline 503, unexpected failure 500. Responses include X-Request-Id and Cache-Control: no-store. Never retry automatically.
+
+Five attempts per socket address before parsing and 30 validated admissions per app per rolling minute. Separate from audits and extraction. See [measurements](LLD.md#protected-http-measurements).
+
+### Fictional curl walkthrough
+
+With the ordinary development API on port 3000, run in order. Expect 15 minutes late, a 09:25 proposal, then a different revision for a one-paise cap edit, then locked with no proposal.
+
+```sh
+url=http://127.0.0.1:3000/api/v1/guest-repairs
+body='{"itinerary":{"mode":"guest","zone":"Asia/Kolkata","date":"2026-12-20",
+"depart":"2026-12-20T09:00+05:30","deadline":"2026-12-20T19:50+05:30",
+"capPaise":10000,"extrasPaise":[0,0],
+"stops":[{"id":"stop-0","name":"Synthetic Pavilion","start":"2026-12-20T09:10+05:30",
+"duration":10,"breakAfter":0,"feePaise":[0,0],"hours":{"closed":false,
+"open":"2026-12-20T09:10+05:30","close":"2026-12-20T19:00+05:30","ticketCutoff":"none","lastEntry":"none"}}],
+"legs":[{"duration":[25,25],"costPaise":[0,0]},{"duration":[0,0],"costPaise":[0,0]}]},
+"flexibility":[{"id":"stop-0","maxDelayMinutes":20}]}'
+curl -si --json "$body" "$url"
+curl -si --json "${body/10000/10001}" "$url"
+curl -si --json "${body/Minutes\":20/Minutes\":0}" "$url"
+```

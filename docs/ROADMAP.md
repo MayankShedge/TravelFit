@@ -66,6 +66,10 @@ Approved. [Semantics and performance](LLD.md#verification-and-measurement). Sear
 
 ## Task 7.2 · Guest repair service
 
-Implemented for review. [Service contracts](API.md#guest-repair-service-contract) and [local measurements](LLD.md#local-guest-repair-measurements). No automatic application.
+Approved. [Service contracts](API.md#guest-repair-service-contract) and [local measurements](LLD.md#local-guest-repair-measurements). No automatic application.
 
-**Proposed Task 7.3 — Protected Guest Repair REST Endpoint.** Add a preview-only POST with strict body validation, one server time, separate bounded admission, no-store, sanitized errors and request IDs. Test malformed requests, all six outcomes, independent quota protection, concurrency and unchanged manual audits. Measure event-loop impact before wider use. No application of changes, storage or UI. Approval pending.
+## Task 7.3 · Protected guest repair REST endpoint
+
+Implemented for review. [Preview contract](API.md#guest-repair-service-contract) and [HTTP measurements](LLD.md#protected-http-measurements).
+
+**Proposed Task 7.4 — Repair Recommendations and Explicit Acceptance UI.** Offer opt-in delay allowances per occurrence. Show before/after, resolved and remaining findings, search bounds and no-proposal states. Invalidate on edits, reject superseded responses and recheck the revision before explicit acceptance. Apply only the chosen start locally and re-audit. Test stale responses, partial outcomes, rejection and acceptance in the browser. No mutation endpoint or persistence. Await approval.

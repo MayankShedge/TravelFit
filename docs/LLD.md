@@ -372,3 +372,32 @@ All allow 30 minutes per occurrence. Opening deficits are five minutes or 31 for
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/repair72
 node dist/repair72/apps/api/test/repair.benchmark.js
 ```
+
+### Protected HTTP measurements
+
+Task 7.3 uses the [repair controller](../apps/api/src/audits/repair-controller.ts). Five attempts per rolling minute by direct socket address before parsing, up to 1,024 live keys. Refuse new keys at capacity. Ignore forwarded addresses. Parse the shared schema once before reserving one of 30 rolling app-wide slots. Return 429 immediately on either limit. One server instant enters previewValidatedGuestRepair, the same core used by previewGuestRepair. Response contract errors stay internal. No shared audit permits.
+
+One search can cost 301 audits. Five attempts allow iterative edits while 30 admissions bound aggregate work across addresses at 9,000 candidate audits plus 30 originals per minute per app. At ~24 ms per maximum request, 30 could occupy roughly 720 ms in a tight burst. No smoothing, cross-process protection or distributed abuse guarantee. Counters reset on restart. No application waiting queue. Socket and event-loop backlogs remain possible. A synchronous handler runs to completion before other callbacks can execute, so an active counter would miss queued requests. Check elapsed time before search and before sending the result. The three-second deadline starts in middleware. A disconnect during upload avoids work. A timer or disconnect during CPU work cannot interrupt it. Late results can be suppressed once control returns.
+
+[Loopback benchmark](../apps/api/test/repair-http.benchmark.ts), 17 December 2026, Apple M4 macOS arm64, Node 24.24.0. One warmup per payload. Fresh app per scenario with both limits active. Same-process client, fresh socket per POST, latency through full body receipt, nearest-rank p95. Synthetic socket identities for multi-client runs. Mixed rows share one alternating run. Each 200 completed, each rejection was 429. Timer column measures the largest gap between 1 ms callbacks including scenario edges, shared by mixed rows. Local observations only.
+
+| Workload | Clients / concurrent | Attempts / 200 / 429 | Candidates per 200 | 200 median / p95 / max ms | Timer gap ms |
+|---|---:|---:|---:|---:|---:|
+| Guest audit | 6 / 1 | 30 / 30 / 0 | 0 | 0.40 / 0.74 / 2.05 | 1.21 |
+| One visit | 6 / 1 | 30 / 30 / 0 | 30 | 0.74 / 1.34 / 1.55 | 1.69 |
+| Four visits | 6 / 1 | 30 / 30 / 0 | 120 | 4.76 / 5.32 / 5.38 | 5.34 |
+| Ten visits | 6 / 1 | 30 / 30 / 0 | 300 | 23.99 / 33.66 / 35.52 | 34.90 |
+| Exhausted | 6 / 1 | 30 / 30 / 0 | 300 | 23.52 / 23.99 / 24.43 | 24.21 |
+| Mixed repairs | 12 / 4 | 30 / 30 / 0 | 300 | 48.10 / 49.33 / 49.51 | 24.81 |
+| Mixed audits | 12 / 4 | 30 / 30 / 0 | 0 | 48.15 / 49.64 / 72.84 | 24.81 |
+| Single address burst | 1 / 12 | 12 / 5 / 7 | 300 | 72.71 / 120.40 / 120.40 | 24.45 |
+| Global burst | 8 / 10 | 40 / 30 / 10 | 300 | 241.18 / 265.63 / 265.66 | 45.02 |
+
+429 median / p95 / max ms were 121.57 / 121.79 / 121.79 for one peer and 109.03 / 217.18 / 217.18 across eight. Rejections avoided 2,100 and 3,000 candidate audits respectively. Even rejections and health probes can wait behind admitted work.
+
+```sh
+nvm use
+npm run build -w @travelfit/contracts
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/repair73
+node dist/repair73/apps/api/test/repair-http.benchmark.js
+```

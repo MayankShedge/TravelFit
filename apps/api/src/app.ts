@@ -1,5 +1,6 @@
 import { extractionHandler } from "./extraction/controller.js";
 import type { Provider } from "./extraction/extract.js";
+import { repairHandler } from "./audits/repair-controller.js";
 import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
 import { randomUUID } from "node:crypto";
@@ -15,7 +16,7 @@ const MAX_BODY = 16 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "audit" | "extraction" | "other";
+  operation: "live" | "ready" | "catalogue" | "audit" | "repair" | "extraction" | "other";
   status: number;
   elapsedMs: number;
 }
@@ -99,10 +100,12 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
   const auditPath = "/api/v1/audits";
+  const repairPath = "/api/v1/guest-repairs";
   const guestPath = "/api/v1/guest-audits";
   const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
   app.post(auditPaths, rateGuard("audit", now));
 
+  app.post(repairPath, rateGuard("repair", now));
   app.post(extractionPath, rateGuard("extraction", now));
 
   const json = express.json({ limit: MAX_BODY, inflate: false });
@@ -125,7 +128,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (catalogue) readPaths.push(cataloguePath);
-  app.options([...auditPaths, extractionPath], (req, res, next) => {
+  app.options([...auditPaths, repairPath, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -156,6 +159,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   const handlers = createAuditHandlers(audit, guestClock);
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);
+  app.post(repairPath, repairHandler(guestClock, now));
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {

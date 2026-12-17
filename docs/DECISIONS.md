@@ -152,3 +152,5 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D97 | Owner approved Task 7.1 engine-only repair. Delay one explicitly flexible occurrence by 1–30 minutes. Up to ten visits and 300 candidate audits against one evidence snapshot. Protect hard constraints before minimizing change. Expose partial results and bounds. No automatic application, API, UI or optimization. |
 | D98 | Owner approved Task 7.1. Local main and origin/main match d2a168a. Retain the bounded repair engine unchanged. |
 | D99 | Owner approved Task 7.2 guest-only service and shared contracts. One frozen snapshot per preview, explicit visit permissions and stateless revision binding. No HTTP, UI, persistence or automatic application. |
+| D100 | Owner approved Task 7.2 and its 550 passing checks at 6ce6064. Revision binds supplied inputs only and grants no authority. |
+| D101 | Owner authorized Task 7.3 preview-only guest repair HTTP integration. Retain five attempts per address and 30 admissions per app per rolling minute, 16 KiB, one original plus up to 300 candidate audits. No automatic changes, provider or persistence. Implementation awaits review. |

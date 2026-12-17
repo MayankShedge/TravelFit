@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 7.1 approved · Task 7.2 service implemented for review**
+**17 December 2026 · Task 7.2 approved · Task 7.3 implemented for review**
 
-D98–D99 supersede earlier next actions. Started clean at d2a168a matching origin/main. Guest repair validates the full draft and occurrence permissions, fingerprints normalized inputs, reuses one frozen snapshot and projects a start delta plus two reports when available. No endpoint or application of changes. [Measurements](LLD.md#local-guest-repair-measurements). Review [proposed Task 7.3](ROADMAP.md) before implementation.
+D100–D101. Started clean at 6ce6064 matching origin/main. [Guest repair HTTP](API.md#guest-repair-service-contract) previews one delay. Verified ordinary development startup against an empty catalogue, 15-minute late arrival, 20-minute allowance, 09:10 → 09:25, unchanged original, independent candidate audit, changed budget revision and locked null result. No model credentials needed. Extraction disabled. [Burst results and synchronous limitations](LLD.md#protected-http-measurements).
 
-550 passed (29 contracts, 135 engine, 281 API, 26 web, 14 schema, 38 database integration and 27 browser). Strict types, builds, offline 26-case control, database restrictions and all six migration checksums passed. Seven development tables empty. Provider environment keys unset, manual guest audits and repair passed. Ordinary startup still has no provider. Credential ignored and 0600. No live model calls, frontend changes, migrations, staging, commit or push.
+573 passed (29 contracts, 135 engine, 304 API including 23 new, 26 web, 14 schema, 38 database integration, 27 browser). Strict types and builds passed. Offline mock control ran all 26, structured 26, accepted 25, supplied 28/65. PostgreSQL 17.12 and PostGIS 3.5.6 restrictions passed, all six ledger hashes match, seven development tables empty. Credential ignored and 0600. No live calls, migrations, staging, commit or push. Review Task 7.3 and [proposed Task 7.4](ROADMAP.md) before UI work.
 
 ## Historical checkpoints
 

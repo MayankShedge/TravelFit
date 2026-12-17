@@ -50,7 +50,11 @@ export function projectRepair(prepared: Prepared, revision: string, result: Repa
 }
 
 export function previewGuestRepair(raw: unknown, asOf: string): GuestRepairResponse {
-  const input = guestRepairRequest.parse(raw);
+  return previewValidatedGuestRepair(guestRepairRequest.parse(raw), asOf);
+}
+
+// HTTP validates before global admission. Both entry points share this exact execution path.
+export function previewValidatedGuestRepair(input: GuestRepairRequest, asOf: string): GuestRepairResponse {
   const {permissions, revision} = bind(input);
   const prepared = prepareGuest(input.itinerary, asOf);
   return projectRepair(prepared, revision, repair(prepared.trip, prepared.snapshot, permissions));
