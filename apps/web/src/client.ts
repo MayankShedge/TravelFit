@@ -1,5 +1,6 @@
 import {
   apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
+  guestRepairRequest, guestRepairResponse, type GuestRepairRequest, type GuestAuditResponse,
   guestAuditRequest, guestAuditResponse, type GuestAuditRequest, type ApiError, type AuditRequest,
 } from "@travelfit/contracts";
 
@@ -30,7 +31,7 @@ function health<T extends "live" | "ready">(status: T): Validator<{ status: T }>
 }
 
 export function createClient(origin: string, timeoutMs = 5000) {
-  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest) {
+  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest | GuestRepairRequest) {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = AbortSignal.any([caller, deadline]);
     let requestId: string | undefined;
@@ -78,10 +79,15 @@ export function createClient(origin: string, timeoutMs = 5000) {
     async guest(draft: GuestAuditRequest, signal: AbortSignal) {
       const input = guestAuditRequest.parse(draft);
       const response = await request("guest-audits", guestAuditResponse, signal, input);
-      const { date, schedule, budget } = response.data;
-      if (date !== input.date || budget.capPaise !== input.capPaise || schedule.deadline !== input.deadline ||
-          schedule.stops.length !== input.stops.length || schedule.stops.some((s, i) =>
-            s.id !== input.stops[i]?.id || s.plannedStart !== input.stops[i]?.start)) {
+      checkGuest(input, response.data, response.requestId);
+      return response;
+    },
+    async repair(draft: GuestRepairRequest, signal: AbortSignal) {
+      const input = guestRepairRequest.parse(draft);
+      const response = await request("guest-repairs", guestRepairResponse, signal, input);
+      checkGuest(input.itinerary, response.data.original, response.requestId);
+      const change = response.data.proposal?.change;
+      if (change && !input.flexibility.some(p => p.id === change.id && p.maxDelayMinutes >= change.delayMinutes)) {
         throw new ApiFailure("invalid", response.requestId);
       }
       return response;
@@ -92,4 +98,12 @@ export function createClient(origin: string, timeoutMs = 5000) {
       return response;
     },
   };
+}
+
+function checkGuest(input: GuestAuditRequest, { date, schedule, budget }: GuestAuditResponse, requestId?: string) {
+  if (date !== input.date || budget.capPaise !== input.capPaise || schedule.deadline !== input.deadline ||
+      schedule.stops.length !== input.stops.length || schedule.stops.some((s, i) =>
+        s.id !== input.stops[i]?.id || s.plannedStart !== input.stops[i]?.start)) {
+    throw new ApiFailure("invalid", requestId);
+  }
 }

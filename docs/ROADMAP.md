@@ -70,6 +70,12 @@ Approved. [Service contracts](API.md#guest-repair-service-contract) and [local m
 
 ## Task 7.3 · Protected guest repair REST endpoint
 
-Implemented for review. [Preview contract](API.md#guest-repair-service-contract) and [HTTP measurements](LLD.md#protected-http-measurements).
+Approved. [Preview contract](API.md#guest-repair-service-contract) and [HTTP measurements](LLD.md#protected-http-measurements).
 
-**Proposed Task 7.4 — Repair Recommendations and Explicit Acceptance UI.** Offer opt-in delay allowances per occurrence. Show before/after, resolved and remaining findings, search bounds and no-proposal states. Invalidate on edits, reject superseded responses and recheck the revision before explicit acceptance. Apply only the chosen start locally and re-audit. Test stale responses, partial outcomes, rejection and acceptance in the browser. No mutation endpoint or persistence. Await approval.
+## Task 7.4 · Repair recommendations and explicit acceptance UI
+
+Implemented for review. [Local acceptance and stale-state protection](LLD.md#guest-repair-interface). Existing resource limits retained.
+
+**Proposed Task 7.5 — Full-stack repair acceptance checkpoint.** Verify the complete guest workflow against ordinary startup and the isolated synthetic environment, including stale requests, consent, partial results, accessibility, quota recovery, fresh audit failure and catalogue regressions. Review release evidence and outstanding risks. Await approval.
+
+**Scaling backlog.** Consider worker-thread isolation if measured contention warrants it. Requires separate approval.

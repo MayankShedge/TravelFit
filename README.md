@@ -21,6 +21,8 @@ npm run build -w @travelfit/web
 npm run browser -w @travelfit/web
 ```
 
+The browser command starts separate local server sessions for the original suite and the repair suite. A single shared run can exhaust the rolling audit quota. Both sessions keep normal limits active.
+
 Both builds compile shared contracts. `check` needs loopback sockets. `db:test` checks migration history, applies pending migrations to test and prepares reusable test-only fixtures. For [migration verification](db/local/README.md#catalogue-migrations--task-22) use `npm run db:migrate -- test` and then `npm run db:migrate -- dev` only after reviewing pending SQL and passing test checks. **These commands also apply pending files.** Stop on checksum mismatch and investigate drift. Never rewrite applied migrations.
 
 ## Choose a local server
@@ -37,7 +39,9 @@ TRAVELFIT_API_ORIGIN=http://127.0.0.1:4318 npm run dev -w @travelfit/web
 
 Open http://127.0.0.1:5173 and choose **Load four-stop demo**, then **Check my trip**. The test reader uses fictional records and a fixed evaluation clock. See [manual corrections and report](docs/API.md#check-a-synthetic-trip).
 
-For ordinary development replace the API command with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `TRAVELFIT_API_ORIGIN=http://127.0.0.1:3000 npm run dev -w @travelfit/web` for the frontend. The empty real catalogue is expected. Ordinary startup always excludes synthetic records. Choose **Custom itinerary** to enter your own assumptions or [try the illustrative example](docs/API.md#reusable-guest-example). Review the findings, edit and resubmit. Guest results cannot independently establish opening hours or actual transport availability.
+For ordinary development replace the API command with `NODE_ENV=development TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:5173 npm start -w @travelfit/api` and use `TRAVELFIT_API_ORIGIN=http://127.0.0.1:3000 npm run dev -w @travelfit/web` for the frontend. The empty real catalogue is expected. Ordinary startup always excludes synthetic records. Choose **Custom itinerary** to enter your own assumptions or [try the illustrative example](docs/API.md#reusable-guest-example). Review the findings, edit and resubmit.
+
+For a [repair preview](docs/LLD.md#guest-repair-interface), load the illustrative example, set departure to 07:15 and outbound time to Exact, 120 minutes. Set visit 2 closing time to 12:30 and ticket sales cutoff to No restriction. Check the trip. Under Adjust a visit, allow visit 1 up to 20 minutes and choose Suggest repair. Review 09:00 → 09:15 IST. Accept suggestion updates one local start and runs a new audit. Dismiss keeps the original. All permissions start locked. Guest results cannot independently establish opening hours or actual transport availability.
 
 Stop each terminal with Ctrl+C. Restart both after shared contract changes. Playwright requires installed Chrome and uses separate temporary ports 14318 and 15173. For port conflicts, origin mismatches, unavailable PostgreSQL or missing fixtures see [troubleshooting](docs/API.md#startup-troubleshooting).
 

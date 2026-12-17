@@ -1,0 +1,10 @@
+.report .repair { overflow-wrap: anywhere; border-color: #aecac0; }
+.allowance { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 12px;
+  margin-top: 16px; padding: 14px; background: #eff5f1; border-radius: 12px; }
+.repair .suggestion { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.repair .metrics { margin: 14px 0; }
+.repair-group, .repair details, .repair [role=alert] { margin-top: 14px; }
+.repair summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 600px) {
+  .allowance, .repair .metrics { grid-template-columns: minmax(0,1fr); }
+}

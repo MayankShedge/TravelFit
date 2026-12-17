@@ -154,3 +154,5 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D99 | Owner approved Task 7.2 guest-only service and shared contracts. One frozen snapshot per preview, explicit visit permissions and stateless revision binding. No HTTP, UI, persistence or automatic application. |
 | D100 | Owner approved Task 7.2 and its 550 passing checks at 6ce6064. Revision binds supplied inputs only and grants no authority. |
 | D101 | Owner authorized Task 7.3 preview-only guest repair HTTP integration. Retain five attempts per address and 30 admissions per app per rolling minute, 16 KiB, one original plus up to 300 candidate audits. No automatic changes, provider or persistence. Implementation awaits review. |
+| D102 | Owner approved Task 7.3 at 9aa24ef with 573 checks. Retain preview admission limits. Worker isolation remains a conditional scaling option. |
+| D103 | Owner authorized Task 7.4 guest-only opt-in delay recommendations, explicit local acceptance and fresh audit. Preserve stale-state guards and manual recovery. No persistence, catalogue repair or server mutation. Implementation awaits review. |

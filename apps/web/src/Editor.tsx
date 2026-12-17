@@ -5,6 +5,7 @@ import { add, blank, demo, guestExample, move, route, type Draft } from "./draft
 import { editorReducer, start } from "./editorState";
 import { EstimateFields, Field, VisitFields } from "./Fields";
 import { Button } from "./ui";
+import { Repair } from "./Repair";
 import { Report } from "./Report";
 import { validate } from "./validate";
 import "./editor.css";
@@ -32,6 +33,7 @@ type Props = {
 
 export function Editor({ api, initial, latest, refresh, visible }: Props) {
   const [{ draft, revision, audit, checked }, dispatch] = useReducer(editorReducer, initial, data => start(blank(data)));
+  const [accepted, setAccepted] = useState(false);
   const active = useRef<AbortController | null>(null);
   const serial = useRef(0);
   const form = useRef<HTMLFormElement>(null);
@@ -70,6 +72,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
   function edit(next: Draft) {
     cancel();
     setConfirmDemo(false);
+    setAccepted(false);
     dispatch({ type: "edit", draft: next });
   }
   function review(field: string) {
@@ -89,7 +92,10 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (active.current) return;
-    const { request } = validate(draft);
+    return check(draft, revision);
+  }
+  async function check(current: Draft, currentRevision: number) {
+    const { request } = validate(current);
     if (!request) {
       dispatch({ type: "validate" });
       requestAnimationFrame(() => {
@@ -107,17 +113,17 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     try {
       if ("mode" in request) {
         const { data } = await api.guest(request, controller.signal);
-        if (!controller.signal.aborted) dispatch({ type: "finish", token, revision,
-          audit: { phase: "success", mode: "guest", illustrative: !!draft.illustrative, request, result: data } });
+        if (!controller.signal.aborted) dispatch({ type: "finish", token, revision: currentRevision,
+          audit: { phase: "success", mode: "guest", illustrative: !!current.illustrative, request, result: data } });
       } else {
         const { data } = await api.audit(request, controller.signal);
         if (data.dataset !== release?.dataset || data.date !== request.date) throw new ApiFailure("invalid");
-        if (!controller.signal.aborted) dispatch({ type: "finish", token, revision,
+        if (!controller.signal.aborted) dispatch({ type: "finish", token, revision: currentRevision,
           audit: { phase: "success", mode: "catalogue", request, result: data } });
       }
     } catch (cause) {
       const error = cause instanceof ApiFailure ? cause : new ApiFailure("invalid");
-      if (!controller.signal.aborted) dispatch({ type: "finish", token, revision, audit: { phase: "failed", error } });
+      if (!controller.signal.aborted) dispatch({ type: "finish", token, revision: currentRevision, audit: { phase: "failed", error } });
     } finally {
       if (active.current === controller) active.current = null;
     }
@@ -213,9 +219,20 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
         onClick={() => { cancel(); dispatch({ type: "cancel" }); }}>Cancel check</button>}
       {checked && Object.keys(errors).length > 0 && <p role="alert">Review the highlighted fields.</p>}
     </div>
+    {accepted && <p role="status" className="hint">Suggestion accepted into your draft. {
+      audit.phase === "pending" ? "Checking the updated trip…" : audit.phase === "success" ?
+        "Updated trip checked." : "Use Check my trip to retry the updated audit."}</p>}
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
     {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
-      {audit.mode === "guest" ? <Report {...audit} review={review} />
+      {audit.mode === "guest" ? <Report {...audit} review={review}>
+        <Repair key={revision} api={api} audit={audit} draft={draft} revision={revision} accept={next => {
+          if (active.current) return;
+          edit(next);
+          setAccepted(true);
+          // React batches the edit. Submit the new value and its next revision directly.
+          void check(next, revision + 1);
+        }} />
+      </Report>
         : release && <Report {...audit} release={release} review={review} />}
     </div>}
     {audit.phase === "failed" && <div ref={feedback} tabIndex={-1} role="alert" className="feedback">

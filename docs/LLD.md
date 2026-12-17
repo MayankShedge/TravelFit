@@ -401,3 +401,13 @@ npm run build -w @travelfit/contracts
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/repair73
 node dist/repair73/apps/api/test/repair-http.benchmark.js
 ```
+
+### Guest repair interface
+
+[Repair](../apps/web/src/Repair.tsx) exists only inside a visible, current guest report. Offer controls for confirmed LATE_ARRIVAL, BEFORE_OPEN and OVERLAP findings at structured stop start paths. The engine decides safety. Each occurrence ID defaults to zero. A single select explicitly chooses 1–30 whole minutes without granting an implicit allowance. A new report, draft edit, example replacement or mode switch discards all permissions. Changing an allowance preserves the audit and invalidates the preview.
+
+[Request binding](../apps/web/src/repairState.ts) captures a frozen ticket with the editor revision, request token and immutable JSON of the schema-parsed guest request including mode and permissions. Keep the returned fingerprint as metadata. No browser SHA-256 implementation. On permission edit, dismissal, cancellation or unmount, increment the token and abort. A budget edit during a search increments the editor revision, removes the report and invalidates its token. Even a response already in transit cannot populate a later panel.
+
+Check the ticket and normalized inputs on completion and again before applying. Confirm occurrence, original start and authorized delay. Replace only that start, consume the token and dispatch the editor edit. React batches updates, so submit the new draft and next revision explicitly. A failed fresh check preserves the edit and offers manual retry. Dismissal preserves the original audit. No storage or server mutation.
+
+[Chrome tests](../apps/web/test/repair.spec.ts) use real guest audits and repairs with controlled interception for 429, a delayed response and a failed fresh audit. [Unit tests](../apps/web/test/repair.test.ts) use the deterministic service as a test-only oracle. Production JS 373.60 kB (114.05 gzip), CSS 23.20 kB (6.79 gzip), up 2.08 and 0.12 kB gzip from Task 7.3.

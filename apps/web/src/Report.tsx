@@ -176,7 +176,7 @@ function Timeline(props: Props) {
   </section>;
 }
 
-export function Report(props: Props) {
+export function Report(props: Props & { children?: React.ReactNode }) {
   const { result, request } = props;
   const overall = verdicts[result.verdict];
   const issues = result.findings.filter(f => f.status !== "advisory");
@@ -211,6 +211,7 @@ export function Report(props: Props) {
         </div>
       </div>
     </div>
+    {props.children}
     {issues.length > 0 && <section className="report-block">
       <h3>What to review</h3>
       <ul>{rows(issues.filter(f => f.status === "conflict"))}{rows(issues.filter(f => f.status === "unknown"))}</ul>

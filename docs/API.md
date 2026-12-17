@@ -285,3 +285,7 @@ curl -si --json "$body" "$url"
 curl -si --json "${body/10000/10001}" "$url"
 curl -si --json "${body/Minutes\":20/Minutes\":0}" "$url"
 ```
+
+### Browser acceptance
+
+The [client](../apps/web/src/client.ts) sends the parsed guest itinerary and positive per-ID allowances only. It checks the returned schema, original visit IDs and starts, budget cap, date, deadline and authorized delay. The server revision stays with the preview. The browser compares immutable submitted inputs locally. Accepting sends the updated itinerary to `POST /api/v1/guest-audits`. No acceptance endpoint. Retry-After seconds are displayed for manual retry. No automatic retry.
