@@ -1,3 +1,5 @@
+import { extractionHandler } from "./extraction/controller.js";
+import type { Provider } from "./extraction/extract.js";
 import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
 import { randomUUID } from "node:crypto";
@@ -8,15 +10,17 @@ import { catalogueHandler } from "./catalogue/controller.js";
 import type { CatalogueService } from "./catalogue/service.js";
 
 export const REQUEST_MS = 3000;
+const extractionPath = "/api/v1/extractions";
 const MAX_BODY = 16 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "audit" | "other";
+  operation: "live" | "ready" | "catalogue" | "audit" | "extraction" | "other";
   status: number;
   elapsedMs: number;
 }
 interface Services {
+  extraction?: Provider;
   audit?: AuditService;
   catalogue?: CatalogueService;
   now?: () => number;
@@ -39,7 +43,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ready, log, origin, catalogue, audit, now, guestClock }: Services) {
+export function createApp({ ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -63,11 +67,12 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
       if (!res.headersSent) res.set("Connection", "close");
       fail(res, "REQUEST_TIMEOUT");
     };
-    const deadline = setTimeout(timeout, REQUEST_MS);
+    const budget = _req.method === "POST" && _req.path === extractionPath ? 18000 : REQUEST_MS;
+    const deadline = setTimeout(timeout, budget);
     // A synchronous evaluation may finish before an overdue timer can run.
     res.locals.expired = () => {
       if (res.destroyed || controller.signal.aborted) return true;
-      if (performance.now() - start < REQUEST_MS) return false;
+      if (performance.now() - start < budget) return false;
       timeout();
       return true;
     };
@@ -98,6 +103,8 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
   app.post(auditPaths, rateGuard("audit", now));
 
+  app.post(extractionPath, rateGuard("extraction", now));
+
   const json = express.json({ limit: MAX_BODY, inflate: false });
   app.use((req, res, next) => {
     const length = Number(req.get("Content-Length") ?? 0);
@@ -118,7 +125,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (catalogue) readPaths.push(cataloguePath);
-  app.options(auditPaths, (req, res, next) => {
+  app.options([...auditPaths, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -145,6 +152,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
     res.json({ status: "ready" });
   });
 
+  app.post(extractionPath, extractionHandler(extraction, now));
   const handlers = createAuditHandlers(audit, guestClock);
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);

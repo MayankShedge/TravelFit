@@ -32,8 +32,8 @@ export function rollingLimiter(now: () => number = () => performance.now(), limi
   };
 }
 
-export function rateGuard(operation: "catalogue" | "audit", now?: () => number): RequestHandler {
-  const retryAfter = rollingLimiter(now, operation === "audit" ? 30 : 60);
+export function rateGuard(operation: "catalogue" | "audit" | "extraction", now?: () => number): RequestHandler {
+  const retryAfter = rollingLimiter(now, { extraction: 4, audit: 30, catalogue: 60 }[operation]);
   return (req, res, next) => {
     res.locals.operation = operation;
     const delay = retryAfter(req.socket.remoteAddress ?? "unknown");

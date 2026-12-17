@@ -78,7 +78,7 @@ Errors carry code, message, requestId and optionally path. Example shape follows
 | 500 | INTERNAL_ERROR | Keep draft and request ID |
 | 503 | NOT_READY, DATABASE_UNAVAILABLE, REQUEST_TIMEOUT, AUDIT_BUSY | Retry later, respecting Retry-After when supplied |
 
-Independent rolling limits per address per process are 60 catalogue reads and 30 combined POST attempts across /audits and /guest-audits per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
+Independent rolling limits per address per process are 60 catalogue reads and 30 combined POST attempts across /audits and /guest-audits per minute, with 1,024 active addresses each. Eight unfinished audits maximum. Three-second HTTP deadline for these routes. Four pooled connections, five-second checkout timeout, one-second SQL timeout. Product reads stop joining the pool queue at eight waiters. After checkout, abandoned reads skip SQL. Running SQL can finish after HTTP close. Audit capacity stays occupied through settlement.
 
 ## Debugging the audit
 
@@ -237,4 +237,8 @@ Expected HTTP 200, mode guest, verdict conflict, budget meets_checked, knownCost
 
 ## Extraction contracts · offline only
 
-No extraction HTTP route exists. [extractionInput](../packages/contracts/src/extraction.ts) accepts only a text property, 1–6,000 UTF-16 units, nonblank without NUL. [extractionCandidate](EXTRACTION.md) is incomplete review data. The guest audit endpoint still requires a complete guestAuditRequest. No extraction output triggers submission. Private guest text must remain local until informed consent and separate approval for external processing.
+POST /api/v1/extractions accepts only uncompressed JSON such as `{"text":"Visit Coral Pavilion.","consent":true}`. No query parameters. Consent is per request for external processing. It cannot enable a provider. Ordinary and synthetic servers always return 503 EXTRACTION_DISABLED for valid requests. Only injected offline tests exercise success. Never send private text in this increment.
+
+The [request](../packages/contracts/src/extraction.ts) requires nonblank text without NUL, maximum 6,000 UTF-16 units. The initial provider path additionally caps text at 1,500 UTF-8 bytes. Oversize input is rejected without truncation. Transport limit 16 KiB. Four attempts per address per minute. One global dispatch per minute, 26 per rolling day, one in flight. Extraction deadline 18 seconds, provider timeout 15 seconds. Audit quotas remain independent.
+
+HTTP 200 returns the [candidate](EXTRACTION.md) only. Preserve X-Request-Id, no-store and the shared error envelope. Missing consent, invalid fields or unsupported text size produce 422 INVALID_EXTRACTION. Transport errors follow existing conventions. Capacity returns 503 EXTRACTION_BUSY, timeout 503 REQUEST_TIMEOUT, quota 429 RATE_LIMITED with Retry-After, invalid provider result 502 EXTRACTION_FAILED. Manual auditing stays available. No automatic persistence, editing or submission.

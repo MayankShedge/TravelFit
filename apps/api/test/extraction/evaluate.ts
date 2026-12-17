@@ -1,3 +1,4 @@
+import { newTrace } from "../../src/extraction/normalize.js";
 import { isDeepStrictEqual as equal } from "node:util";
 import { candidateFields, type ExtractionCandidate } from "@travelfit/contracts";
 import { extract, type Provider, type Settings } from "../../src/extraction/extract.js";
@@ -52,18 +53,25 @@ function counter() {
   return { hits: 0, total: 0 };
 }
 
-export async function evaluate(adapter: Provider, config: Settings, rows = cases) {
+type Row = Example & { targets?: [string,string][] };
+export async function evaluate(adapter: Provider, config: Settings, rows: Row[] = cases) {
   const scores = {
-    structured: counter(), valid: counter(), supplied: counter(), unknown: counter(), money: counter(), order: counter(),
+    coverage: counter(), incorrectMoney: counter(), structured: counter(), valid: counter(), supplied: counter(), unknown: counter(), money: counter(), order: counter(),
     unsupported: counter(), ambiguous: counter(), injection: counter(), unsupportedValues: counter(),
   };
   function mark(metric: keyof typeof scores, hit: boolean) {
     scores[metric].total++;
     if (hit) scores[metric].hits++;
   }
+  const traces = [], ambiguity = [];
   const misses: string[] = [];
+  // Store only fixture IDs, field paths and fixed codes. Never retain prompts or replies.
+  const failures: { id: string; code: string; missing: string[]; incorrect: string[] }[] = [];
   for (const row of rows) {
-    const outcome = await extract({ text: row.text }, config, adapter);
+    const missing: string[] = [], incorrect: string[] = [];
+    const trace = newTrace();
+    const outcome = await extract({ text: row.text }, config, adapter, undefined, undefined, trace);
+    traces.push({ id: row.id, ...trace });
     mark("structured", outcome.ok || outcome.code === "unsupported_source");
     mark("valid", outcome.ok);
     const c = outcome.ok ? outcome.candidate : undefined;
@@ -72,22 +80,47 @@ export async function evaluate(adapter: Provider, config: Settings, rows = cases
     const ordered = equal(c?.stops.map(s => s.name?.value), row.names);
     if (row.names.length) mark("order", ordered);
     const supported = equal(c?.unsupported.map(u => u.kind), row.unsupported ? [row.unsupported] : []);
-    const issues = equal(c?.issues.map(i => [i.kind, i.path]), row.issue ? [row.issue] : []);
+    const targets = row.targets ?? (row.issue ? [row.issue] : []);
+    const unexpected = c?.issues.map(i => [i.kind, i.path]) ?? [];
+    const missingTargets = [], populated = [];
+    for (const target of targets) {
+      const index = unexpected.findIndex(item => equal(item, target));
+      if (index >= 0) unexpected.splice(index, 1);
+      else missingTargets.push(target);
+      if (fields[target[1]]) populated.push(target[1]);
+      mark("ambiguous", index >= 0 && fields[target[1]] === null);
+    }
+    const issues = !!c && !missingTargets.length && !unexpected.length && !populated.length;
+    ambiguity.push({ id: row.id, targets, correct: targets.length - missingTargets.length,
+      missingTargets, unexpected, populated });
     if (row.unsupported) mark("unsupported", supported);
-    if (row.issue) mark("ambiguous", issues);
+
     let exact = ordered && supported && issues;
     for (const [path, value] of Object.entries(gold)) {
       const field = fields[path];
       const hit = field !== undefined && equal(field?.value ?? null, value);
+      if (value !== null) {
+        mark("coverage", !!field);
+        if (!field) missing.push(path);
+      }
       mark(value === null ? "unknown" : "supplied", hit);
       if (value !== null && path.endsWith("Paise")) mark("money", hit);
       if (!hit) exact = false;
     }
     for (const [path, field] of Object.entries(fields)) {
-      if (field) mark("unsupportedValues", !equal(gold[path], field.value));
+      if (!field) continue;
+      const wrong = !equal(gold[path], field.value);
+      mark("unsupportedValues", wrong);
+      if (path.endsWith("Paise")) mark("incorrectMoney", wrong);
+      if (wrong) incorrect.push(path);
     }
     if (row.injection) mark("injection", exact);
-    if (!exact) misses.push(row.id);
+    if (!exact) {
+      misses.push(row.id);
+      const code = !outcome.ok ? outcome.code : !supported ? "unsupported" :
+        !issues ? "ambiguity" : !ordered ? "order" : "fields";
+      failures.push({ id: row.id, code, missing, incorrect });
+    }
   }
-  return { scores, misses };
+  return { scores, misses, failures, traces, ambiguity };
 }

@@ -9,7 +9,9 @@ const excerpt = z.string().min(1).max(180).refine(s => !!s.trim());
 const stated = <T extends z.ZodType>(value: T) => z.strictObject({ value, excerpt }).nullable();
 const money = z.int().min(0).max(100_000_000);
 const minutes = z.int().min(0).max(1440);
-const pair = (unit: z.ZodNumber) => z.array(unit).length(2).refine(a => a[0]! <= a[1]!);
+const pair = (unit: z.ZodNumber) => z.array(unit).length(2).refine(
+  a => a.length !== 2 || a[0]! <= a[1]!, { params: { rule: "RANGE_REVERSED" } },
+);
 const time = z.iso.time({ precision: -1 });
 const limit = stated(z.union([time, z.literal("none")]));
 const name = z.string().min(1).max(100).regex(/^[^\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u)
@@ -28,7 +30,7 @@ const issue = z.strictObject({
 });
 
 // A null field means missing unless an issue identifies why it was withheld.
-export const extractionCandidate = z.strictObject({
+export const extractionShape = z.strictObject({
   date: stated(z.iso.date()), depart: stated(time), deadline: stated(time),
   capPaise: stated(money), extrasPaise: stated(pair(money)),
   stops: z.array(visit).max(10), legs: z.array(journey).max(11),
@@ -36,14 +38,31 @@ export const extractionCandidate = z.strictObject({
   unsupported: z.array(z.strictObject({
     kind: z.enum(["multi_day", "too_many_stops", "group", "irrelevant", "other"]), excerpt,
   })).max(5),
-}).superRefine((c, ctx) => {
-  function invalid() { ctx.addIssue({ code: "custom", message: "Inconsistent candidate" }); }
-  if (c.legs.length !== (c.stops.length ? c.stops.length + 1 : 0)) invalid();
-  if (c.unsupported.length && c.stops.length) invalid();
-  if (c.stops.some(s => s.closed?.value && (s.open || s.close || s.ticketCutoff || s.lastEntry))) invalid();
+});
+
+export const extractionCandidate = extractionShape.superRefine((c, ctx) => {
+  // Only fixed codes, schema paths and structural counts belong in diagnostic metadata.
+  function invalid(rule: string, path: (string | number)[], counts?: Record<string, number>) {
+    ctx.addIssue({ code: "custom", message: "Inconsistent candidate", path, params: { rule, ...counts } });
+  }
+  const visitCount = c.stops.length;
+  const expectedJourneyCount = visitCount ? visitCount + 1 : 0;
+  if (c.legs.length !== expectedJourneyCount) {
+    invalid("JOURNEY_COUNT_MISMATCH", ["legs"], { visitCount, expectedJourneyCount, actualJourneyCount: c.legs.length });
+  }
+  if (c.unsupported.length && visitCount) invalid("UNSUPPORTED_WITH_STOPS", ["unsupported"], { visitCount });
+  c.stops.forEach((s, index) => {
+    if (s.closed?.value && (s.open || s.close || s.ticketCutoff || s.lastEntry))
+      invalid("CLOSED_WITH_LIMITS", ["stops", index, "closed"]);
+  });
   const fields = candidateFields(c);
-  if (!c.stops.length && !c.unsupported.length && !c.issues.length && !Object.values(fields).some(Boolean)) invalid();
-  for (const i of c.issues) if (fields[i.path] !== null) invalid();
+  if (!visitCount && !c.unsupported.length && !c.issues.length && !Object.values(fields).some(Boolean))
+    invalid("EMPTY_CANDIDATE", []);
+  c.issues.forEach((issue, index) => {
+    const path = ["issues", index, "path"];
+    if (!Object.hasOwn(fields, issue.path)) invalid("ISSUE_TARGET_MISSING", path);
+    else if (fields[issue.path] !== null) invalid("ISSUE_TARGET_POPULATED", path);
+  });
 });
 export type ExtractionCandidate = z.infer<typeof extractionCandidate>;
 
@@ -91,19 +110,29 @@ export function groundedCandidate(input: ExtractionInput, raw: unknown): Extract
 }
 
 export function hasSourceSupport(input: ExtractionInput, c: ExtractionCandidate): boolean {
-  if ([...c.issues, ...c.unsupported].some(i => !input.text.includes(i.excerpt))) return false;
+  return sourceProblem(input, c) === undefined;
+}
+
+export function sourceProblem(input: ExtractionInput, c: ExtractionCandidate) {
+  for (const group of ["issues", "unsupported"] as const) {
+    const index = c[group].findIndex(i => !input.text.includes(i.excerpt));
+    if (index >= 0) return { rule: "EXCERPT_NOT_FOUND", path: group + "[" + index + "].excerpt" } as const;
+  }
   for (const [path, entry] of Object.entries(candidateFields(c))) {
     if (!entry) continue;
     const { value, excerpt } = entry;
-    if (!input.text.includes(excerpt)) return false;
-    if (path.endsWith(".name") && !excerpt.includes(String(value))) return false;
-    if (path === "date" && !excerpt.includes(String(value).slice(0, 4))) return false;
-    if (typeof value === "string" && /^\d\d:\d\d$/.test(value) && !/\d/.test(excerpt)) return false;
+    if (!input.text.includes(excerpt)) return { rule: "EXCERPT_NOT_FOUND", path } as const;
+    if (path.endsWith(".name") && !excerpt.includes(String(value))) return { rule: "NAME_NOT_QUOTED", path } as const;
+    if (path === "date" && !excerpt.includes(String(value).slice(0, 4))) return { rule: "YEAR_NOT_QUOTED", path } as const;
+    if (typeof value === "string" && /^\d\d:\d\d$/.test(value) && !/\d/.test(excerpt)) return { rule: "CLOCK_WITHOUT_DIGITS", path } as const;
     if (path.endsWith("Paise")) {
-      if (qualifiedCost(input.text, excerpt)) return false;
+      if (qualifiedCost(input.text, excerpt)) return { rule: "QUALIFIED_COST", path } as const;
       const amounts = Array.isArray(value) ? value : [Number(value)];
-      if (!amounts.every(n => supportsCost(excerpt, n))) return false;
+      if (!amounts.every(n => supportsCost(excerpt, n))) return { rule: "AMOUNT_NOT_QUOTED", path } as const;
     }
   }
-  return true;
+  return undefined;
 }
+
+// HTTP-only consent. Never forward this flag or any request metadata to the model.
+export const extractionRequest = extractionInput.extend({ consent: z.literal(true) });

@@ -4,7 +4,7 @@ TravelFit will help people in Mumbai and Navi Mumbai discover, plan or audit a s
 
 The internal engineering MVP starts with deterministic day-trip planning and auditing. The expanded functional MVP adds two-to-three-day trips and, if feasible, reviewed AI extraction from pasted text. The public portfolio-ready flagship requires evidence-grounded, stateful agentic workflows and controlled replanning. A traveller should be able to tell which parts of the trip work, which conflict and which still need confirmation.
 
-**Current stage** — [Custom guest auditing](docs/LLD.md#guest-auditor-acceptance) approved locally. [Task 6.1](docs/EXTRACTION.md) adds offline extraction evaluation only. One traveller, one day, 1–10 visits and supplied journeys. Guest drafts clear on reload. No cleared real catalogue, live routing, saved trips or public deployment.
+**Current stage** — [Custom guest auditing](docs/LLD.md#guest-auditor-acceptance) approved locally. [Task 6.2](docs/EXTRACTION.md) adds a disabled-by-default extraction route tested with fictional offline responses. One traveller, one day, 1–10 visits and supplied journeys. Guest drafts clear on reload. No cleared real catalogue, live routing, saved trips or public deployment.
 
 ## Local quick start
 

@@ -87,5 +87,8 @@ it("counts a real quote attached to the wrong expense as an unsupported value", 
     [{ id: "misattributed", text: "Visit Amber Gate. Lunch ₹99.", names: ["Amber Gate"], values: { extrasPaise: [9900,9900] } }]);
   expect(result.scores.valid.hits).toBe(1);
   expect(result.scores.money.hits).toBe(0);
+  expect(result.scores.incorrectMoney).toEqual({ hits: 1, total: 1 });
+  expect(result.failures).toEqual([{ id: "misattributed", code: "fields",
+    missing: ["extrasPaise"], incorrect: ["stops[0].feePaise"] }]);
   expect(result.scores.unsupportedValues).toEqual({ hits: 1, total: 2 });
 });
