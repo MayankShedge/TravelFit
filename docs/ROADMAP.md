@@ -19,7 +19,7 @@ Increment 5 continues the Phase 1 preview work. Task 5.1 [Lonavala evidence revi
 
 Increment 6 retains [Task 6.2 as a disabled experiment](EXTRACTION.md#task-62-experimental-closure). Task 6.3 and extraction are deferred from this preview. D95 sets the next work order without renumbering completed milestones.
 
-1. Deterministic itinerary repair, beginning with the proposal below.
+1. Deterministic itinerary repair, beginning with Task 7.1 below.
 2. Constraint-based optimization, starting with a reproducible baseline.
 3. Complete the deterministic Portfolio Preview. Preserve rights, attribution and deployment gates.
 4. Expand geographic intelligence and approved catalogue coverage only with usable evidence.
@@ -60,12 +60,8 @@ Testing, security, usability and ownership reviews accompany every phase. Prior 
 
 Return to [progress](PROGRESS.md).
 
-## Proposed Task 7.1 · One-start schedule repair
+## Task 7.1 · Engine-only repair
 
-Pending approval. Pure engine function, synthetic tests only. Reuse [audit](../packages/engine/src/audit.ts) on the original Trip and immutable Snapshot. Inspect findings by code, status and occurrence path. Start with confirmed OVERLAP, LATE_ARRIVAL or BEFORE_OPEN at a single visit. Use lateMinutes where available and schedule arrival bounds to explain the edit. Keep repeated IDs distinct by index.
+Implemented for review. [Semantics and performance](LLD.md#verification-and-measurement). Search only permitted single-start delays. No API or UI integration.
 
-Only an explicitly movable planned start with a traveller-supplied time window can change. Default locked. Preserve departure, deadline, cap, all mandatory stops and order, other starts, breaks, durations, hours, expense and travel evidence. Never infer missing transport, relax constraints or edit in place.
-
-For up to ten visits try delays of 1–30 whole minutes within the permitted window, ordered by delay then index. At most 300 candidate audits plus baseline. Reuse evaluateSchedule and evaluateBudget through audit with the same snapshot and rules version. Require the target conflict to clear, no new conflicts or unresolved findings, no worsened existing conflicts and no lost evidence. Keep all residual unknowns visible. Withhold suggestions if missing evidence prevents comparison. Report original and proposed start, delta, findings and audit result for review. Never auto-apply. No candidate within bounds is not proof of infeasibility.
-
-Test a minimal delay, locked and out-of-window starts, repeated attractions, downstream cutoff or return regression, unresolved travel, unchanged budget, deterministic ties, bounded exhaustion and input immutability. Exclude earlier starts, reordering, deletion, UI and API work.
+**Proposed Task 7.2** — adapt existing normalized guest trips to a repair preview in the application service. Bind permissions to an unchanged draft revision and occurrence, reuse one snapshot, preserve uncertainty and test stale revisions, repeated visits and explicit acceptance boundaries. No persistence or automatic application. Approval pending.

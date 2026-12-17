@@ -316,3 +316,35 @@ Trusted opt-in selects [facts.ts](../apps/api/src/extraction/facts.ts) via the e
 After authoritative parsing and source checks, fact mode calls [review](../apps/api/src/extraction/semantics.ts). A flagged name or possible omission returns the existing sanitized failure. Review metadata is private to offline evaluation. No draft mutation, completion inference or automatic audit. See [limits and examples](EXTRACTION.md#task-62-experimental-closure). Task 6.2 is closed experimentally, disabled and deferred.
 
 **Browser observation.** Three bounded instrumented trials retained explicit zero. Animation-frame focus moved from a start input to the name. The test waits for intended focus and asserts zero before submission. The original zero disappearance was not conclusively reproduced or proven resolved.
+
+## Task 7.1 · Single-visit repair
+
+[repair(trip, snapshot, permissions)](../packages/engine/src/repair.ts) audits once. Permissions use zero-based index, matching attraction ID and branded maxDelay in minutes. They belong to that ordered trip revision. Repeated IDs require separate permissions. Omitted or zero means locked. Reject duplicate indexes, extra keys, stale IDs and non-integer or out-of-range delays. Use a stable snapshot lookup throughout.
+
+Only a confirmed OVERLAP, LATE_ARRIVAL or BEFORE_OPEN on the occurrence's start makes it eligible. Delaying another visit cannot advance arrival or change this commitment or opening. Group all such conflicts on one occurrence and require every one to clear. A possible violation alone is never targeted. Enumerate positive minutes first then original indexes. Generate a fresh stop and array for each same-day edit, share all other inputs, re-audit and retain only the first safe proposal. Complete the search for statistics. No duplicate edits. Respect +05:30 day boundaries, dated visit windows and projected completion.
+
+Compare code and occurrence path, then status and references. Reject even a potential new violation or a status change. Keep unknowns and advisories. Compare lateMinutes and overrunPaise plus available upper projections against fixed limits. CLOSED is invariant. Unedited BEFORE_OPEN has identical hours and planned time. An edited opening conflict must clear. Withhold uncomparable violations. Require a known arrival range. If execution shifts, withhold when a missing duration prevents return projection or downstream operating data is unresolved. Unchanged gaps remain visible when waiting absorbs the delay.
+
+The proposal includes target findings, original and proposed starts, delay, occurrence, resolved findings and candidate audit with all remaining findings. Only meets_checked clears all checked requirements. partial_conflict takes precedence over partial_unknown if both remain. Residual independent findings never break ties. no_target and locked skip search. exhausted applies only to permitted one-start delays. Inspect first rejection counts (target_remains, new_violation, worsened, insufficient_information, date_boundary) and skippedBoundary for pre-generation exclusions. Never infer global infeasibility. Future consumers must revalidate trip revision and request explicit acceptance.
+
+### Verification and measurement
+
+[Unit tests](../packages/engine/test/repair.test.ts), [reference properties](../packages/engine/test/repair.property.test.ts), [fixtures](../packages/engine/test/repair.fixture.ts) and [benchmark](../packages/engine/test/repair.benchmark.ts). Seeded independent arithmetic checks cover 80 spaced trips and 100 ranged arrival cases. Baseline enumerates at most M × F edits for M eligible occurrences and F ≤ 30. Time O(A + M × F × (A + N + K)) for audit cost A, N visits and K findings plus their references. Linear working space in trip and audit size. No list of all candidate audits retained.
+
+Compiled TypeScript on Apple M4 macOS arm64, Node 24.24.0. Ten warmups then 100 sequential samples per scenario, full repair including baseline. Median and nearest-rank p95 in ms. All used 30 minutes per occurrence and finished the permitted search. Local synthetic timings only.
+
+| Scenario | Generated / audited / accepted | Median | p95 |
+| --- | --- | ---: | ---: |
+| One arrival 15 min late | 30 / 30 / 16 | 0.278 | 0.402 |
+| Four openings 5 min late | 120 / 120 / 104 | 2.340 | 2.645 |
+| Ten openings 5 min late | 300 / 300 / 260 | 12.588 | 12.957 |
+| Ten openings 31 min late | 300 / 300 / 0 | 12.744 | 13.020 |
+
+Run from the root with nvm use. Keep generated tests outside workspace test discovery.
+
+```sh
+node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --noEmit false --noEmitOnError --outDir dist/travelfit-repair71
+node dist/travelfit-repair71/test/repair.benchmark.js
+```
+
+**Exercise.** A 09:10 start faces arrival at 09:20–09:25. Ten minutes on site and five minutes travelling put the next arrival at 09:35–09:40. Its 09:37 ticket cutoff is already at risk. Moving the first start to 09:25 fixes the first arrival but makes the second arrival 09:40, three minutes late even in the best case. Reject the newly confirmed breach.

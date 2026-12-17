@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 6.2 closed experimentally · extraction disabled · Task 7.1 proposal pending approval**
+**17 December 2026 · Task 6.2 closure approved · Task 7.1 implemented for review**
 
-D94–D95 supersede earlier next actions below. [Offline safeguards](EXTRACTION.md) completed with zero new model requests. Defer Task 6.3 and extraction from the deterministic preview. Review the [single-start repair proposal](ROADMAP.md) before implementation. No repair code, staging, commit or push.
+D96–D97 supersede earlier next actions. Started clean at 803efb3 matching origin/main. [Pure schedule repair](../packages/engine/src/repair.ts) and [verification](LLD.md#verification-and-measurement) complete. Only one occurrence may move later. Return the smallest safe change and expose independent residual conflicts or uncertainty. No automatic edits. Review [proposed Task 7.2](ROADMAP.md) before integration.
 
-484 passed including 24 new cases (20 contracts, 104 engine, 255 API, 26 web, 14 schema, 38 database integration, 27 Chrome). Full offline control unchanged. Synthetic facts 28/28 accepted, 16 targeted semantic negatives withheld, seven valid name controls accepted. No live performance inference. Strict types, builds, runtime database restrictions and three migration hashes each passed. Development catalogue empty. Credential ignored with mode 0600, Git-visible scan clean. Provider environment keys unset for tests, normal and demo startup inject no adapter. Focus timing observed, earlier zero loss unresolved.
+515 unique tests passed including 31 new repair tests (20 contracts, 135 engine, 255 API, 26 web, 14 schema, 38 database integration, 27 browser). Compiler output initially duplicated engine discovery. Moved it outside the workspace and reran root checks. Strict types and builds passed. Offline 26-case control unchanged. Both database checks and three hashes per database passed. Seven development tables empty. Manual auditing passed with provider environment keys unset. Startup injects no provider. Credential ignored and 0600. No live AI, API or frontend changes, staging, commit or push.
 
 ## Historical checkpoints
 

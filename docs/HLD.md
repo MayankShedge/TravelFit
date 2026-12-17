@@ -126,8 +126,10 @@ Local first. A conditional portfolio deployment serves the Vite build and API to
 
 Test fixed cases and interval boundaries with Vitest, invariants with fast-check, SQL and API behaviour with Supertest against isolated data, and guest edit/recheck with Playwright. Exercise stale evidence, false zeroes, conflicting fees, late connections and outages. Retain [synthetic benchmarks](FEASIBILITY.md) separately. Repeat AT19 on real workflows before performance claims.
 
-**Implementation** — follow the approved [audit LLD](LLD.md). Leave optimizer, repair and future schemas for their increments.
+**Implementation** — follow the approved [audit LLD](LLD.md). Leave optimization and future schemas for their increments.
 
 **Experimental extraction boundary (D92).** The server can request a flat list of quoted observations. Only local code assigns candidate paths, interprets supported expressions and constructs journey slots. The same authoritative checks and human review boundary apply. No automatic edits or audit dispatch. See [evaluation](EXTRACTION.md#fact-prototype).
 
 **D94 closure.** The protected Groq integration remains an experimental backend capability. Normal and demo startup inject no provider. Manual guest auditing remains independent. Defer extraction UI and live evaluation beyond the initial deterministic preview. Long-term evidence-grounded LangGraph orchestration and controlled replanning remain flagship objectives.
+
+**Task 7.1.** The [repair engine](../packages/engine/src/repair.ts) is a pure consumer of the same normalized trip, snapshot and audit function. It returns one proposed start delta and the before/after audits. No writes or automatic changes. Transport, editing, acceptance and snapshot selection stay outside this engine. See [LLD](LLD.md).

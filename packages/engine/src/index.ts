@@ -11,3 +11,4 @@ export { VisitDateError, evaluateSchedule, type ScheduleResult, type StopProject
 export {
   audit, RULES_VERSION, type AuditResult, type CatalogueEntry, type Leg, type Snapshot, type Trip, type Visit,
 } from "./audit.js";
+export { repair, type Flexibility, type RepairResult } from "./repair.js";
