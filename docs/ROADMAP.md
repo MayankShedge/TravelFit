@@ -82,8 +82,12 @@ Approved. [Local acceptance and stale-state protection](LLD.md#guest-repair-inte
 
 ## Task 8.1 · Ordered shortlist optimization
 
-Engine-only implementation ready for review. [Selection rules and benchmark](LLD.md#ordered-shortlist-optimization). Four fixed-order occurrences, explicit directed legs, greedy baseline and complete subset search. [Phase 0 experiments](../research/phase06/bench.cjs) remain educational. No inferred travel facts.
+Engine-only baseline approved at a455464. [Selection rules and benchmark](LLD.md#ordered-shortlist-optimization). Four fixed-order occurrences, explicit directed legs, greedy baseline and complete subset search. [Phase 0 experiments](../research/phase06/bench.cjs) remain educational. No inferred travel facts.
 
-## Proposed Task 8.2 · Bounded backtracking and comparison
+## Task 8.2 · Bounded backtracking
 
-Keep the same four-visit input and ranking while implementing an include/exclude search with a deterministic node budget. Compare against exhaustive results, including cutoffs with and without incumbents. Only prune by proven bounds, initially when retained plus remaining priority is strictly below a feasible incumbent. Preserve separate evidence and coverage reporting. Never prune solely on a failed shortcut. No approval yet for this work, larger inputs, reordering or integration.
+Implemented for review. [Accounting, proof limits and measurements](LLD.md#bounded-backtracking). Explicit 1–15 nodes, unseeded traversal, strict priority pruning only. Limits remain four visits and three optional decisions.
+
+## Proposed Task 8.3 · Eight-visit engine validation
+
+Subject to approval, measure fixed-order selection at five through eight visits against the exhaustive reference. Seven optional visits imply at most 128 subsets and 255 decision nodes. Include difficult no-pruning, missing-shortcut and equal-priority cases. Check memory used by retained trial audits and latency before choosing a working budget. Keep the four-visit fallback if measured work is unsuitable. Defer ten visits (512 subsets, 1,023 nodes). Then prioritize a guest selection workflow with explicit priorities and alternative directed legs, a qualified preview and an independently audited selection. No larger limit, service or interface approved yet.

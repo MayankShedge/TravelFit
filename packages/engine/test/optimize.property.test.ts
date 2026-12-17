@@ -46,6 +46,18 @@ it("matches independent ordered subsets, costs, return times and priority for va
         // Stable sort preserves include-first traversal on ties.
         .sort((a,b)=>b.priority-a.priority || a.cost-b.cost || a.end-b.end);
       const full=optimize(data,snapshot,"exhaustive"), greedy=optimize(data,snapshot,"greedy");
+      const bounded=optimize(data,snapshot,"bounded",{nodeLimit:15});
+      expect(bounded.recommendation).toEqual(full.recommendation);
+      expect(bounded.status).toBe(full.status);
+      // Independently price every omitted subset, even infeasible ones. A complete
+      // traversal may only omit subsets strictly dominated on the primary objective.
+      const evaluated=new Set(bounded.trials.map(t=>t.selected.join()));
+      const skipped=subsets.filter(path=>!evaluated.has(path.map(i=>visits[i]!.key).join()));
+      expect(skipped).toHaveLength(bounded.tree.prunedSubsets);
+      for (const path of skipped) {
+        const ceiling=path.reduce((sum,i)=>sum+(items[i]!.mandatory || i===anchor%items.length ? 0 : items[i]!.priority),0);
+        expect(ceiling).toBeLessThan(bounded.recommendation!.priority);
+      }
       expect(full.search).toMatchObject({generated:subsets.length,audits:subsets.length,feasible:reference.length});
       expect(full.search.generated).toBeLessThanOrEqual(8);
       expect(greedy.search.generated).toBeLessThanOrEqual(4);

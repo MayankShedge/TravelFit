@@ -1,10 +1,12 @@
+import { backtrack, type NodeBudget, type TreeStats } from "./bounded.js";
 import { audit, type AuditResult, type Snapshot, type Trip } from "./audit.js";
 import type { Paise } from "./domain/money.js";
 import { addMinutes, type EpochMinute } from "./domain/time.js";
 import { VisitDateError } from "./schedule.js";
 import { indexShortlist, type Journey, type Shortlist } from "./shortlist.js";
 
-export type SelectionAlgorithm = "greedy" | "exhaustive";
+type Reference = "greedy" | "exhaustive";
+export type SelectionAlgorithm = Reference | "bounded";
 export interface Selection {
   readonly selected: readonly string[];
   readonly omitted: readonly string[];
@@ -29,13 +31,15 @@ type Decision =
 
 export type OptimizationResult = Decision & {
   readonly version: "ordered-1";
-  readonly algorithm: SelectionAlgorithm;
   readonly objective: "max_priority_min_upper_cost_earliest_upper_return_original_order";
   readonly mandatory: readonly string[];
   readonly trials: readonly Trial[];
   readonly search: Readonly<Record<Trial["status"] | "theoretical" | "generated" | "constructed" | "audits", number>
     & { complete: boolean; evidenceLimited: boolean }>;
-};
+} & (
+  | { readonly algorithm: Reference }
+  | { readonly algorithm: "bounded"; readonly tree: TreeStats }
+);
 
 function better(a: Selection, b: Selection) {
   if (a.priority !== b.priority) return a.priority > b.priority;
@@ -101,12 +105,18 @@ function evaluate(input: Shortlist, snapshot: Snapshot, edges: ReadonlyMap<strin
   return { selected, status:"feasible", choice };
 }
 
-export function optimize(input: Shortlist, snapshot: Snapshot, algorithm: SelectionAlgorithm): OptimizationResult {
+export function optimize(input: Shortlist, snapshot: Snapshot, algorithm: Reference):
+  Extract<OptimizationResult, {algorithm: Reference}>;
+export function optimize(input: Shortlist, snapshot: Snapshot, algorithm: "bounded", budget: NodeBudget):
+  Extract<OptimizationResult, {algorithm: "bounded"}>;
+export function optimize(input: Shortlist, snapshot: Snapshot, algorithm: SelectionAlgorithm,
+  budget?: NodeBudget): OptimizationResult {
   const { mandatory, optional, edges } = indexShortlist(input,snapshot);
   const theoretical = 2 ** optional.length;
   const trials: Trial[] = [];
   const counts = { missing:0, invalid:0, infeasible:0, uncertain:0, feasible:0 };
   let best: Selection | null = null;
+  let improvements = 0;
 
   // Bit positions refer to optional occurrences in input order, never priority order.
   function attempt(mask: number) {
@@ -123,34 +133,45 @@ export function optimize(input: Shortlist, snapshot: Snapshot, algorithm: Select
     trials.push(Object.freeze(trial));
     counts[trial.status]++;
     if (trial.status !== "feasible") return false;
-    if (!best || better(trial.choice,best)) best = trial.choice;
+    if (!best || better(trial.choice,best)) {
+      best = trial.choice;
+      improvements++;
+    }
     return true;
   }
 
-  if (algorithm === "exhaustive") {
+  const priorityOrder = () => optional.map((i,bit) => ({ bit, priority:input.visits[i]!.priority! }))
+    .sort((a,b) => b.priority-a.priority || a.bit-b.bit);
+
+  let strategy: {algorithm:Reference} | {algorithm:"bounded"; tree:TreeStats};
+  if (algorithm === "bounded") {
+    if (!budget) throw new TypeError("Bounded search requires a node budget");
+    const stats = backtrack(priorityOrder(),budget,attempt,() => best?.priority);
+    strategy = { algorithm, tree:Object.freeze({ ...stats, improvements }) };
+  } else if (algorithm === "exhaustive") {
     for (let mask=0; mask<theoretical; mask++) attempt(mask);
+    strategy = { algorithm };
   } else if (algorithm === "greedy") {
     let retained = 0;
     attempt(retained);
-    const order = optional.map((i,bit) => ({ bit, priority:input.visits[i]!.priority! }))
-      .sort((a,b) => b.priority-a.priority || a.bit-b.bit);
     // Keep trying individual additions even if the mandatory route was blocked.
-    for (const {bit} of order) {
+    for (const {bit} of priorityOrder()) {
       const next = retained | (1 << bit);
       if (attempt(next)) retained = next;
     }
+    strategy = { algorithm };
   } else throw new TypeError("Unknown selection algorithm");
 
   const generated = trials.length, constructed = generated-counts.missing;
-  const complete = generated === theoretical;
+  const complete = strategy.algorithm === "bounded" ? !strategy.tree.exhausted : generated === theoretical;
   const evidenceLimited = counts.missing + counts.uncertain > 0;
-  const proof = algorithm === "exhaustive" && complete && !evidenceLimited && !counts.invalid;
+  const proof = algorithm !== "greedy" && complete && !evidenceLimited && !counts.invalid;
   const decision: Decision = best
     ? { status:proof ? "proven_optimum" : "best_known", recommendation:best }
     : { status:proof ? "proven_infeasible" : algorithm === "greedy" ? "greedy_miss" : "none_found",
         recommendation:null };
   return Object.freeze({
-    ...decision, version:"ordered-1", algorithm, mandatory:Object.freeze(mandatory),
+    ...decision, ...strategy, version:"ordered-1", mandatory:Object.freeze(mandatory),
     objective:"max_priority_min_upper_cost_earliest_upper_return_original_order",
     trials:Object.freeze(trials),
     search:Object.freeze({ ...counts, theoretical, generated, constructed, audits:constructed, complete, evidenceLimited }),

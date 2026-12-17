@@ -34,3 +34,17 @@ export function shortlist(count=4) {
 export function without(input:Shortlist, from:string, to:string): Shortlist {
   return {...input,journeys:input.journeys.filter(j => j.from!==from || j.to!==to)};
 }
+
+// Priority order explores B alone (10) before A+C (5+5). Each pair with B exceeds the cap.
+export function equalPriority(bFee=100000, returnMinutes=65) {
+  const fixture=shortlist();
+  const {visits,entries,journeys}=fixture;
+  for (const [i,row] of visits.entries()) {
+    if (!i) continue;
+    visits[i]={...row,kind:"optional",priority:i===2 ? 10 : 5};
+    entries.set(row.visit.id,{...entries.get(row.visit.id)!,fee:supplied(i===2 ? bFee : 50000)});
+  }
+  const back=journeys.findIndex(e=>e.from==="B" && e.to==="end");
+  journeys[back]={...journeys[back]!,leg:{duration:duration(returnMinutes),cost:supplied(0)}};
+  return fixture;
+}

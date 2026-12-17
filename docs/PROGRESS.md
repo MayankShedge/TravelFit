@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Repair closed · Task 8.1 implemented for review**
+**17 December 2026 · Task 8.1 approved · Task 8.2 implemented for review**
 
-D106–D107. Clean baseline 4cf6a61 matching origin/main. [Ordered selection](LLD.md#ordered-shortlist-optimization) uses explicit applicable journeys and one audit snapshot. Greedy priority 10 vs exhaustive 14 in the counterexample. Missing shortcuts can prevent proof even after all masks are visited. [Local benchmark](LLD.md#local-selection-measurements). No optimizer service, UI, reordering or pruning. Review Task 8.1 and [proposed Task 8.2](ROADMAP.md) before implementation.
+D108–D109. Started clean at a455464 matching origin/main. [Bounded selection](LLD.md#bounded-backtracking) uses 1–15 nodes, strict priority pruning and the original leaf evaluator. [Measurements](LLD.md#three-strategy-measurements) show priority 10 at eight nodes and proven 14 at thirteen for the counterexample. Four-visit limit unchanged. Review Task 8.2 and [proposed Task 8.3](ROADMAP.md) before proceeding.
 
-622 passed (29 contracts, 159 engine including 24 new, 304 API, 45 web, 14 schema, 38 database, 27 original + 6 repair Chrome). Independent selection property ran 200 cases. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 restrictions OK, six migration hashes matched, seven development tables empty. Offline mock 26 structured, 25 accepted, 28/65 supplied. Provider keys unset, startup extraction disabled. Credential file ignored and 0600. Benchmark output ignored under root dist. No live model calls, new dependencies, migrations, staging, commit or push.
+635 passed (29 contracts, 172 engine, 304 API, 45 web, 14 schema, 38 database, 27 original + 6 repair Chrome). 13 new registered tests. Independent seed 8101 covers 200 complete cases, seed 8202 covers 100 evidence cases × 15 budgets. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 restrictions OK, six matching migration hashes and seven empty development tables. Offline mock 26 structured, 25 accepted, 28/65 supplied. Provider keys unset, extraction disabled. Credential file ignored and 0600. Benchmark compiled under ignored root dist/ordered82 outside test discovery. No live calls, dependencies added, migrations, staging, commit or push.
 
 ## Historical checkpoints
 

@@ -467,3 +467,37 @@ nvm use
 node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --rootDir packages/engine --noEmit false --noEmitOnError --outDir dist/ordered81
 node dist/ordered81/test/optimize.benchmark.js
 ```
+
+## Bounded backtracking
+
+Use `optimize(input, snapshot, "bounded", {nodeLimit: 15})`. The limit is a required integer 1–15. Existing three-argument greedy and exhaustive calls remain available. [Traversal](../packages/engine/src/bounded.ts) starts without a seed. Decide optional visits by descending priority, original position on ties, include before exclude. Masks still denote original positions. [Selection](../packages/engine/src/optimize.ts) constructs trips only at completed leaves. The first feasible result and each later lexicographic improvement count once.
+
+With k optional occurrences there are 2^k subsets and 2^(k+1) − 1 nodes at depth up to k. Entering any node costs one, including the root, evaluated leaf or pruned root. A leaf uses no extra node for its audit. A pruned root excludes 2^(k − depth) subsets without entering descendants. At the limit, stop before the next entry. Exhaustion requires unaccounted subsets, so completing on the last allowed node is valid.
+
+- tree.visited = internal decisions expanded + evaluated leaves + pruned roots.
+- search.theoretical = leaves + prunedSubsets + unvisitedSubsets. The last term is budget-limited work.
+- search.generated = leaves = missing + constructed. Constructed = audits = feasible + infeasible + uncertain + invalid. Only evaluated leaves appear in trials.
+
+All optional priorities are positive. Including every undecided occurrence maximizes possible additional priority before constraints. Prune only if retained plus remaining is strictly below the incumbent priority. An illustrative 8 + 4 + 5 = 17 cannot beat 20. At equality, cost, return or original order may still improve. The equal-priority fixture explores B (10) before A+C (5+5). No shortcut, deadline, cost or other feasibility-based pruning. A blocked direct journey may become evaluable via two intermediate visits.
+
+Proof requires completed coverage and no evaluated missing, uncertain or invalid trials. Dominated subsets cannot win even with perfect evidence. Their evidence is unverified and excluded from classification counts. Thus bounded can prove the same winning selection where exhaustive explicitly encountered a dominated gap and conservatively withheld proof. A cutoff returns best_known or none_found regardless of incumbent quality. A complete, conclusive search with no feasible result proves infeasibility only in this fixed domain.
+
+After input indexing and O(k log k) sorting, work is O(visited + leaves × (n + audit cost)). Worst case visits the full binary tree. Stack depth is O(k), plus existing leaf traces. No wall-clock cutoff. [Scenario tests](../packages/engine/test/bounded.test.ts) cover strict ties, limits and non-monotonic routes. [Independent arithmetic](../packages/engine/test/optimize.property.test.ts) checks 200 cases (seed 8101) and directly sums each omitted subset to verify strict dominance. [Evidence cases](../packages/engine/test/bounded.property.test.ts) check 100 inputs (seed 8202) at all 15 budgets against exhaustive trials, including repeatability and audit replay.
+
+### Three-strategy measurements
+
+17 December 2026, Apple M4 macOS arm64, Node 24.24.0. Same [benchmark](../packages/engine/test/optimize.benchmark.ts) and commands as above with output folder `dist/ordered82`. Each cell gives generated/audits, priority/upper rupees/latest minutes after 09:00, median/p95 ms. 20 warmups and 200 samples per row and strategy. Bounded uses 15 nodes unless specified. Final column gives visited/pruned subsets/budget-unvisited subsets.
+
+| Fixture | Greedy | Exhaustive | Bounded | Tree |
+|---|---|---|---|---|
+| Anchor | 1/1 · 0/0/25 · .0133/.0258 | 1/1 · 0/0/25 · .0113/.0279 | 1/1 · 0/0/25 · .0083/.0123 | 1/0/0 |
+| Pair | 2/2 · 10/900/85 · .0197/.0240 | 2/2 · 10/900/85 · .0198/.0337 | 1/1 · 10/900/85 · .0116/.0185 | 3/1/0 |
+| All fit | 4/4 · 24/1900/205 · .0428/.0805 | 8/8 · 24/1900/205 · .0733/.1185 | 1/1 · 24/1900/205 · .0175/.0255 | 7/7/0 |
+| Counterexample | 4/4 · 10/900/85 · .0421/.0851 | 8/8 · 14/1000/205 · .0775/.1245 | 5/5 · 14/1000/205 · .0537/.0860 | 13/3/0 |
+| Tie | 4/4 · 10/1000/205 · .0363/.0517 | 8/8 · 10/1000/205 · .0708/.1002 | 5/5 · 10/1000/205 · .0509/.0792 | 13/3/0 |
+| Missing | 4/4 · 10/900/85 · .0517/.2335 | 8/6 · 10/900/85 · .0551/.1033 | 5/4 · 10/900/85 · .0416/.0505 | 13/3/0 |
+| Deadline | 4/4 · none · .0331/.0496 | 8/8 · none · .0694/.1087 | 8/8 · none · .0687/.0988 | 15/0/0 |
+| Counterexample, 7 nodes | same | same | 3/3 · none · .0333/.0517 | 7/0/5 |
+| Counterexample, 8 nodes | same | same | 4/4 · 10/900/85 · .0420/.0527 | 8/0/4 |
+
+Greedy returns best_known except deadline (greedy_miss). Exhaustive and full-budget bounded return proven_optimum except missing (best_known) and deadline (proven_infeasible). Restricted runs return none_found then best_known. Only bounded uses decision nodes. All exhaustive and full-budget bounded traversals completed. Greedy covers all subsets for anchor and pair only. Small local samples cannot establish larger-domain throughput or a universal speedup.
