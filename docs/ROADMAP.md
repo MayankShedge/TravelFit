@@ -74,8 +74,16 @@ Approved. [Preview contract](API.md#guest-repair-service-contract) and [HTTP mea
 
 ## Task 7.4 · Repair recommendations and explicit acceptance UI
 
-Implemented for review. [Local acceptance and stale-state protection](LLD.md#guest-repair-interface). Existing resource limits retained.
+Approved. [Local acceptance and stale-state protection](LLD.md#guest-repair-interface). Existing resource limits retained.
 
-**Proposed Task 7.5 — Full-stack repair acceptance checkpoint.** Verify the complete guest workflow against ordinary startup and the isolated synthetic environment, including stale requests, consent, partial results, accessibility, quota recovery, fresh audit failure and catalogue regressions. Review release evidence and outstanding risks. Await approval.
+## Task 7.5 · Single-visit repair acceptance
 
-**Scaling backlog.** Consider worker-thread isolation if measured contention warrants it. Requires separate approval.
+[Local verification complete](LLD.md#repair-acceptance). Await owner closure. No further repair development scheduled. Consider worker isolation only if observed contention warrants separate approval.
+
+## Proposed Task 8.1 · Ordered shortlist optimization
+
+Engine and fictional tests only. Retain the supplied order and fixed starts for up to four visits. Require at least one mandatory anchor, preserve all locked commitments, and accept explicit optional priorities. Keep the solo cap, deadline, breaks, fees, extras and operating constraints. Each usable route requires its own directed legs by occurrence including home, with duration and cost valid for the departure context. Skipping B in A → B → C requires A → C. Never infer it from the old legs.
+
+Implement deterministic greedy selection by descending priority with original position breaking ties. Replay candidates through audit. Compare against an independent subset enumeration (at most eight subsets with one anchor). A greedy miss proves nothing. Rank fully checked routes by summed optional priority, then lower upper cost, earlier upper return and original ordinal sequence. Track missing edges and uncertain audits separately. Claim optimality or infeasibility only after complete, decisive coverage of the declared space. Include a greedy counterexample, missing shortcut and unknown-cost tests.
+
+Later proposals may add explicit timing windows and reordering, increasing up to 2^n subsets to a sum of permutations. Use deterministic node budgets, report the best incumbent and any cutoff, and prune only by proven bounds such as insufficient remaining priority. Arbitrary directed costs need not obey the triangle inequality. [Phase 0 experiments](../research/phase06/bench.cjs) used synthetic geometry and simplified costs. Reuse their comparison approach only. No implementation authorized.

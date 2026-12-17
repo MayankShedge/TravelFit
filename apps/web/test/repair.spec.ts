@@ -56,11 +56,17 @@ async function preview(p:Page,minutes="20") {
 
 test("real complete repair changes one start and freshly audits", async ({page:p}) => {
   const original = await conflict(p);
+  const sent = p.waitForRequest(r => r.url().endsWith("/guest-repairs") && r.method()==="POST");
   await capture(p,"01-conflict",".guest-summary");
   await delay(p).selectOption("20");
   await capture(p,"02-permission");
   const result = await preview(p);
+  expect((await sent).postDataJSON()).toEqual({itinerary:original,flexibility:[{id:"v1",maxDelayMinutes:20}]});
   expect(result.outcome).toBe("meets_checked");
+  expect(result.proposal?.change).toEqual({id:"v1",delayMinutes:15,
+    from:original.stops[0]!.start,to:original.date+"T09:15+05:30"});
+  expect(result.proposal?.resolved).toContainEqual({code:"LATE_ARRIVAL",path:"stops[0].start"});
+  await expect(p.locator(".suggestion")).toContainText("under your assumptions");
   const panel = p.locator(".suggestion");
   for (const text of ["9:00 AM","9:15 AM","Delay of 15 min","Resolved by this change"]) await expect(panel).toContainText(text);
   await expect(field(p,"v0.start")).toHaveValue("09:00");
@@ -73,9 +79,14 @@ test("real complete repair changes one start and freshly audits", async ({page:p
   const pending = response(p,"/guest-audits");
   await accept(p).press("Enter");
   const fresh = await pending;
-  original.stops[0]!.start = original.date+"T09:15+05:30";
-  expect(fresh.request().postDataJSON()).toEqual(original);
-  expect(guestAuditResponse.parse(await fresh.json()).verdict).toBe("meets_checked");
+  const expected = structuredClone(original);
+  expected.stops[0]!.start = original.date+"T09:15+05:30";
+  expect(fresh.request().postDataJSON()).toEqual(expected);
+  const checked = guestAuditResponse.parse(await fresh.json());
+  expect(checked.verdict).toBe("meets_checked");
+  expect(checked.findings.every(f => f.status === "advisory")).toBe(true);
+  // Independent evaluation time may differ. All other public audit fields must agree.
+  expect(checked).toEqual({...result.proposal!.candidate,asOf:checked.asOf});
   await expect(p.getByText(/Updated trip checked/)).toBeVisible();
   await expect(field(p,"v0.start")).toHaveValue("09:15");
   await expect(accept(p)).toHaveCount(0);
@@ -101,30 +112,41 @@ test("real insufficient permission gives a bounded explanation and dismissal",as
   expect((await preview(p,"14")).outcome).toBe("exhausted");
   await expect(p.locator(".suggestion")).toContainText("within your limits");
   await expect(accept(p)).toHaveCount(0);
-  await button(p,"Dismiss").click();
+  await button(p,"Dismiss").press("Enter");
   await expect(suggest(p)).toBeFocused();
   await expect(field(p,"v0.start")).toHaveValue("09:00");
 });
 
 test("real repeated name repair keeps the edit on failed fresh audit (mock 503)",async ({page:p}) => {
-  await conflict(p,"repeat");
+  const original = await conflict(p,"repeat");
   await preview(p);
   await expect(p.locator(".suggestion")).toContainText("Visit 1 · Hill garden");
   await p.route("**/guest-audits",r => r.fulfill({status:503,json:{
     code:"AUDIT_BUSY",message:"Busy",requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"}}),{times:1});
-  await accept(p).click();
+  const submissions: unknown[] = [];
+  p.on("request",r => {
+    if (r.url().endsWith("/guest-audits") && r.method()==="POST") submissions.push(r.postDataJSON());
+  });
+  await accept(p).evaluate(el => { (el as HTMLButtonElement).click(); (el as HTMLButtonElement).click(); });
   await expect(p.getByText(/retry the updated audit/)).toBeVisible();
   await expect(field(p,"v0.start")).toHaveValue("09:15");
   await expect(field(p,"v1.start")).toHaveValue("11:00");
   await expect(p.locator(".guest-summary")).toHaveCount(0);
+  const expected = structuredClone(original);
+  expected.stops[0]!.start = original.date+"T09:15+05:30";
+  expect(submissions).toEqual([expected]);
   await button(p,"Check my trip").click();
   await expect(p.getByText(/Updated trip checked/)).toBeVisible();
+  expect(submissions).toEqual([expected,expected]);
 });
 
 test("intercepted rate limit, cancellation and late response after budget edit",async ({page:p}) => {
   await conflict(p);
   await delay(p).selectOption("20");
   let attempts = 0;
+  const stale = barrier();
+  const held = barrier();
+  const released = barrier();
   const gate = barrier();
   const done = barrier();
   const started = barrier();
@@ -132,6 +154,14 @@ test("intercepted rate limit, cancellation and late response after budget edit",
     attempts++;
     if (attempts===1) return route.fulfill({status:429,headers:{"Retry-After":"42","Access-Control-Expose-Headers":"Retry-After"},json:{
       code:"RATE_LIMITED",message:"Busy",requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"}});
+    if (attempts===2) {
+      held.resolve();
+      await stale.promise;
+      try { await route.fulfill({status:503,json:{
+        code:"REQUEST_TIMEOUT",message:"Late",requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"}}); }
+      finally { released.resolve(); }
+      return;
+    }
     const real = await route.fetch();
     started.resolve();
     await gate.promise;
@@ -140,15 +170,22 @@ test("intercepted rate limit, cancellation and late response after budget edit",
   await suggest(p).click();
   await expect(p.locator(".repair [role=alert]")).toContainText("42 seconds");
   expect(attempts).toBe(1);
-  await suggest(p).click();
+  await suggest(p).evaluate(el => { (el as HTMLButtonElement).click(); (el as HTMLButtonElement).click(); });
+  await held.promise;
+  await expect(p.locator(".repair [role=status]")).toContainText("Checking permitted delays");
+  await delay(p).selectOption("21");
+  await suggest(p).press("Enter");
   await started.promise;
+  stale.resolve();
+  await released.promise;
+  await expect(p.locator(".repair [role=alert]")).toHaveCount(0);
   await expect(suggest(p)).toBeDisabled();
   await field(p,"budget").fill("123");
   gate.resolve();
   await done.promise;
   await expect(p.getByText(/Itinerary changed/)).toBeVisible();
   await expect(accept(p)).toHaveCount(0);
-  expect(attempts).toBe(2);
+  expect(attempts).toBe(3);
 });
 
 function barrier() {
@@ -156,3 +193,37 @@ function barrier() {
   const promise = new Promise<void>(done => { resolve = done; });
   return {promise,resolve};
 }
+
+test("ten locked occurrences support keyboard selection, literal names and replacement",async ({page:p}) => {
+  await p.setViewportSize({width:320,height:800});
+  await p.goto("/");
+  await button(p,"Custom itinerary").click();
+  await field(p,"date").fill("2026-12-20");
+  await field(p,"depart").fill("06:00");
+  await field(p,"deadline").fill("22:00");
+  await field(p,"budget").fill("500");
+  for (let i=0;i<10;i++) {
+    await button(p,"+ Add visit").click();
+    await expect(field(p,"v"+i+".name")).toBeFocused();
+    await field(p,"v"+i+".name").fill("<img src=x>"+"A".repeat(89));
+    await field(p,"v"+i+".start").fill(String(8+i).padStart(2,"0")+":00");
+    await p.locator(".visit summary").nth(i).click();
+    await field(p,"v"+i+".open").selectOption("time");
+    await field(p,"v"+i+".open.time").fill("18:00");
+  }
+  await button(p,"Check my trip").click();
+  await expect(p.locator(".repair select")).toHaveCount(10);
+  await expect(p.locator(".repair img")).toHaveCount(0);
+  const last = p.getByLabel("Maximum delay for visit 10",{exact:true});
+  // Native select type-ahead chooses the first “Up to” option without opening a platform menu.
+  await last.press("u");
+  await expect(last).toHaveValue("1");
+  await expect(p.getByLabel("Maximum delay for visit 1",{exact:true})).toHaveValue("0");
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await button(p,"Remove visit 10").click();
+  await expect(p.locator(".repair")).toHaveCount(0);
+  await button(p,"Load illustrative example").click();
+  await button(p,"Replace draft").click();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await expect(p.locator(".repair")).toHaveCount(0);
+});

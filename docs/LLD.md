@@ -411,3 +411,22 @@ node dist/repair73/apps/api/test/repair-http.benchmark.js
 Check the ticket and normalized inputs on completion and again before applying. Confirm occurrence, original start and authorized delay. Replace only that start, consume the token and dispatch the editor edit. React batches updates, so submit the new draft and next revision explicitly. A failed fresh check preserves the edit and offers manual retry. Dismissal preserves the original audit. No storage or server mutation.
 
 [Chrome tests](../apps/web/test/repair.spec.ts) use real guest audits and repairs with controlled interception for 429, a delayed response and a failed fresh audit. [Unit tests](../apps/web/test/repair.test.ts) use the deterministic service as a test-only oracle. Production JS 373.60 kB (114.05 gzip), CSS 23.20 kB (6.79 gzip), up 2.08 and 0.12 kB gzip from Task 7.3.
+
+### Repair acceptance
+
+17 December 2026 · Local evidence only. [Browser checks](../apps/web/test/repair.spec.ts) passed against ordinary startup with empty catalogue and the isolated demo. Controlled interception covered delayed responses, 429 and failed fresh audit. Separate loopback checks used real Express admission with an injected monotonic clock.
+
+| Area | Status | Evidence |
+|---|---|---|
+| Engine, ranking and evidence | Verified | [Independent reference](../packages/engine/test/repair.property.test.ts) over 80 spaced and 100 ranged cases, downstream cutoff rejection and immutable snapshot tests |
+| Service, revision and HTTP validation | Verified | Six endpoint outcomes, strict contracts, one clock, canonical input binding, malformed and boundary cases |
+| Preview, consent and fresh audit | Verified | 09:00 → 09:15 within 20 minutes. Entire payload equal except one start. Fresh report equal to candidate except permitted evaluation time |
+| Partial results | Verified | Budget overrun and unknown cutoff retained. Unknown-only preview requires confirmation. No proposal for locked, exhausted or no target |
+| Staleness and recovery | Verified | Permission and draft edits, older response released last, mode switch, replacement, deletion, duplicate clicks and manual retry with unchanged accepted payload |
+| Resource controls | Verified | Five attempts, sixth 429, ordinary audit 200, Retry-After 60 then 1, explicit retry at 60,000 ms succeeded. Global 31st rejected and recovery checked using simulated peers |
+| Credential independence and local privacy | Verified | No provider credentials, disabled extraction, sanitized request logs and no-store. No storage added |
+| Accessibility and responsive UI | Partially verified | Chrome 320/390/768/1280 widths, native select type-ahead, Enter, focus, status text, ten repeated 100-character literal names |
+| Cross-browser, devices, assistive technology and production capacity | Not verified | No WCAG or production claim |
+| CPU isolation | Deferred | [Existing measurements](#protected-http-measurements) still apply. Per-process admission cannot preempt work |
+
+The native select test uses type-ahead because ArrowDown alone left the original selection unchanged in local Chrome. Minor retry wording uses plural seconds even at one second. No runtime change.

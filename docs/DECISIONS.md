@@ -156,3 +156,5 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D101 | Owner authorized Task 7.3 preview-only guest repair HTTP integration. Retain five attempts per address and 30 admissions per app per rolling minute, 16 KiB, one original plus up to 300 candidate audits. No automatic changes, provider or persistence. Implementation awaits review. |
 | D102 | Owner approved Task 7.3 at 9aa24ef with 573 checks. Retain preview admission limits. Worker isolation remains a conditional scaling option. |
 | D103 | Owner authorized Task 7.4 guest-only opt-in delay recommendations, explicit local acceptance and fresh audit. Preserve stale-state guards and manual recovery. No persistence, catalogue repair or server mutation. Implementation awaits review. |
+| D104 | Owner approved Task 7.4 at 883ec2c, including separate local browser server sessions with production quotas preserved. |
+| D105 | Owner authorized Task 7.5 as final bounded single-visit acceptance. Keep existing resource policy and scope. Await closure review and separate approval for optimization. |
