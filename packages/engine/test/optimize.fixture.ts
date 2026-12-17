@@ -2,18 +2,18 @@ import { minutes, paise, RULES_VERSION, span, type CatalogueEntry, type Journey,
   type Occurrence, type Shortlist, type Snapshot } from "../src/index.js";
 import { at, duration, supplied } from "./audit.fixture.js";
 
-// Fictional anchor and optional A/B/C. Every forward pair has an explicit 5-minute free leg.
+// Fictional anchor and up to seven optionals. Every forward pair has an explicit 5-minute free leg.
 export function shortlist(count=4) {
   const entries = new Map<string,CatalogueEntry>();
   const snapshot: Snapshot = {version:"selection-fixture",asOf:"2026-12-19T12:00:00Z",
     rulesVersion:RULES_VERSION,entries,visitWindow:span(at(0),at(800))};
-  const visits = ["anchor","A","B","C"].slice(0,count).map((key,i):Occurrence => {
+  const visits = ["anchor","A","B","C","D","E","F","G"].slice(0,count).map((key,i):Occurrence => {
     const id = "site-"+key;
-    entries.set(id,{fee:supplied([0,90000,50000,50000][i]!),hours:{kind:"verified",refs:[id],value:{
+    entries.set(id,{fee:supplied([0,90000,50000,50000][i] ?? 0),hours:{kind:"verified",refs:[id],value:{
       closed:false,open:at(0),close:at(600),ticketCutoff:null,lastEntry:null,
     }}});
     const visit = {id,start:at(10+60*i),duration:duration(10),breakAfter:minutes(0)};
-    return i ? {key,visit,kind:"optional",priority:i===1 ? 10 : 7} : {key,visit};
+    return i ? {key,visit,kind:"optional",priority:i===1 ? 10 : i<=3 ? 7 : 1} : {key,visit};
   });
   const origin = "home", destination = "end";
   const journeys: Journey[] = [];
@@ -47,4 +47,16 @@ export function equalPriority(bFee=100000, returnMinutes=65) {
   const back=journeys.findIndex(e=>e.from==="B" && e.to==="end");
   journeys[back]={...journeys[back]!,leg:{duration:duration(returnMinutes),cost:supplied(0)}};
   return fixture;
+}
+
+// Only one optional fits. Later visits are cheaper at identical priority.
+export function tiedShortlist(count:number) {
+  const fixture=shortlist(count);
+  const {entries,visits,input}=fixture;
+  for (let i=1;i<count;i++) {
+    const row=visits[i]!;
+    visits[i]={...row,kind:"optional",priority:1};
+    entries.set(row.visit.id,{...entries.get(row.visit.id)!,fee:supplied(80000-5000*i)});
+  }
+  return {...fixture,input:{...input,cap:paise(80000)}};
 }

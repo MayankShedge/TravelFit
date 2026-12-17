@@ -433,7 +433,7 @@ The native select test uses type-ahead because ArrowDown alone left the original
 
 ## Ordered shortlist optimization
 
-Call [optimize](../packages/engine/src/optimize.ts) with a [Shortlist](../packages/engine/src/shortlist.ts), one immutable Snapshot and "greedy" or "exhaustive". Version ordered-1 covers 1–4 same-day occurrences, fixed starts and original order. A visit is mandatory unless marked optional with integer priority 1–100. This keeps explicit positive preferences comparable and caps the sum at 300. Require at least one mandatory occurrence. Invalid input throws, including duplicate IDs or arcs, unsupported dates, missing catalogue entries and malformed evidence. Use unresolved facts for unknown values.
+Call [optimize](../packages/engine/src/optimize.ts) with a [Shortlist](../packages/engine/src/shortlist.ts), one immutable Snapshot and "greedy" or "exhaustive". Version ordered-1 covers 1–8 same-day occurrences, fixed starts and original order. A visit is mandatory unless marked optional with integer priority 1–100. This keeps explicit positive preferences comparable and caps the sum at 700. Require at least one mandatory occurrence. Invalid input throws, including duplicate occurrence keys or arcs, unsupported dates, missing catalogue entries and malformed evidence. Use unresolved facts for unknown values.
 
 **Route projection.** Unique occurrence keys identify nodes. Visit IDs address snapshot entries and may repeat. Separate IDs allow different assumptions for repeated places. Origin and destination may coincide. Each directed pair has at most one leg and an inclusive departure window. Missing edges block construction. A → C must be supplied to skip B in A → B → C. Reverse edges and summed legs cannot substitute. There is no explicit unavailable-edge state. Retained stops preserve duration, start and following break, even after the last visit. Removed stops lose their break and fee. Fixed extras persist. Only required legs are charged. Audit paths use subset positions, mapped to selected keys and zero-based original ordinals. The returned trip shares readonly input facts.
 
@@ -441,9 +441,9 @@ Call [optimize](../packages/engine/src/optimize.ts) with a [Shortlist](../packag
 
 **Search.** Greedy tests mandatory visits first, then tries each optional once by descending priority and original position. Keep an addition only on a checked pass. Continue after a blocked or conflicting base. Two additions can jointly restore connectivity even when neither succeeds alone. Exhaustive visits every optional bit mask with no pruning. Compare feasible choices by higher priority sum, lower upper expense in paise, earlier upper return in epoch minutes, then lexicographically earlier original ordinals. No weighted trade against constraints.
 
-**Accounting.** For k optional visits, theoretical = 2^k. Generated counts distinct trials. Complete means generated equals theoretical. Missing counts blocked subsets once regardless of missing edge count. Constructed = generated − missing. Audits count invocations, including invalid dated projections rejected by VisitDateError. Constructed = feasible + infeasible + uncertain + invalid. EvidenceLimited flags encountered missing or uncertain trials only. Invalid also blocks proof. Greedy returns best_known or greedy_miss, even if coverage happens to be complete. Exhaustive returns proven_optimum or proven_infeasible only when all trials are decisive. Otherwise return best_known or none_found. No proof extends beyond these inputs, order, timing, evidence and rules.
+**Accounting.** For k optional visits, theoretical = 2^k. Generated counts distinct trials. For greedy and exhaustive, complete means generated equals theoretical. Missing counts blocked subsets once regardless of missing edge count. Constructed = generated − missing. Audits count invocations, including invalid dated projections rejected by VisitDateError. Constructed = feasible + infeasible + uncertain + invalid. EvidenceLimited flags encountered missing or uncertain trials only. Invalid also blocks proof. Greedy returns best_known or greedy_miss, even if coverage happens to be complete. Exhaustive returns proven_optimum or proven_infeasible only when all trials are decisive. Otherwise return best_known or none_found. No proof extends beyond these inputs, order, timing, evidence and rules.
 
-**Cost.** With n visits, E edges and A the cost of one audit, graph setup takes O(n + E) for bounded evidence. Greedy sorts in O(k log k) and runs k + 1 trials. Exhaustive runs 2^k. Each trial costs O(n + A) or less when blocked. Returned traces retain feasible audits and selected keys, so output memory grows with the number of trials. Four visits cap exhaustive work at eight and provide a reference for future pruning.
+**Cost.** With n visits, E edges and A the cost of one audit, graph setup takes O(n + E) for bounded evidence. Greedy sorts in O(k log k) and runs k + 1 trials. Exhaustive runs 2^k. Each trial costs O(n + A) or less when blocked. Returned traces retain feasible audits and selected keys, so output memory grows with the number of trials. Eight visits cap exhaustive work at 128, preserving a reference independent of pruning.
 
 ### Local selection measurements
 
@@ -470,7 +470,7 @@ node dist/ordered81/test/optimize.benchmark.js
 
 ## Bounded backtracking
 
-Use `optimize(input, snapshot, "bounded", {nodeLimit: 15})`. The limit is a required integer 1–15. Existing three-argument greedy and exhaustive calls remain available. [Traversal](../packages/engine/src/bounded.ts) starts without a seed. Decide optional visits by descending priority, original position on ties, include before exclude. Masks still denote original positions. [Selection](../packages/engine/src/optimize.ts) constructs trips only at completed leaves. The first feasible result and each later lexicographic improvement count once.
+Use `optimize(input, snapshot, "bounded", {nodeLimit: 15})`. The limit is a required integer 1–255. Existing three-argument greedy and exhaustive calls remain available. [Traversal](../packages/engine/src/bounded.ts) starts without a seed. Decide optional visits by descending priority, original position on ties, include before exclude. Masks still denote original positions. [Selection](../packages/engine/src/optimize.ts) constructs trips only at completed leaves. The first feasible result and each later lexicographic improvement count once.
 
 With k optional occurrences there are 2^k subsets and 2^(k+1) − 1 nodes at depth up to k. Entering any node costs one, including the root, evaluated leaf or pruned root. A leaf uses no extra node for its audit. A pruned root excludes 2^(k − depth) subsets without entering descendants. At the limit, stop before the next entry. Exhaustion requires unaccounted subsets, so completing on the last allowed node is valid.
 
@@ -501,3 +501,46 @@ After input indexing and O(k log k) sorting, work is O(visited + leaves × (n + 
 | Counterexample, 8 nodes | same | same | 4/4 · 10/900/85 · .0420/.0527 | 8/0/4 |
 
 Greedy returns best_known except deadline (greedy_miss). Exhaustive and full-budget bounded return proven_optimum except missing (best_known) and deadline (proven_infeasible). Restricted runs return none_found then best_known. Only bounded uses decision nodes. All exhaustive and full-budget bounded traversals completed. Greedy covers all subsets for anchor and pair only. Small local samples cannot establish larger-domain throughput or a universal speedup.
+
+## Eight-visit validation
+
+Task 8.3 raises only the engine limits. Each additional optional occurrence doubles the choices. Seven optional visits yield 128 leaves plus 127 internal decisions. Without a feasible incumbent there is no pruning. Missing direct legs or expensive returns can be replaced by adding stops, so partial infeasibility cannot safely cut a branch.
+
+For n occurrences the validated list accepts 0 through n(n+1) unique journeys. Eight allow 8 outbound, 8 return and 56 directed inter-visit entries (72 total). Only 28 inter-visit directions follow the order, giving 44 possible forward legs before mandatory restrictions. Each new visit can connect to every earlier one. Never require all pairs. In the sparse chain regression all nine consecutive legs are necessary together. Greedy misses, exhaustive encounters 127 gaps, bounded proves the all-in winner after one audit and seven dominated roots.
+
+[Scaling tests](../packages/engine/test/scaling.test.ts) and [independent checks](../packages/engine/test/scaling.property.test.ts) add 40 inputs per size 5–8, seeds 8305–8308. Include-first enumeration prices each route and checks fixed starts arithmetically. Compare all three strategies, one sampled smaller limit and 255, replay incumbents, check input stability and sum priorities for every omission after full coverage. Earlier seeds remain unchanged.
+
+### Local scaling results
+
+17 December 2026 · Apple M4 macOS arm64 · Node 24.24.0. [Synthetic benchmark](../packages/engine/test/scaling.benchmark.ts) runs 20 warmups then 100 timed calls per row, including validation through result creation. Timings in ms, median / nearest-rank p95 / max. Reproduce all 104 rows from root, including individual limits, counts, objectives and serialized bytes, under ignored output outside test discovery.
+
+```sh
+nvm use
+node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --rootDir packages/engine --noEmit false --noEmitOnError --outDir dist/ordered83 &&
+node dist/ordered83/test/scaling.benchmark.js > dist/ordered83/measurements.txt
+```
+
+Eight visits, bounded limit 255. All completed, zero unvisited or invalid. Constructed equals audits. Counts show feasible / infeasible / missing / uncertain. Objective gives priority / upper paise / latest minutes after 09:00. Greedy and exhaustive columns give comparative median ms.
+
+| Case | Nodes / leaves / audits / pruned subsets | Counts | Objective | Status | Bounded ms | Greedy / exhaustive |
+|---|---|---|---|---|---|---|
+| All fit | 15/1/1/127 | 1/0/0/0 | 28/190000/445 | proven_optimum | .0310/.0335/.0505 | .1057/1.4864 |
+| Zero cap | 233/113/113/15 | 1/112/0/0 | 4/0/445 | proven_optimum | 1.2889/1.3516/1.4826 | .0749/1.4200 |
+| Deadline +85 | 205/90/90/38 | 1/89/0/0 | 10/90000/85 | proven_optimum | 1.0890/1.3801/1.8404 | .0728/1.4116 |
+| ₹1,000 cap | 119/50/50/78 | 2/48/0/0 | 18/100000/445 | proven_optimum | .6417/.6888/.7188 | .0855/1.4346 |
+| Tie | 255/127/127/1 | 7/120/0/0 | 1/45000/445 | proven_optimum | 1.4109/1.4810/1.5470 | .0730/1.4136 |
+| Missing anchor → B | 141/65/49/63 | 1/48/16/0 | 14/90000/445 | best_known | .6280/.6720/.7322 | .0856/1.0891 |
+| Unknown extras | 255/128/128/0 | 0/0/0/128 | — | none_found | 1.3919/1.4511/1.5006 | .0611/1.3863 |
+| Deadline +24 | 255/128/128/0 | 0/128/0/0 | — | proven_infeasible | 1.4086/1.4589/1.5150 | .0616/1.4143 |
+
+**Budget recommendation.** Explicit 255 for a future eight-visit preview. At limits 15/31/63/127/255, the impossible case used 5/14/30/63/128 audits with medians .0912/.2113/.4041/.7692/1.4086 ms. Only 255 proved infeasibility. The first three budgets found only the all-fit winner across the eight scenarios. At 127 the zero cap, +85 deadline and tie still had no incumbent. In the ₹1,000 case greedy kept 14. Bounded found 14 at 102 nodes, 18 at 113 and proved 18 at 119. The full allowance preserves quality without charging unused nodes. Synchronous calls can still queue on the event loop. Local synthetic timings establish no production capacity.
+
+**Retention.** Trials / UTF-8 JSON bytes measured outside timing. Each feasible trial holds a full selection and audit. Other trials hold compact diagnostics.
+
+| Visits / optional / subsets / nodes | Fit exhaustive | Fit bounded | Impossible bounded | Unknown bounded |
+|---|---|---|---|---|
+| 4/3/8/15 | 8/73672 | 1/22562 | 8/972 | 8/1092 |
+| 6/5/32/63 | 32/334407 | 1/31221 | 32/2355 | 32/2859 |
+| 8/7/128/255 | 128/1572713 | 1/39881 | 128/8253 | 128/10293 |
+
+JSON repeats shared facts and the recommendation, and excludes runtime object overhead. These are size proxies only. Trace space can grow with subsets times per-route detail even though recursion depth grows linearly. Preserve diagnostic records for independent comparisons at this ceiling. Avoid transporting or caching full traces. Actual heap peaks, concurrent load and larger evidence payloads remain unmeasured.

@@ -86,8 +86,15 @@ Engine-only baseline approved at a455464. [Selection rules and benchmark](LLD.md
 
 ## Task 8.2 · Bounded backtracking
 
-Implemented for review. [Accounting, proof limits and measurements](LLD.md#bounded-backtracking). Explicit 1–15 nodes, unseeded traversal, strict priority pruning only. Limits remain four visits and three optional decisions.
+Approved at 8e81ccc. [Accounting, proof limits and measurements](LLD.md#bounded-backtracking). Explicit 1–15 nodes, unseeded traversal, strict priority pruning only. Originally four visits and three optional decisions. See the revised bounds below.
 
-## Proposed Task 8.3 · Eight-visit engine validation
+## Task 8.3 · Eight-visit engine validation
 
-Subject to approval, measure fixed-order selection at five through eight visits against the exhaustive reference. Seven optional visits imply at most 128 subsets and 255 decision nodes. Include difficult no-pruning, missing-shortcut and equal-priority cases. Check memory used by retained trial audits and latency before choosing a working budget. Keep the four-visit fallback if measured work is unsuitable. Defer ten visits (512 subsets, 1,023 nodes). Then prioritize a guest selection workflow with explicit priorities and alternative directed legs, a qualified preview and an independently audited selection. No larger limit, service or interface approved yet.
+Authorized, implemented for review. [Measurements and limits](LLD.md#eight-visit-validation). Stop engine scaling at eight. Recommend an explicit 255-node allowance for the future preview, pending approval.
+
+## Proposed Task 8.4 · Guest optimization contracts and application service
+
+- Reuse the guest draft and immutable evidence snapshot. Require stable occurrence keys, mandatory by default and explicit priorities for optional visits. Reject more than eight for selection without truncating audit or repair inputs.
+- Match the original n+1 legs by ordered endpoints including occurrence and location identity, as in [draft routing](../apps/web/src/draft.ts). Confirm departure applicability where the draft lacks a window. Recheck the entire projected interval after breaks. Invalidate stale assumptions on edits.
+- Consider only forward pairs with no intervening mandatory stop, including home boundaries. Accept partial alternatives. Ask first about missing pairs encountered in competitive trials. Distinguish absent links, unknown values and inapplicable evidence. Never infer a shortcut or require a full matrix.
+- Return a bounded preview with selected and omitted keys, objective, proof limits, search counts and deduplicated evidence gaps. Bind it to the draft revision, constraints, permissions, journey windows and values, snapshot, rules and search settings. Test stale inputs, partial routes and audit replay. Defer HTTP, UI and explicit acceptance with fresh audit to later approval.

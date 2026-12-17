@@ -1,3 +1,8 @@
+import { MAX_OCCURRENCES } from "./shortlist.js";
+
+// At least one mandatory occurrence leaves at most n-1 binary decisions.
+const MAX_NODES = 2 ** MAX_OCCURRENCES - 1;
+
 export interface NodeBudget {
   readonly nodeLimit: number;
 }
@@ -18,9 +23,9 @@ export interface TreeStats extends NodeBudget {
 export function backtrack(order: readonly { bit: number; priority: number }[], budget: NodeBudget,
   attempt: (mask: number) => void, incumbent: () => number | undefined): Omit<TreeStats,"improvements"> {
   const limit = budget?.nodeLimit;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 15 ||
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_NODES ||
       Array.isArray(budget) || Object.keys(budget).some(key => key !== "nodeLimit")) {
-    throw new RangeError("Expected a node limit from 1 to 15");
+    throw new RangeError(`Expected a node limit from 1 to ${MAX_NODES}`);
   }
   let visited = 0, internal = 0, leaves = 0, prunedRoots = 0, prunedSubsets = 0;
   const theoretical = 2 ** order.length;

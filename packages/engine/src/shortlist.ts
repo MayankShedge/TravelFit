@@ -7,6 +7,8 @@ import { epochMinute, type EpochMinute } from "./domain/time.js";
 import { durationBounds, readFact, visitBounds } from "./schedule-input.js";
 import { operatingHours } from "./schedule.js";
 
+export const MAX_OCCURRENCES = 8;
+
 // key identifies one occurrence. visit.id addresses the original snapshot entry.
 export type Occurrence = { readonly key: string; readonly visit: Visit } & (
   | { readonly kind?: "mandatory"; readonly priority?: never }
@@ -53,7 +55,9 @@ export function indexShortlist(input: Shortlist, snapshot: Snapshot) {
   const { origin, destination, visits, journeys, depart, deadline, extras } = input;
   id(origin);
   id(destination);
-  if (!Array.isArray(visits) || visits.length < 1 || visits.length > 4) throw new RangeError("Expected 1–4 occurrences");
+  if (!Array.isArray(visits) || visits.length < 1 || visits.length > MAX_OCCURRENCES) {
+    throw new RangeError(`Expected 1–${MAX_OCCURRENCES} occurrences`);
+  }
   if (day(depart) !== day(deadline) || depart >= deadline) throw new RangeError("Expected one ordered travel day");
   paise(input.cap);
   if (extras !== undefined) readBounds({path:"extras",cost:extras});

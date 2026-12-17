@@ -14,7 +14,7 @@ it("counts a mandatory-only root as one completed leaf, even at the limit",()=>{
 it("rejects missing, malformed and unsupported budgets",()=>{
   const {input,snapshot}=shortlist();
   for (const budget of [undefined,null,{},[],{nodeLimit:1,extra:true},
-    ...[0,-1,1.5,16,NaN,Infinity,"2",true].map(nodeLimit=>({nodeLimit}))]) {
+    ...[0,-1,1.5,256,NaN,Infinity,"2",true].map(nodeLimit=>({nodeLimit}))]) {
     expect(()=>optimize(input,snapshot,"bounded",budget as NodeBudget)).toThrow();
   }
 });
