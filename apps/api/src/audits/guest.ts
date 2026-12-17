@@ -1,6 +1,6 @@
 import { guestAuditRequest, guestAuditResponse, type GuestAuditRequest } from "@travelfit/contracts";
 import {
-  audit, minutes, RULES_VERSION, span, type CatalogueEntry, type Snapshot, type Trip,
+  audit, minutes, RULES_VERSION, span, type AuditResult, type CatalogueEntry, type Snapshot, type Trip,
 } from "../../../../packages/engine/src/index.js";
 import { cost, freezeTree, instant, normalizeJourney, presentChecks, selectedDay, supplied, unknown } from "./shared.js";
 
@@ -21,8 +21,7 @@ function operatingFields(hours: GuestStop["hours"]): CatalogueEntry["hours"] {
 }
 
 // The format revision identifies the interpretation of the input, never a published release.
-export function auditGuest(raw: unknown, asOf: string) {
-  const input = guestAuditRequest.parse(raw);
+export function prepareGuest(input: GuestAuditRequest, asOf: string) {
   const entries = new Map<string, CatalogueEntry>();
   const trip: Trip = freezeTree({
     ...normalizeJourney(input),
@@ -40,10 +39,18 @@ export function auditGuest(raw: unknown, asOf: string) {
     asOf, rulesVersion: RULES_VERSION, visitWindow: selectedDay(input.date),
     entries: { get: (id: string) => entries.get(id) },
   } as const satisfies Snapshot & Pick<GuestAuditRequest, "mode" | "date" | "zone">);
-  const result = audit(trip, snapshot);
-  const response = guestAuditResponse.parse({
+  return { trip, snapshot };
+}
+
+export function projectGuest({ trip, snapshot }: ReturnType<typeof prepareGuest>, result: AuditResult) {
+  return {
     mode: snapshot.mode, inputVersion: snapshot.version, date: snapshot.date, zone: snapshot.zone,
-    asOf, rulesVersion: result.rulesVersion, ...presentChecks(trip, result),
-  });
-  return { trip, snapshot, response };
+    asOf: snapshot.asOf, rulesVersion: result.rulesVersion, ...presentChecks(trip, result),
+  };
+}
+
+export function auditGuest(raw: unknown, asOf: string) {
+  const prepared = prepareGuest(guestAuditRequest.parse(raw), asOf);
+  const result = audit(prepared.trip, prepared.snapshot);
+  return { ...prepared, response: guestAuditResponse.parse(projectGuest(prepared, result)) };
 }

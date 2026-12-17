@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { auditRequest, guestAuditRequest } from "../src/index.js";
+import { auditRequest, guestAuditRequest, guestRepairRequest } from "../src/index.js";
 import { example } from "./example.js";
 
 const time = "2026-12-20T10:00+05:30";
@@ -61,4 +61,26 @@ it("fits ten fully populated visits with bounded display text in the 16 KiB tran
     hours: { closed: false, open: time, close: base.deadline, lastEntry: time, ticketCutoff: time },
   })), legs: Array.from({ length: 11 }, () => ({ costPaise: [100_000_000, 100_000_000], duration: [1440, 1440] })) };
   expect(Buffer.byteLength(JSON.stringify(guestAuditRequest.parse(full)))).toBeLessThanOrEqual(16384);
+});
+
+it("keeps permissions separate from a complete guest itinerary", () => {
+  const request = {itinerary:guest, flexibility:[]};
+  expect(guestRepairRequest.safeParse(request).success).toBe(true);
+  expect(accepts({...guest, flexibility:[]})).toBe(false);
+  for (const change of [{revision:"override"}, {asOf:time}, {flexibility:undefined},
+    {itinerary:example}, {itinerary:{...guest, legs:[]}}]) {
+    expect(guestRepairRequest.safeParse({...request,...change}).success).toBe(false);
+  }
+});
+it.each([-1,31,0.5,NaN,Infinity,"1",null])("rejects invalid repair delay %s", maxDelayMinutes=>{
+  expect(guestRepairRequest.safeParse({itinerary:guest,flexibility:[{id:visit.id,maxDelayMinutes}]}).success).toBe(false);
+});
+it("requires unique existing IDs with no client-controlled indexes",()=>{
+  const p={id:visit.id,maxDelayMinutes:30};
+  const valid=(flexibility:unknown[])=>guestRepairRequest.safeParse({itinerary:guest,flexibility}).success;
+  expect(valid([p])).toBe(true);
+  expect(valid([{...p,maxDelayMinutes:0}])).toBe(true);
+  for(const list of [[p,p],[{...p,index:0}],[{...p,id:"other"}],[{...p,id:""}],[{...p,id:"bad id"}]]) {
+    expect(valid(list)).toBe(false);
+  }
 });

@@ -348,3 +348,27 @@ node dist/travelfit-repair71/test/repair.benchmark.js
 ```
 
 **Exercise.** A 09:10 start faces arrival at 09:20–09:25. Ten minutes on site and five minutes travelling put the next arrival at 09:35–09:40. Its 09:37 ticket cutoff is already at risk. Moving the first start to 09:25 fixes the first arrival but makes the second arrival 09:40, three minutes late even in the best case. Reject the newly confirmed breach.
+
+## Task 7.2 · Guest repair application service
+
+[previewGuestRepair](../apps/api/src/audits/repair.ts) parses the strict [request](API.md#guest-repair-service-contract), maps unique guest occurrence IDs into ordered engine permissions and calls [prepareGuest](../apps/api/src/audits/guest.ts) once. A private map exposes only frozen entries via get. repair() owns all audits and ranking. projectGuest uses engine projections for planned times and unchanged trip IDs and limits. projectRepair validates the delta, outcomes, finding identities, counts and both guest reports together. No additional final audit or provider call.
+
+**Revision.** SHA-256 with guest-v1 prefix over canonical JSON containing the parsed itinerary (including trimmed names), effective permissions in visit order, repair-1 and audit rules version. Sort object keys recursively. Preserve array order including legs and stops. Map omitted allowance to zero. asOf is explicit evaluation metadata outside the digest. Equivalent drafts can share a revision across evaluations. Treat fingerprints as potentially linkable data and keep them out of logs. Changing a budget or reordering occurrences invalidates the old preview even if the same delay still looks plausible. Never trust a client-supplied fingerprint or change.
+
+### Local guest repair measurements
+
+[Standalone benchmark](../apps/api/test/repair.benchmark.ts), Node 24.24.0, Apple M4 macOS arm64. Ten warmups and 100 sequential measurements per function and scenario. Stage medians measured separately in ms. Total includes parsing through response validation, excluding transport and serialization. No production latency claim.
+
+| Visits / case | Audited / accepted | Validation + binding | Normalization + snapshot | Engine | Projection | Total median / p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 / arrival | 30 / 16 | 0.025 | 0.005 | 0.372 | 0.046 | 0.429 / 0.575 |
+| 4 / openings | 120 / 104 | 0.035 | 0.010 | 3.958 | 0.100 | 4.078 / 4.164 |
+| 10 / openings | 300 / 260 | 0.062 | 0.052 | 22.563 | 0.199 | 23.084 / 23.644 |
+| 10 / exhausted | 300 / 0 | 0.061 | 0.021 | 22.537 | 0.101 | 22.839 / 23.218 |
+
+All allow 30 minutes per occurrence. Opening deficits are five minutes or 31 for exhaustion. Reproduce from the root after building contracts.
+
+```sh
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/repair72
+node dist/repair72/apps/api/test/repair.benchmark.js
+```

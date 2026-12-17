@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 6.2 closure approved · Task 7.1 implemented for review**
+**17 December 2026 · Task 7.1 approved · Task 7.2 service implemented for review**
 
-D96–D97 supersede earlier next actions. Started clean at 803efb3 matching origin/main. [Pure schedule repair](../packages/engine/src/repair.ts) and [verification](LLD.md#verification-and-measurement) complete. Only one occurrence may move later. Return the smallest safe change and expose independent residual conflicts or uncertainty. No automatic edits. Review [proposed Task 7.2](ROADMAP.md) before integration.
+D98–D99 supersede earlier next actions. Started clean at d2a168a matching origin/main. Guest repair validates the full draft and occurrence permissions, fingerprints normalized inputs, reuses one frozen snapshot and projects a start delta plus two reports when available. No endpoint or application of changes. [Measurements](LLD.md#local-guest-repair-measurements). Review [proposed Task 7.3](ROADMAP.md) before implementation.
 
-515 unique tests passed including 31 new repair tests (20 contracts, 135 engine, 255 API, 26 web, 14 schema, 38 database integration, 27 browser). Compiler output initially duplicated engine discovery. Moved it outside the workspace and reran root checks. Strict types and builds passed. Offline 26-case control unchanged. Both database checks and three hashes per database passed. Seven development tables empty. Manual auditing passed with provider environment keys unset. Startup injects no provider. Credential ignored and 0600. No live AI, API or frontend changes, staging, commit or push.
+550 passed (29 contracts, 135 engine, 281 API, 26 web, 14 schema, 38 database integration and 27 browser). Strict types, builds, offline 26-case control, database restrictions and all six migration checksums passed. Seven development tables empty. Provider environment keys unset, manual guest audits and repair passed. Ordinary startup still has no provider. Credential ignored and 0600. No live model calls, frontend changes, migrations, staging, commit or push.
 
 ## Historical checkpoints
 
@@ -34,4 +34,4 @@ Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DE
 - 460 passed including 52 new tests. Synthetic fact assembly 28/28, previous 26-case control unchanged. Type checks, builds, both databases and three historical hashes each passed, development catalogue empty. Credential ignored 0600. Git-visible scan clean.
 - Bounded mobile investigation. Three instrumented trials preserved zero but recorded scheduled focus moving from start to name. Test now waits for intended focus and checks zero before submit. All 27 browser cases passed. Earlier zero loss not conclusively explained. No editor or timeout change.
 
-**Ownership exercise** — Why must a proposed start delay be re-audited through the return journey even after the local arrival conflict clears?
+**Ownership exercise** — Explain why a preview may go stale after a budget edit even when the proposed start still fixes the same arrival conflict.

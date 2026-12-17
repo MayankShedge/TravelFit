@@ -62,6 +62,10 @@ Return to [progress](PROGRESS.md).
 
 ## Task 7.1 · Engine-only repair
 
-Implemented for review. [Semantics and performance](LLD.md#verification-and-measurement). Search only permitted single-start delays. No API or UI integration.
+Approved. [Semantics and performance](LLD.md#verification-and-measurement). Search only permitted single-start delays. No API or UI integration.
 
-**Proposed Task 7.2** — adapt existing normalized guest trips to a repair preview in the application service. Bind permissions to an unchanged draft revision and occurrence, reuse one snapshot, preserve uncertainty and test stale revisions, repeated visits and explicit acceptance boundaries. No persistence or automatic application. Approval pending.
+## Task 7.2 · Guest repair service
+
+Implemented for review. [Service contracts](API.md#guest-repair-service-contract) and [local measurements](LLD.md#local-guest-repair-measurements). No automatic application.
+
+**Proposed Task 7.3 — Protected Guest Repair REST Endpoint.** Add a preview-only POST with strict body validation, one server time, separate bounded admission, no-store, sanitized errors and request IDs. Test malformed requests, all six outcomes, independent quota protection, concurrency and unchanged manual audits. Measure event-loop impact before wider use. No application of changes, storage or UI. Approval pending.

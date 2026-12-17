@@ -242,3 +242,25 @@ POST /api/v1/extractions accepts only uncompressed JSON such as `{"text":"Visit 
 The [request](../packages/contracts/src/extraction.ts) requires nonblank text without NUL, maximum 6,000 UTF-16 units. The initial provider path additionally caps text at 1,500 UTF-8 bytes. Oversize input is rejected without truncation. Transport limit 16 KiB. Four attempts per address per minute. One global dispatch per minute, 26 per rolling day, one in flight. Extraction deadline 18 seconds, provider timeout 15 seconds. Audit quotas remain independent.
 
 HTTP 200 returns the [candidate](EXTRACTION.md) only. Preserve X-Request-Id, no-store and the shared error envelope. Missing consent, invalid fields or unsupported text size produce 422 INVALID_EXTRACTION. Transport errors follow existing conventions. Capacity returns 503 EXTRACTION_BUSY, timeout 503 REQUEST_TIMEOUT, quota 429 RATE_LIMITED with Retry-After, invalid provider result 502 EXTRACTION_FAILED. Manual auditing stays available. No automatic persistence, editing or submission.
+
+## Guest repair service contract
+
+Application service only. No HTTP repair route exists. [Contracts](../packages/contracts/src/index.ts) expose guestRepairRequest and guestRepairResponse separately from ordinary auditing.
+
+```ts
+const request = {
+  itinerary: guestDraft, // complete GuestAuditRequest
+  flexibility: [{ id: "stop-0", maxDelayMinutes: 20 }],
+};
+const preview = previewGuestRepair(request, asOf);
+```
+
+Supply a list even when empty. Each unique ID must already occur in the itinerary. No caller indexes, names as keys, revision, clock or snapshot overrides. Integer 0–30 minutes, omitted occurrences locked. The service receives one explicit UTC asOf.
+
+Every result contains repairVersion, revision, original guest audit, outcome, search and proposal. Search contains hard bounds, eligible visits, generated and audited counts, accepted count, skipped boundaries, rejection breakdown and completion flag. A proposal contains one change (id, from, to, delayMinutes), targets and resolved code/path identities, preference and a full candidate guest audit. Use original.findings for details and candidate.findings for remaining findings. Both audits carry the same date, zone, asOf and rules. No names, engine objects or writable replacement draft.
+
+- meets_checked means all checked requirements pass under supplied assumptions. partial_conflict can also include unknowns. partial_unknown requires confirmation.
+- no_target, locked and exhausted return null proposals. Exhaustion covers only permitted single-start positive delays.
+- Discard a preview on any draft or permission edit and ignore stale responses. Compare guestRepairRevision(currentRequest) with preview.revision when current inputs are available. Recompute and revalidate independently before any future explicit acceptance. The digest is neither authentication nor authorization. Changes never supplied to this stateless service are unobservable.
+
+Future HTTP work must bound body size and processing separately from audits. Up to 301 synchronous audits can block the event loop. Prefer independent admission and burst limits before execution. A timeout alone cannot interrupt synchronous CPU work. No repair admission policy is active yet.

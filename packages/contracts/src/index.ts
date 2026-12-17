@@ -160,3 +160,65 @@ export const guestAuditResponse = auditResponse.omit({
 });
 export type GuestAuditResponse = z.infer<typeof guestAuditResponse>;
 export * from "./extraction.js";
+
+// Guest repair previews are separate from ordinary audit requests.
+const permission = z.strictObject({ id: catalogueId, maxDelayMinutes: z.int().min(0).max(30) });
+export const guestRepairRequest = z.strictObject({
+  itinerary: guestAuditRequest,
+  flexibility: z.array(permission).max(10),
+}).superRefine(({ itinerary, flexibility }, ctx) => {
+  const remaining = new Set(itinerary.stops.map(s => s.id));
+  flexibility.forEach(({ id }, i) => {
+    if (!remaining.delete(id)) ctx.addIssue({
+      code: "custom", path: ["flexibility", i, "id"], message: "Unknown or repeated visit permission",
+    });
+  });
+});
+export type GuestRepairRequest = z.infer<typeof guestRepairRequest>;
+
+const count = z.int().min(0).max(300);
+const repairSearch = z.strictObject({
+  bounds: z.strictObject({ visits: z.literal(10), delayMinutes: z.literal(30), candidateAudits: z.literal(300) }),
+  eligibleVisits: z.int().min(0).max(10), complete: z.literal(true), skippedBoundary: count,
+  generated: count, audited: count, accepted: count,
+  rejected: z.strictObject({
+    target_remains: count, new_violation: count, worsened: count, insufficient_information: count, date_boundary: count,
+  }),
+}).refine(s => s.generated === s.audited && s.generated + s.skippedBoundary <= s.eligibleVisits * 30 &&
+  s.accepted + Object.values(s.rejected).reduce((a,b) => a+b, 0) === s.audited);
+
+const identity = finding.pick({ code: true, path: true });
+const repairProposal = z.strictObject({
+  change: z.strictObject({
+    id: catalogueId, from: localTime, to: localTime, delayMinutes: z.int().min(1).max(30),
+  }),
+  targets: z.array(identity.extend({ code: z.enum(["OVERLAP","LATE_ARRIVAL","BEFORE_OPEN"]) })).min(1).max(3),
+  resolved: z.array(identity).min(1),
+  preference: z.literal("minimum_delay_then_visit_order"),
+  candidate: guestAuditResponse,
+});
+const preview = {
+  repairVersion: z.literal("repair-1"), revision: z.string().regex(/^guest-v1:[a-f0-9]{64}$/),
+  original: guestAuditResponse, search: repairSearch,
+};
+export const guestRepairResponse = z.discriminatedUnion("outcome", [
+  z.strictObject({ ...preview, outcome: z.enum(["no_target","locked","exhausted"]), proposal: z.null() }),
+  z.strictObject({ ...preview, outcome: z.enum(["meets_checked","partial_conflict","partial_unknown"]), proposal: repairProposal }),
+]).refine(({original, outcome, proposal, search}) => {
+  if (!proposal) return search.accepted === 0 && (outcome === "exhausted" ? search.eligibleVisits > 0 : search.eligibleVisits === 0);
+  const {change, candidate, targets, resolved} = proposal;
+  const stops = original.schedule.stops;
+  const index = stops.findIndex(s => s.id === change.id);
+  const expected = { meets_checked: "meets_checked", partial_conflict: "conflict", partial_unknown: "needs_confirmation" };
+  return search.accepted > 0 && expected[outcome] === candidate.verdict &&
+    original.asOf === candidate.asOf && original.rulesVersion === candidate.rulesVersion &&
+    original.date === candidate.date && change.to.slice(0,10) === original.date &&
+    original.budget.capPaise === candidate.budget.capPaise && original.schedule.deadline === candidate.schedule.deadline &&
+    stops[index]?.plannedStart === change.from && Date.parse(change.to)-Date.parse(change.from) === change.delayMinutes*60000 &&
+    stops.length === candidate.schedule.stops.length && stops.every((s,i) =>
+      candidate.schedule.stops[i]?.id === s.id && candidate.schedule.stops[i]?.plannedStart === (i===index ? change.to : s.plannedStart)) &&
+    targets.every(t => t.path === "stops["+index+"].start" && resolved.some(r => r.code===t.code && r.path===t.path)) &&
+    resolved.every(r => original.findings.some(f => f.status==="conflict" && f.code===r.code && f.path===r.path)
+      && !candidate.findings.some(f => f.code===r.code && f.path===r.path));
+}, "Inconsistent guest repair preview");
+export type GuestRepairResponse = z.infer<typeof guestRepairResponse>;
