@@ -678,4 +678,7 @@ Counts include visible input, select and button elements. Optional range buttons
 
 [Hosted reader](../apps/api/src/catalogue/hosted.ts) supplies a pg pool to the existing query layer. Each new session checks TLS, identities, read-only mode, memberships, ownership, effective table and column privileges, ledger denial, active RLS and a PostGIS calculation. The exact eight-table check deliberately requires review for schema changes. Existing sessions require draining on grants changes. See [local evidence and gates](DEPLOYMENT.md).
 
-**Stage A finding.** Neon quota suspension can return SQLSTATE 53000 during startup. The current transient allowlist includes 53300, a different code. Test quota exhaustion offline before release and review guest availability separately from credential or identity failure. No behaviour changed.
+**Historical Stage A finding.** Neon quota suspension can return SQLSTATE 53000 during startup. The current transient allowlist includes 53300, a different code. Test quota exhaustion offline before release and review guest availability separately from credential or identity failure. No behaviour changed.
+
+20 December 2026 · SQLSTATE 53000 joins the temporary startup allowlist. No immediate retry. Database access still requires session validation. [PG18 first-install review](../db/preview/README.md).
+Console migration uses neondb_owner session and NOLOGIN migrator current role. Embedded SHA-256 checked again inside PostgreSQL. Runtime TLS unchanged.

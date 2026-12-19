@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,9 +24,10 @@ export function address(raw: string | undefined) {
 const production = z.object({
   NODE_ENV: z.literal("production"),
   PORT: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.int().max(65535)),
-  TRAVELFIT_ORIGIN: z.string().max(261).regex(/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)
+  RENDER: z.literal("true"),
+  RENDER_EXTERNAL_URL: z.string().max(261).regex(/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)
     .refine(s => URL.canParse(s) && new URL(s).origin === s && !s.endsWith(".localhost")),
-  TRAVELFIT_PROXY_IP: z.string().transform(address).pipe(z.string()),
+  TRAVELFIT_PREVIEW_PASSWORD: z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/),
   TRAVELFIT_DB_HOST: z.string().max(253).regex(/^ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech$/)
     .refine(s => !s.includes("-pooler.")),
   TRAVELFIT_DB_PASSWORD: z.string().min(1).max(1024).regex(/^[^\s\x00]+$/),
@@ -33,29 +35,44 @@ const production = z.object({
 
 export function productionConfig(env: NodeJS.ProcessEnv) {
   const result = production.safeParse(env);
-  if (!result.success || Object.keys(env).some(k => /^(PG|DATABASE_URL$|VITEST|NODE_TEST_CONTEXT|TRAVELFIT_(HOST|PORT|CORS_ORIGIN|API_ORIGIN)$)/.test(k)) ||
+  if (!result.success || Object.keys(env).some(k => /^(PG|DATABASE_URL$|VITEST|NODE_TEST_CONTEXT|TRAVELFIT_(PROXY_IP|ORIGIN|HOST|PORT|CORS_ORIGIN|API_ORIGIN)$)/.test(k)) ||
       env.DEBUG || env.NODE_DEBUG || env.NODE_TLS_REJECT_UNAUTHORIZED === "0") {
-    throw new StartupFailure("Invalid production settings. Check PORT, HTTPS origin, ingress IP and direct database settings.");
+    throw new StartupFailure("Invalid production settings. Check PORT, Render origin, preview access and direct database settings.");
   }
   const cfg = result.data;
   return {
     host: "0.0.0.0", port: cfg.PORT,
-    ingress: { origin: cfg.TRAVELFIT_ORIGIN, peer: cfg.TRAVELFIT_PROXY_IP },
+    ingress: { origin: cfg.RENDER_EXTERNAL_URL, password: cfg.TRAVELFIT_PREVIEW_PASSWORD },
     database: { host: cfg.TRAVELFIT_DB_HOST, password: cfg.TRAVELFIT_DB_PASSWORD },
   } as const;
 }
 
-export function ingressGuard({origin,peer}: {origin:string; peer:string}): RequestHandler {
+// Render Free only. No direct/private ingress and no additional proxy in front.
+export function ingressGuard({origin,password}: {origin:string; password:string}): RequestHandler {
   const host = new URL(origin).host;
+  const hash = (value:string) => createHash("sha256").update(value).digest();
+  const expected = hash("Basic " + Buffer.from("preview:" + password).toString("base64"));
   return (req,res,next) => {
-    const client = address(req.get("X-Forwarded-For"));
-    if (address(req.socket.remoteAddress) !== peer || !client ||
-        req.get("X-Forwarded-Proto") !== "https" || req.get("Host") !== host ||
-        (req.get("Origin") !== undefined && req.get("Origin") !== origin)) {
+    if (req.get("Host") !== host || (req.get("Origin") !== undefined && req.get("Origin") !== origin)) {
       return fail(res,"MALFORMED_REQUEST");
     }
-    res.locals.client = client;
+    if (req.originalUrl === "/api/v1/health/live" && ["GET","HEAD"].includes(req.method)) return next();
+
+    // Never select a user-controlled prefix or assume a fixed hop count.
+    const client = address(req.get("CF-Connecting-IP"));
+    const chain = (req.get("X-Forwarded-For") ?? "").split(",").map(ip => address(ip.trim()));
+    if (req.get("X-Forwarded-Proto") !== "https" || !client || chain.length > 8 ||
+        chain.includes(undefined) || !chain.includes(client)) {
+      return fail(res,"MALFORMED_REQUEST");
+    }
     res.set("Strict-Transport-Security","max-age=86400");
+    res.set("Cache-Control","private, no-store");
+    if (!timingSafeEqual(expected,hash(req.get("Authorization") ?? ""))) {
+      res.set("WWW-Authenticate",'Basic realm="TravelFit preview"');
+      res.status(401).end();
+      return;
+    }
+    res.locals.client = client;
     next();
   };
 }
@@ -83,13 +100,13 @@ export function webAssets(root: string): RequestHandler {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     const file = files.get(req.path);
     if (file) {
-      res.set("Cache-Control","public, max-age=31536000, immutable");
+      res.set("Cache-Control","private, max-age=31536000, immutable");
       return res.type(req.path.endsWith(".js") ? "js" : "css").send(file);
     }
     if (req.path !== "/" && req.path !== "/index.html" &&
         !(req.path === "/audit" && req.accepts("html"))) return next();
     res.set({
-      "Cache-Control":"no-cache",
+      "Cache-Control":"private, no-cache",
       "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     });
     res.type("html").send(html);

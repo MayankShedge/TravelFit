@@ -52,7 +52,7 @@ export async function preflight(pool: Pool) {
     client.release();
   } catch (error) {
     const code = (error as NodeJS.ErrnoException)?.code ?? "";
-    if (["ECONNREFUSED","ECONNRESET","ETIMEDOUT","EAI_AGAIN","57P03","53300"].includes(code) ||
+    if (["ECONNREFUSED","ECONNRESET","ETIMEDOUT","EAI_AGAIN","57P03","53000","53300"].includes(code) ||
         (error instanceof Error && error.message === "Connection terminated due to connection timeout")) {
       console.warn("Database temporarily unavailable. Guest tools only.");
       return;

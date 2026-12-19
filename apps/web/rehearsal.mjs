@@ -6,7 +6,7 @@ import { ingressGuard, webAssets } from "../api/dist/preview/apps/api/src/produc
 if (process.env.NODE_ENV !== "test") throw new Error("Expected test mode");
 const host = "127.0.0.1";
 const port = 15196;
-const guard = ingressGuard({ origin: "https://preview.invalid", peer: host });
+const guard = ingressGuard({ origin: "https://preview.invalid", password: "local-only" });
 const assets = webAssets("dist");
 const catalogue = openCatalogue("test");
 await startPreview(catalogue, {host,port}, assets, (req,res,next) => {
@@ -20,5 +20,7 @@ await startPreview(catalogue, {host,port}, assets, (req,res,next) => {
   if (req.headers.origin) req.headers.origin = "https://preview.invalid";
   req.headers["x-forwarded-proto"] = "https";
   req.headers["x-forwarded-for"] = "192.0.2.1";
+  req.headers["cf-connecting-ip"] = "192.0.2.1";
+  req.headers.authorization = "Basic " + Buffer.from("preview:local-only").toString("base64");
   guard(req,res,next);
 });

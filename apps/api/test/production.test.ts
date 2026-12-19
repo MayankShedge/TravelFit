@@ -12,12 +12,13 @@ import { asOf, example } from "./repair.fixture.js";
 import { selection } from "./optimization.fixture.js";
 
 const env = {
-  NODE_ENV:"production", PORT:"12345", TRAVELFIT_ORIGIN:"https://preview.example",
-  TRAVELFIT_PROXY_IP:"127.0.0.1", TRAVELFIT_DB_HOST:"ep-example.region.aws.neon.tech",
+  NODE_ENV:"production", PORT:"12345", RENDER_EXTERNAL_URL:"https://preview.example",
+  RENDER:"true", TRAVELFIT_PREVIEW_PASSWORD:"x".repeat(32), TRAVELFIT_DB_HOST:"ep-example.region.aws.neon.tech",
   TRAVELFIT_DB_PASSWORD:"fixture", GROQ_API_KEY:"ignored", TRAVELFIT_GROQ_API_KEY:"ignored",
 };
 const config = productionConfig(env);
-const edge = { Host:"preview.example", "X-Forwarded-Proto":"https", "X-Forwarded-For":"192.0.2.4" };
+const edge = { "CF-Connecting-IP":"192.0.2.4",
+  Authorization:"Basic " + Buffer.from("preview:" + env.TRAVELFIT_PREVIEW_PASSWORD).toString("base64"), Host:"preview.example", "X-Forwarded-Proto":"https", "X-Forwarded-For":"192.0.2.4" };
 const ingress = ingressGuard(config.ingress);
 const root = mkdtempSync(join(tmpdir(),"tf-assets-"));
 mkdirSync(join(root,"assets"));
@@ -34,11 +35,11 @@ const live = "/api/v1/health/live";
 const probe = "/api/v1/health/ready";
 
 it("selects only explicit production settings and ignores AI variables", () => {
-  expect(config).toEqual({host:"0.0.0.0",port:12345,ingress:{origin:env.TRAVELFIT_ORIGIN,peer:"127.0.0.1"},
+  expect(config).toEqual({host:"0.0.0.0",port:12345,ingress:{origin:env.RENDER_EXTERNAL_URL,password:env.TRAVELFIT_PREVIEW_PASSWORD},
     database:{host:env.TRAVELFIT_DB_HOST,password:"fixture"}});
   for (const changes of [{NODE_ENV:"test"},{PORT:"65536"},{PORT:"0"},{PORT:""},{VITEST:"1"},
-    {TRAVELFIT_HOST:"127.0.0.1"},{TRAVELFIT_ORIGIN:"http://example.org"},{TRAVELFIT_ORIGIN:"https://example.org/"},
-    {TRAVELFIT_ORIGIN:"https://user@example.org"},{TRAVELFIT_PROXY_IP:"*"},{TRAVELFIT_DB_PASSWORD:""},
+    {TRAVELFIT_HOST:"127.0.0.1"},{RENDER_EXTERNAL_URL:"http://example.org"},{RENDER_EXTERNAL_URL:"https://example.org/"},
+    {RENDER_EXTERNAL_URL:"https://user@example.org"},{TRAVELFIT_PROXY_IP:"*"},{RENDER:"false"},{TRAVELFIT_PREVIEW_PASSWORD:""},{TRAVELFIT_DB_PASSWORD:""},
     {TRAVELFIT_DB_HOST:"ep-example-pooler.region.neon.tech"},{TRAVELFIT_DB_HOST:"localhost"},
     {DATABASE_URL:"private"},{PGUSER:"admin"},{NODE_TLS_REJECT_UNAUTHORIZED:"0"}]) {
     expect(() => productionConfig({...env,...changes})).toThrow(/^Invalid production settings/);
@@ -56,7 +57,7 @@ it("refuses incomplete builds and symlinked assets", () => {
 it("isolates page policy, immutable assets, API errors and private paths", async () => {
   const http = request(createApp({ingress,assets,ready,log}));
   for (const path of ["/","/audit","/index.html"]) {
-    await http.get(path).set(edge).expect(200).expect("Content-Type",/html/).expect("Cache-Control","no-cache")
+    await http.get(path).set(edge).expect(200).expect("Content-Type",/html/).expect("Cache-Control","private, no-cache")
       .expect("Content-Security-Policy",/script-src 'self'/).expect("X-Frame-Options","DENY")
       .expect("Permissions-Policy",/geolocation=\(\)/).expect("Strict-Transport-Security",/max-age/)
       .expect("Referrer-Policy","no-referrer").expect("X-Content-Type-Options","nosniff");
@@ -65,7 +66,7 @@ it("isolates page policy, immutable assets, API errors and private paths", async
   for (const path of ["/api","/api/v1/missing","/API/unknown","/.env","/.git/config","/package.json",
     "/assets/index-private9.js",js+".map","/assets/%2e%2e%2f.env","/docs/DATA_PILOT.md"]) {
     await http.get(path).set(edge).set("Accept","text/html").expect(404).expect("Content-Type",/json/)
-      .expect("Cache-Control","no-store").expect("Content-Security-Policy",/^default-src 'none'; frame/);
+      .expect("Cache-Control",/no-store/).expect("Content-Security-Policy",/^default-src 'none'; frame/);
   }
   await http.post("/audit").set(edge).expect(404);
 });
@@ -75,10 +76,13 @@ it("rejects direct, untrusted, ambiguous and cross-origin hosted traffic", async
   await http.get(live).expect(400);
   for (const change of [{"X-Forwarded-For":"::1, 192.0.2.3"},{"X-Forwarded-For":"bad"},
     {"X-Forwarded-Proto":"http"},{Host:"evil.example"},{Origin:"https://evil.example"}]) {
-    await http.get(live).set({...edge,...change}).expect(400);
+    await http.get(probe).set({...edge,...change}).expect(400);
   }
-  const foreign = ingressGuard({...config.ingress,peer:"192.0.2.22"});
-  await request(createApp({ingress:foreign,ready,log})).get(live).set(edge).expect(400);
+  await http.get(live).set("Host",edge.Host).expect(200);
+  await http.get(probe).set("Host",edge.Host).expect(400);
+  await http.get(probe).set(edge).unset("CF-Connecting-IP").expect(400);
+  await http.get(probe).set(edge).unset("Authorization").expect(401);
+  await http.get(probe).set(edge).set("X-Forwarded-For","192.0.2.8, 192.0.2.4").expect(200);
   expect(address("2001:0db8:0:0::1")).toBe("2001:db8::1");
   expect(address("fe80::1%en0")).toBeUndefined();
 });
@@ -86,7 +90,7 @@ it("rejects direct, untrusted, ambiguous and cross-origin hosted traffic", async
 it("shares mapped addresses, ignores alternate headers and preserves global admission", async () => {
   const http = request(createApp({ingress,ready,log,guestClock:()=>asOf}));
   const repair = (ip:string) => http.post("/api/v1/guest-repairs").set(edge)
-    .set("X-Forwarded-For",ip).set("X-Real-IP","203.0.113.1").send(example());
+    .set("CF-Connecting-IP",ip).set("X-Forwarded-For","203.0.113.2, "+ip).set("X-Real-IP","203.0.113.1").send(example());
   for (let i=1;i<=6;i++) {
     for (let n=0;n<5;n++) await repair("192.0.2."+i).expect(200);
     await repair("::ffff:192.0.2."+i).expect(429);
@@ -103,8 +107,8 @@ it("keeps guest tools and liveness independent of SQL and caps readiness", async
   expect(unavailable).not.toHaveBeenCalled();
   for (let i=0;i<6;i++) await http.get(probe).set(edge).expect(503);
   await http.get(probe).set(edge).expect(429);
-  for (let i=0;i<6;i++) await http.get(probe).set(edge).set("X-Forwarded-For","192.0.2.5").expect(503);
-  await http.get(probe).set(edge).set("X-Forwarded-For","192.0.2.6").expect(429);
+  for (let i=0;i<6;i++) await http.get(probe).set(edge).set("CF-Connecting-IP","192.0.2.5").set("X-Forwarded-For","192.0.2.5").expect(503);
+  await http.get(probe).set(edge).set("CF-Connecting-IP","192.0.2.6").set("X-Forwarded-For","192.0.2.6").expect(429);
   expect(unavailable).toHaveBeenCalledTimes(12);
   await http.get("/api/v1/references").set(edge).expect(503);
   await http.post("/api/v1/guest-audits").set(edge).send(example().itinerary).expect(200);
@@ -143,6 +147,18 @@ it("allows transient failure only, never retries or logs driver details", async 
       expect(connect).toHaveBeenCalledOnce();
       expect(end).toHaveBeenCalledTimes(code==="ETIMEDOUT" ? 0 : 1);
     }
+    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable. Guest tools only.");
+  } finally { warning.mockRestore(); }
+});
+
+it("keeps guest startup available on SQLSTATE 53000 without retrying or disclosing diagnostics", async () => {
+  const connect = vi.fn().mockRejectedValue({code:"53000",message:"private"});
+  const end = vi.fn();
+  const warning = vi.spyOn(console,"warn").mockImplementation(()=>{});
+  try {
+    await preflight({connect,end} as unknown as Pool);
+    expect(connect).toHaveBeenCalledOnce();
+    expect(end).not.toHaveBeenCalled();
     expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable. Guest tools only.");
   } finally { warning.mockRestore(); }
 });

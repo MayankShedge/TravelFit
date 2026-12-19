@@ -76,3 +76,9 @@ it("ignores obsolete results and keeps the synthetic warning through refresh", (
   expect(latest).toMatchObject({ phase: "empty", catalogue: { version: "b" } });
   expect(reducer(latest, late)).toBe(latest);
 });
+
+it("supports preview authentication only on relative requests", async () => {
+  const fetch = respond(Response.json({ status: "live" }));
+  await createClient("").live(signal);
+  expect(fetch).toHaveBeenCalledWith("/api/v1/health/live",expect.objectContaining({credentials:"same-origin"}));
+});

@@ -39,7 +39,7 @@ export function createClient(origin: string, timeoutMs = 5000) {
     try {
       signal.throwIfAborted();
       const response = await fetch(origin + "/api/v1/" + path, {
-        signal, credentials: "omit", redirect: "error", cache: "no-store",
+        signal, credentials: origin ? "omit" : "same-origin", redirect: "error", cache: "no-store",
         headers: { Accept: "application/json", ...(draft && { "Content-Type": "application/json" }) },
         ...(draft && { method: "POST", body: JSON.stringify(draft) }),
       });

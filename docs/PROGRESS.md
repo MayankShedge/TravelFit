@@ -1,5 +1,25 @@
 # TravelFit session handoff
 
+**20 December 2026 · Task 9.8 Render preparation**
+
+D140. [Restricted Render settings](DEPLOYMENT.md#future-manual-service-settings). 9 API and 6 browser-client tests passed. Clean preview build and minimal runtime imports passed. Chrome anonymous 401 and authenticated guest audit 200 under simulated ingress. Docker unavailable locally. Verify image, secret readability, actual proxy sanitization, Neon TLS, permissions and idle behaviour on restricted hosting. No public release or cloud changes.
+
+Earlier D139. [Workspace and settings](DEPLOYMENT.md#render-preparation--20-december-2026). Owner confirmed isolated Hobby allowances. Reviewed scripts, guard, health and ignored paths. No tests repeated, git diff --check passed. Resolve exact ingress peer, probe forwarding, build isolation and restricted acceptance before deployment. No service, credentials, Git checkpoint or public release created.
+
+### Previous checkpoint
+
+D138. [Owner-reported hosted results](../db/preview/README.md). Do not repeat provisioning, migration or local DNS checks. [Next gate](DEPLOYMENT.md#render-acceptance-sequence) is isolated ₹0 Render eligibility and ingress compatibility. No runtime credential generated. Direct TLS, runtime probes, sleep and recovery pending. Public release blocked. Documentation and config review only, git diff --check, no tests repeated or hosted actions.
+
+### Earlier preparation
+
+D136. [Console steps](../db/preview/README.md) supersede local DNS and inspection instructions below. Owner reports PG18.7 and available uninstalled PostGIS 3.6.4. Generated tmp/migrate-preview.sql and verified three exact source files and hashes offline. No hosted writes or full suite rerun. D137 approved manual execution. Targeted review and digest checks passed. Await owner execution results. Render TLS, idle behaviour and public acceptance pending.
+
+### Previous local approach
+
+D134. Clean start at 268adf3. [Existing Neon PG18 target and staged SQL](../db/preview/README.md). No provisioning or SQL executed. Do not create a project or database. Owner confirmation only. D135. Neon plugin installed but unavailable in this session, browser unavailable and no local access configured. Run zsh -f db/preview/inspect.zsh interactively from root. Shell syntax and Git exclusion checked. Review private tmp/neon-inspection.txt after success and check idle suspension in Console. No redundant suite run. Separate approvals for DDL and migrations. Public launch blocked.
+
+SQLSTATE 53000 regression, strict TypeScript and all 605 workspace tests passed (33 contracts, 180 engine, 338 API, 54 web). Preview built. Three immutable digests verified and first-install SQL generated offline. Runtime file ignore rule verified. No live credentials, database tests, browser rerun, service changes, AI, staging or push.
+
 **19 December 2026 · Task 9.6 approved · Task 9.7 Stage A awaiting confirmation**
 
 D132–D133. Clean start at 36a0dd8 matching origin/main. [Neon proposal and controls](DEPLOYMENT.md#task-97-stage-a--19-december-2026). Public terms reviewed. Actual Free eligibility, billing isolation, quota headroom and console choices pending owner confirmation. Await explicit Stage B approval. SQL requires separate authorization. Keep public launch blocked. Track quota suspension startup behaviour before release.
@@ -48,3 +68,5 @@ Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DE
 - Bounded mobile investigation. Three instrumented trials preserved zero but recorded scheduled focus moving from start to name. Test now waits for intended focus and checks zero before submit. All 27 browser cases passed. Earlier zero loss not conclusively explained. No editor or timeout change.
 
 **Ownership exercise** — Explain why a preview may go stale after a budget edit even when the proposed start still fixes the same arrival conflict.
+
+20 December · Inspection retry. Exact c-5 hostname accepted. Password-free verify-full probe failed at DNS even outside sandbox (ENOTFOUND). No hosted TLS or SQL result. Local PG17 test role passed 14 read-only statements with local identity substitution. Inspection now reports sanitized failure categories and SQL line/state, 30 s connection allowance. Retry from owner terminal. No full suite rerun.

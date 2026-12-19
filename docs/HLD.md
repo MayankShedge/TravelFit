@@ -171,3 +171,7 @@ If the [routing gates](FEASIBILITY.md#reduce-manual-effort) pass, keep a single 
 [Topology comparison and controls](DEPLOYMENT.md). Target flow from browser over HTTPS through verified provider ingress to a single Express process. Serve only built React assets and route relative /api/v1 requests through existing budgets and validation. Deterministic guest operations run in memory. Catalogue and reference reads use a restricted TLS PostgreSQL/PostGIS role. Migration access stays outside the service. Fallback separates static delivery with exact HTTPS CORS. Production composition rehearsed locally. Hosted ingress and managed SQL acceptance are pending. Ordinary startup remains loopback-only.
 
 [Stage A proposal](DEPLOYMENT.md#task-97-stage-a--19-december-2026) places the future API and direct database endpoint in Singapore. One dedicated preview project isolates managed roles and storage from local databases and other applications. No resources exist from this work.
+
+Owner confirms the dedicated Singapore preview already exists with PostgreSQL 18. Use the existing branch only. Hosted acceptance remains pending.
+
+Neon preview schema provisioned per [owner report](../db/preview/README.md). Direct Render runtime verification remains open.
