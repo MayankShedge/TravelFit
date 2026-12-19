@@ -27,3 +27,27 @@ export function shortcut() {
   data.alternatives.push({from:"stop-0",to:"stop-2",departures:[at(23),at(23)],costPaise:[0,0],duration:[5,10]});
   return data;
 }
+
+export function wideSelection(character:string) {
+  const wide=selection(8);
+  const id=(s:string)=>s.padEnd(64,"_");
+  const money:[number,number]=[100000000,100000000];
+  const leg={duration:[1440,1440] as [number,number],costPaise:money};
+  wide.itinerary.capPaise=money[0];
+  wide.itinerary.extrasPaise=money;
+  wide.itinerary.legs.fill(leg);
+  for (const stop of wide.itinerary.stops) {
+    stop.id=id(stop.id);
+    stop.name=character.repeat(100);
+    stop.duration=stop.breakAfter=1440;
+    stop.feePaise=money;
+    stop.hours={closed:false,open:at(0),close:at(600),ticketCutoff:at(600),lastEntry:at(600)};
+  }
+  for (const p of wide.optional) { p.priority=100; p.id=id(p.id); }
+  for (const e of wide.alternatives) {
+    e.from=id(e.from);
+    if (e.to!=="@return") e.to=id(e.to);
+    Object.assign(e,leg);
+  }
+  return wide;
+}

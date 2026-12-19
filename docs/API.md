@@ -294,7 +294,7 @@ The [client](../apps/web/src/client.ts) sends the parsed guest itinerary and pos
 
 ## Guest optimization preview
 
-Service only. [Contracts](../packages/contracts/src/index.ts) export guestOptimizationRequest, GuestOptimizationRequest, guestOptimizationResponse and GuestOptimizationResponse. Call [previewGuestOptimization](../apps/api/src/audits/optimization.ts) with the request and one server-supplied UTC asOf. No route exists.
+See [HTTP access](#optimization-http). [Contracts](../packages/contracts/src/index.ts) export guestOptimizationRequest, GuestOptimizationRequest, guestOptimizationResponse and GuestOptimizationResponse. Call [previewGuestOptimization](../apps/api/src/audits/optimization.ts) with the request and one server-supplied UTC asOf.
 
 Example with a complete guest itinerary containing IDs A, B and C. Each interval must be explicitly confirmed. This synthetic example assumes the same window for all original legs.
 
@@ -316,3 +316,35 @@ const preview = previewGuestOptimization({
 - Responses include optimizationVersion, revision, mandatory IDs, status, search counts, encounteredMissing, suppliedUnknown and recommendation. Counts refer to subsets except node fields. Missing counts blocked subsets, encounteredMissing lists distinct encountered directed gaps. SuppliedUnknown lists incomplete input legs even if unused. ApplicabilityUncertain counts trials where projected departure coverage could not be established. Pruned and unvisited selections carry no evidence claims.
 - proven_optimum and best_known include selected and omitted IDs, retained priority, upperCostPaise, upperReturn, ordered journeys with source and windows, and one guest audit. Inspect missing, uncertain, invalid and unvisited counts for proof limitations. none_found and proven_infeasible have null recommendations. Proof applies only to this ordered shortlist, fixed starts, constraints and supplied assumptions. Traveller claims retain their status.
 - Future acceptance must check the current draft and revision, retain the selected original stop objects in order and use the returned duration and costPaise for each leg. Preserve all other draft constraints. Keep windows separately and recheck applicability before acceptance. A fresh ordinary guest audit checks schedule and money without enforcing optimization windows. Never reuse an outdated recommendation.
+
+### Optimization HTTP
+
+`POST /api/v1/guest-optimizations` accepts the [guest optimization request](#guest-optimization-preview) as uncompressed application/json without query parameters. Maximum 24,576 bytes including whitespace and escapes. Audit, repair and extraction remain at 16 KiB. One server evaluation time, 255 nodes, at most 128 audits. HTTP 200 for all four evaluated statuses. A null recommendation is a legitimate outcome. No acceptance, storage, automatic retries or external calls.
+
+Five attempts per socket address per rolling minute before parsing, 1,024 active addresses maximum. Thirty validated admissions per rolling minute per app. Independent from other operations. No trusted forwarded IPs. Rate limits return 429 RATE_LIMITED with Retry-After seconds. Three-second deadline. Existing no-store, request ID, exact CORS and sanitized error envelope apply. Malformed JSON or query 400, oversized 413, unsupported media/encoding 415, invalid assumptions 422, expired request 503, unexpected failure 500.
+
+#### Reproduce the fictional shortcut
+
+From the root with Node 24, build the fixtures using the [benchmark commands](LLD.md#optimization-http-measurements). Start the normal API in a separate terminal with `NODE_ENV=development npm start -w @travelfit/api`. These calls use five optimization attempts. Allow the rolling window to reset before repeating.
+
+```sh
+base=http://127.0.0.1:3000/api/v1
+travelfit_optimization_fixture() {
+  node --input-type=module - "$1" <<'JS'
+import {shortcut,selection} from "./dist/optimization85/apps/api/test/optimization.fixture.js";
+import {at} from "./dist/optimization85/apps/api/test/repair.fixture.js";
+const mode=process.argv[2];
+const data=["eight","impossible"].includes(mode) ? selection(8) : shortcut();
+if(mode==="missing") data.alternatives=[];
+if(mode==="early") data.alternatives[0].departures=[at(0),at(22)];
+if(mode==="impossible") data.itinerary.deadline=at(19);
+console.log(JSON.stringify(mode==="original" ? data.itinerary : data));
+JS
+}
+travelfit_optimization_fixture original | curl -si --json @- "$base/guest-audits"
+for mode in missing supplied early eight impossible; do
+  travelfit_optimization_fixture "$mode" | curl -si --json @- "$base/guest-optimizations"
+done
+```
+
+On 19 December, development returned HTTP 200 throughout. Original cost 20,130–20,200 paise exceeded 10,000. Missing stop-0 → stop-2 gave none_found (1,414 request / 532 response bytes). Supplying the 09:23 window gave proven_optimum (1,546/6,719), retained stop-0 and stop-2, 130–200 paise and return 10:50. The extra 30–50 paise stayed fixed. Independent guest replay (810/5,607) matched except for the fresh asOf. All selected windows separately covered projected departures. Ending the shortcut window at 09:22 changed the revision and gave none_found (1,546/501). The eight-stop results were proven_optimum and proven_infeasible.

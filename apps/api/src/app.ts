@@ -1,5 +1,6 @@
 import { extractionHandler } from "./extraction/controller.js";
 import type { Provider } from "./extraction/extract.js";
+import { optimizationHandler } from "./audits/optimization-controller.js";
 import { repairHandler } from "./audits/repair-controller.js";
 import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
@@ -13,10 +14,11 @@ import type { CatalogueService } from "./catalogue/service.js";
 export const REQUEST_MS = 3000;
 const extractionPath = "/api/v1/extractions";
 const MAX_BODY = 16 * 1024;
+const OPTIMIZATION_BODY = 24 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "audit" | "repair" | "extraction" | "other";
+  operation: "live" | "ready" | "catalogue" | "audit" | "repair" | "optimization" | "extraction" | "other";
   status: number;
   elapsedMs: number;
 }
@@ -100,18 +102,24 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
   const auditPath = "/api/v1/audits";
+  const optimizationPath = "/api/v1/guest-optimizations";
   const repairPath = "/api/v1/guest-repairs";
   const guestPath = "/api/v1/guest-audits";
   const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
   app.post(auditPaths, rateGuard("audit", now));
 
+  app.post(optimizationPath, rateGuard("optimization", now));
   app.post(repairPath, rateGuard("repair", now));
   app.post(extractionPath, rateGuard("extraction", now));
 
-  const json = express.json({ limit: MAX_BODY, inflate: false });
+  const standardJson = express.json({ limit: MAX_BODY, inflate: false });
+  const optimizationJson = express.json({ limit: OPTIMIZATION_BODY, inflate: false });
   app.use((req, res, next) => {
     const length = Number(req.get("Content-Length") ?? 0);
-    if (length > MAX_BODY) {
+    // Only the matched POST guard sets this server-owned operation.
+    const optimization = res.locals.operation === "optimization";
+    const json = optimization ? optimizationJson : standardJson;
+    if (length > (optimization ? OPTIMIZATION_BODY : MAX_BODY)) {
       res.set("Connection", "close");
       return fail(res, "BODY_TOO_LARGE");
     }
@@ -128,7 +136,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (catalogue) readPaths.push(cataloguePath);
-  app.options([...auditPaths, repairPath, extractionPath], (req, res, next) => {
+  app.options([...auditPaths, repairPath, optimizationPath, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -159,6 +167,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   const handlers = createAuditHandlers(audit, guestClock);
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);
+  app.post(optimizationPath, optimizationHandler(guestClock, now));
   app.post(repairPath, repairHandler(guestClock, now));
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));

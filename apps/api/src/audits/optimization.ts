@@ -13,7 +13,11 @@ const policy = { algorithm:"bounded", nodeLimit:255, optimizationVersion:"ordere
   auditVersion:RULES_VERSION, inputVersion:"guest-1" } as const;
 
 export function bindOptimization(raw: unknown) {
-  const input = guestOptimizationRequest.parse(raw);
+  return bindValidated(guestOptimizationRequest.parse(raw));
+}
+
+// Only detached schema output reaches this boundary.
+function bindValidated(input:GuestOptimizationRequest) {
   // Only detached arrays are sorted. Preserve stop, original leg and interval order.
   const positions = ["@origin",...input.itinerary.stops.map(s=>s.id),"@return"];
   const compare = (a:string,b:string) => positions.indexOf(a)-positions.indexOf(b);
@@ -98,6 +102,10 @@ export function projectOptimization(prepared:Prepared, result:ReturnType<typeof 
 }
 
 export function previewGuestOptimization(raw:unknown, asOf:string):GuestOptimizationResponse {
-  const prepared = prepareOptimization(bindOptimization(raw),asOf);
+  return previewValidatedGuestOptimization(guestOptimizationRequest.parse(raw),asOf);
+}
+
+export function previewValidatedGuestOptimization(input:GuestOptimizationRequest, asOf:string):GuestOptimizationResponse {
+  const prepared = prepareOptimization(bindValidated(input),asOf);
   return projectOptimization(prepared,searchOptimization(prepared));
 }

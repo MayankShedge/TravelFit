@@ -94,8 +94,15 @@ Approved at 947024c. [Measurements and limits](LLD.md#eight-visit-validation). E
 
 ## Task 8.4 · Guest optimization contracts and application service
 
-Authorized and implemented for review. [Service contract](API.md#guest-optimization-preview) and [measurements](LLD.md#guest-optimization-service). No transport or frontend changes.
+Approved at 6db4329. [Service contract](API.md#guest-optimization-preview) and [measurements](LLD.md#guest-optimization-service). No transport or frontend changes.
 
-## Proposed Task 8.5 · Protected guest optimization REST endpoint
+## Task 8.5 · Protected guest optimization REST endpoint
 
-Add a guest-only POST with strict JSON validation, a dedicated provisional 24 KiB input cap and unchanged audit/repair limits. Reuse safe errors, request IDs, private no-store responses and bounded admission. Measure mixed traffic, event-loop delay, payload boundaries, throttling and recovery before setting operational quotas. Keep live providers and catalogue readiness out of the path. Defer draft controls, stale-response checks and deliberate acceptance with fresh auditing.
+Authorized and implemented for review. [HTTP contract](API.md#optimization-http) and [measurements](LLD.md#optimization-http-measurements). Preview only.
+
+## Proposed Task 8.6 · Guest optimization workflow
+
+- Extend the [guest editor](../apps/web/src/draft.ts) with local per-occurrence permissions and per-directed-leg windows. Keep visits mandatory unless explicitly assigned priorities. Explain the eight-stop limit without truncating larger drafts.
+- Confirm original applicability, optionally applying a shared interval by explicit choice. Offer missing shortcuts selectively. Explain encountered gaps, uncertain evidence, proof scope and the proposed omissions, price and return time.
+- Invalidate pending previews on edits. Compare the submitted snapshot, generation and server revision. A hash cannot detect unseen changes or authorize acceptance.
+- On explicit acceptance reconstruct retained stops and selected legs, preserving sources and intervals by ordered endpoint identity alongside the draft. Re-audit and independently check both departure bounds including breaks against those windows. Mark changed, unknown or uncovered legs for reconfirmation. Invalidate the old optimality claim after editing. Never imply that ordinary auditing verified windows.

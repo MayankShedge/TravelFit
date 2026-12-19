@@ -577,3 +577,39 @@ npm run build -w @travelfit/contracts
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/optimization84
 node dist/optimization84/apps/api/test/optimization.benchmark.js
 ```
+
+## Optimization HTTP measurements
+
+[Controller](../apps/api/src/audits/optimization-controller.ts) and repair each instantiate the [shared preview handler](../apps/api/src/audits/preview-handler.ts). The route guard tags the operation before selecting a parser. Schema validation runs once before global admission. Elapsed checks around the synchronous service suppress late success. A timer cannot interrupt JavaScript already running. No extra queue or concurrency promise. [HTTP tests](../apps/api/test/optimization-http.test.ts) accepted 14,262 multilingual and 16,662 escaped compact bytes, exactly 24,576 padded bytes and rejected 24,577 by header and streamed count. Controlled clocks verified same-instance recovery at 60 seconds and independent quotas.
+
+[Benchmark](../apps/api/test/optimization-http.benchmark.ts), 19 December 2026, Node 24.24.0, Apple M4 macOS arm64. One warmup per payload, then separate app per scenario with active quotas. Same-process loopback, fresh sockets, simulated peer addresses on server sockets only. Latency through body receipt in ms, median / nearest-rank p95 / max. Gap is the largest interval between 1 ms timer callbacks including run edges. Client work and runtime pauses also affect it.
+
+| Sequential, six peers | Nodes / candidate audits | Request / response bytes | HTTP ms | Gap ms |
+|---|---|---|---|---|
+| Guest audit | — | 1109/8136 | .40/.63/1.00 | 1.20 |
+| Four-stop repair | —/120 | 1563/22091 | 4.94/6.91/8.23 | 6.04 |
+| One | 1/1 | 685/4309 | .36/.50/1.04 | 1.17 |
+| Four | 7/1 | 2600/11458 | .51/.85/1.03 | 1.54 |
+| Eight fit | 15/1 | 7018/20995 | .74/1.12/1.15 | 1.63 |
+| Eight tie | 255/127 | 7060/6768 | 2.92/3.25/3.48 | 3.33 |
+| Impossible | 255/128 | 7018/510 | 2.76/3.65/6.00 | 4.59 |
+| Competitive gap | 255/95 | 6927/6793 | 2.29/2.80/3.01 | 2.93 |
+| Escaped wide | 255/128 | 16662/561 | 2.25/2.85/2.85 | 2.57 |
+
+Each sequential or concurrent operation below and above completed 30/30 with HTTP 200, except bursts. All admitted searches completed. Mixed tests alternate operations with 17 simulated peers. Baselines use six. Concurrency four throughout this table. Payloads and search counts as above.
+
+| Workload | Audit ms | Repair ms | Eight tie ms | Gap ms |
+|---|---|---|---|---|
+| Audit only | 1.07/1.65/1.94 | — | — | 1.17 |
+| Repair only | — | 18.17/22.13/22.34 | — | 9.39 |
+| Audit + tie | 5.98/10.09/10.34 | — | 5.97/10.03/10.37 | 4.67 |
+| All three | 7.93/12.16/14.26 | 12.06/14.60/15.18 | 10.05/11.48/11.63 | 7.23 |
+
+One peer, 12 concurrent tie requests, five 200 (10.36/19.44/19.44), seven 429 (20.38/20.71/20.71), gap 4.75. Eight peers, 40 requests at concurrency ten, 30 returned 200 (28.50/31.28/31.34), ten 429 (10.90/22.27/22.27), gap 3.62. Rejections were 122 bytes with zero searches. Keep initial limits given observable audit contention and bounded bursts. Lower mixed repair latency reflects a different mix of work. Neither distributed admission nor production capacity was tested.
+
+```sh
+nvm use
+npm run build -w @travelfit/api
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/optimization85
+node dist/optimization85/apps/api/test/optimization-http.benchmark.js
+```

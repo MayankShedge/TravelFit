@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 8.3 approved · Task 8.4 implemented for review**
+**19 December 2026 · Task 8.4 approved · Task 8.5 implemented for review**
 
-D112–D113. Started clean at 947024c matching origin/main. Engine scaling closed. [Guest preview](API.md#guest-optimization-preview) uses explicit original departure windows, partial directed shortcuts, one frozen snapshot and 255 nodes. Returns a revision-bound change description and one selected audit. [Replay and benchmark](LLD.md#guest-optimization-service) include 28 encountered gaps and a 16,662-byte escaped request. Generated results ignored in dist/optimization84/measurements.txt. Review Task 8.4 and [proposed Task 8.5](ROADMAP.md) before proceeding. No endpoint, UI, acceptance or transport policy yet.
+D114–D115. Clean start at 6db4329 matching origin/main. [Protected optimization POST](API.md#optimization-http) uses a separate 24 KiB parser, five attempts per address and 30 validated searches per instance per rolling minute. [Loopback measurements](LLD.md#optimization-http-measurements) include mixed traffic and throttling. Ordinary dev shortcut, replay, expired window, eight-stop and infeasibility checks passed. Await owner review before [Task 8.6](ROADMAP.md). Preserve windows separately during future acceptance.
 
-655 passed (643 preserved, four new contract and eight new service tests). 33 contracts, 180 engine, 312 API, 45 web, 14 schema, 38 database, 27 original and six repair Chrome. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks passed, three migration hashes matched per database, seven development tables empty. Existing database probes confined to test. Keys unset, ordinary extraction disabled. Offline mock 26 structured, 25 accepted, 28/65 supplied. Credential ignored and 0600. Git-visible scan and whitespace checks clean. No live calls, new dependencies, migrations, staging, commit or push.
+666 passed (655 retained and 11 new HTTP tests). 33 contracts, 180 engine, 323 API, 45 web, 14 schema, 38 database, 27 original and six repair Chrome. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks, three migration hashes per database and seven empty development tables verified. Test-only database probes. Offline mock 26 structured, 25 accepted, 28/65 supplied. Provider keys unset, extraction disabled, credential ignored and 0600. Git-visible scan and whitespace clean. Benchmark output ignored under dist/optimization85. No live provider calls, new dependencies, migrations, frontend changes, staging, commit or push.
 
 ## Historical checkpoints
 
