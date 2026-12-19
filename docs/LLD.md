@@ -613,3 +613,13 @@ npm run build -w @travelfit/api
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/optimization85
 node dist/optimization85/apps/api/test/optimization-http.benchmark.js
 ```
+
+## Guest optimization workflow
+
+[Panel](../apps/web/src/Optimization.tsx) · [Reconstruction](../apps/web/src/optimizationState.ts) · [Editor transitions](../apps/web/src/editorState.ts) · [Example](API.md#browser-optimization-and-acceptance)
+
+- A current custom report opens settings. Priorities follow stable occurrence IDs. The existing ordered journey keys bind original windows. Date or journey changes invalidate affected confirmations. Shortcuts use directed occurrence pairs and reset when the route changes. Only encountered gaps offer new fields. Defaults are mandatory and unknown. Input changes discard the active preview.
+- Settings → pending → qualified result or error. Hold one request controller, generation, editor revision and serialized validated submission. The server revision travels with the preview. Locally compare the submitted inputs and current ticket instead of reimplementing the server fingerprint. Cancellation, dismissal, hiding and edits invalidate work. No automatic retry.
+- Acceptance stages selected stops in original order, validates mandatory membership, omitted IDs, priorities, limits, times and exact supplied edge data, then reconstructs the ordinary request. Keep dated windows and source on each local journey. Validate both the preview and fresh audit. For outbound use the trip departure. Otherwise add the retained break to both projected completion bounds and require full inclusive coverage. Unknown or uncovered departures require reconfirmation.
+- Only commit a current checked replay matching the preview except for assessment time. Replace draft and report together and increment revision. Otherwise keep the current editor untouched. Subsequent edits revoke the optimization badge. Ordinary audits on that draft still check stored windows and qualify the heading if coverage is missing.
+- [Unit tests](../apps/web/test/optimization.test.ts) and [Chrome workflows](../apps/web/test/optimization.spec.ts) use fictional trips. Browser sessions isolate quotas. Real desktop and 375px Chrome previews and fresh audits exercise the endpoint. Controlled service responses cover additional statuses, changed projections, delays and errors. Run `TRAVELFIT_REVIEW=tmp/workflow-review86 npm run browser -w @travelfit/web` for ignored screenshots under apps/web/tmp. Chrome viewport checks do not establish physical-device or assistive technology coverage.

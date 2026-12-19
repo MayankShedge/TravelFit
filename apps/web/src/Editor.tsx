@@ -5,6 +5,8 @@ import { add, blank, demo, guestExample, move, route, type Draft } from "./draft
 import { editorReducer, start } from "./editorState";
 import { EstimateFields, Field, VisitFields } from "./Fields";
 import { Button } from "./ui";
+import { Optimization } from "./Optimization";
+import { emptyOptions, retainedOptions, revised, uncovered } from "./optimizationState";
 import { Repair } from "./Repair";
 import { Report } from "./Report";
 import { validate } from "./validate";
@@ -33,6 +35,8 @@ type Props = {
 
 export function Editor({ api, initial, latest, refresh, visible }: Props) {
   const [{ draft, revision, audit, checked }, dispatch] = useReducer(editorReducer, initial, data => start(blank(data)));
+  const [options, setOptions] = useState(emptyOptions);
+  const [optimized,setOptimized] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const active = useRef<AbortController | null>(null);
   const serial = useRef(0);
@@ -50,7 +54,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
       feedback.current?.focus({ preventScroll: true });
       feedback.current?.scrollIntoView({ block: "start" });
     }
-  }, [audit.phase]);
+  }, [audit.phase, revision]);
   useEffect(() => {
     if (changed) versionNotice.current?.focus();
   }, [changed]);
@@ -73,6 +77,8 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     cancel();
     setConfirmDemo(false);
     setAccepted(false);
+    setOptimized(false);
+    setOptions(current => next===example ? emptyOptions : revised(current,draft,next));
     dispatch({ type: "edit", draft: next });
   }
   function review(field: string) {
@@ -129,6 +135,8 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     }
   }
 
+  const gaps = audit.phase==="success" && audit.mode==="guest" && draft.checkWindows
+    ? uncovered(draft,audit.request,audit.result) : undefined;
   const names = visits.map((v, i) => {
     const name = v.guest?.name.trim() || release?.items.find(item => item.id === v.id)?.name;
     return name ? (i + 1) + ". " + name : "Visit " + (i + 1);
@@ -187,10 +195,11 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
       <section className="panel travel">
         {journeys.map((leg, i) => {
           const update = (patch: Partial<typeof leg>) =>
-            edit({ ...draft, journeys: journeys.with(i, { ...leg, ...patch }) });
+            edit({ ...draft, journeys: journeys.with(i, {key:leg.key,minutes:leg.minutes,fare:leg.fare,...patch}) });
           const label = i === 0 ? "Outbound" : i === visits.length ? "Return" : "Journey " + (i + 1);
           return <fieldset key={leg.key}>
             <legend>{label} · {names[i - 1] ?? "Origin"} → {names[i] ?? "Origin"}</legend>
+            {leg.confirmed && <p className="hint">Accepted {leg.confirmed.source} journey · Departure window {leg.confirmed.departures[0].slice(0,10)} · {leg.confirmed.departures.map(t=>t.slice(11,16)).join(" – ")} IST</p>}
             <div className="journey-fields">
               <EstimateFields prefix={"j" + i + ".minutes"} label="Travel time" unit="min" value={leg.minutes}
                 onChange={minutes => update({ minutes })} errors={errors} />
@@ -224,7 +233,17 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
         "Updated trip checked." : "Use Check my trip to retry the updated audit."}</p>}
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
     {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
-      {audit.mode === "guest" ? <Report {...audit} review={review}>
+      {audit.mode === "guest" ? <Report {...audit} review={review} windows={gaps} optimized={optimized}>
+        <Optimization key={"opt"+revision} api={api} audit={audit} draft={draft} revision={revision}
+          options={options} change={setOptions} commit={(candidate,result)=>{
+            if (active.current) return;
+            const next=candidate.draft;
+            setOptions(retainedOptions(options,draft,next));
+            setAccepted(false);
+            setOptimized(true);
+            dispatch({type:"optimized",revision,draft:next,audit:{phase:"success",mode:"guest",
+              illustrative:!!next.illustrative,request:candidate.request,result}});
+          }} />
         <Repair key={revision} api={api} audit={audit} draft={draft} revision={revision} accept={next => {
           if (active.current) return;
           edit(next);

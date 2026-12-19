@@ -11,8 +11,7 @@ export function paise(value: string) {
   return amount <= 100_000_000 ? amount : undefined;
 }
 
-export function validate(draft: Draft): Validation {
-  const errors: Errors = {};
+export function estimateReaders(errors: Errors) {
   function number(key: string, value: string, unit: "₹" | "min", min = 0) {
     if (unit === "₹") {
       const amount = paise(value);
@@ -37,6 +36,12 @@ export function validate(draft: Draft): Validation {
     return [low, high];
   }
 
+  return { number, range };
+}
+
+export function validate(draft: Draft): Validation {
+  const errors: Errors = {};
+  const { number, range } = estimateReaders(errors);
   const { date, release, visits, journeys } = draft;
   const calendar = new Date(date + "T00:00Z");
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || !(calendar.valueOf() >= 0) ||

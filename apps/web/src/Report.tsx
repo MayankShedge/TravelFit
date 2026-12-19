@@ -176,9 +176,9 @@ function Timeline(props: Props) {
   </section>;
 }
 
-export function Report(props: Props & { children?: React.ReactNode }) {
+export function Report(props: Props & { children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
   const { result, request } = props;
-  const overall = verdicts[result.verdict];
+  const overall = verdicts[props.windows?.length && result.verdict==="meets_checked" ? "needs_confirmation" : result.verdict];
   const issues = result.findings.filter(f => f.status !== "advisory");
   const assumptions = result.findings.filter(f => f.status === "advisory");
   const rows = (group: Finding[]) => group.map((finding, i) =>
@@ -193,6 +193,9 @@ export function Report(props: Props & { children?: React.ReactNode }) {
       <h2 id="report-title" className={"status " + overall.tone}>
         <b className="signal" aria-hidden="true">{overall.icon}</b>{overall.title}
       </h2>
+      {props.windows && (props.windows.length ? <p role="alert" className="uncertain">
+        Reconfirm departure windows for journeys {props.windows.join(", ")}. The ordinary audit cannot verify those assumptions.
+      </p> : <p className="checked"><strong>{props.optimized ? "Optimized itinerary · Fresh audit complete" : "Updated trip checked"}</strong> · All departure windows checked.</p>)}
       <p>{overall.note}{props.mode === "catalogue" && " Your travel times and fares have not been independently verified."}</p>
       {props.mode === "guest" && <p className="assumption-note"><strong>Based on your assumptions only.</strong>{" "}
         Places, operating restrictions, costs and travel times have not been independently verified.</p>}

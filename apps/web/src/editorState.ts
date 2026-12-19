@@ -12,6 +12,7 @@ type Audit =
 export type EditorState = { draft: Draft; revision: number; checked: boolean; audit: Audit };
 type Action =
   | { type: "edit"; draft: Draft }
+  | { type: "optimized"; revision: number; draft: Draft; audit: Extract<Audit,{mode:"guest"}> }
   | { type: "validate" }
   | { type: "submit"; token: number }
   | { type: "cancel" }
@@ -27,6 +28,9 @@ export function editorReducer(state: EditorState, action: Action): EditorState {
     case "edit":
       return { ...state, draft: action.draft, revision: state.revision + 1,
         audit: { phase: state.audit.phase === "idle" ? "idle" : "edited" } };
+    case "optimized":
+      if (state.revision !== action.revision || state.audit.phase !== "success" || state.audit.mode !== "guest") return state;
+      return { draft: action.draft, revision: state.revision+1, checked:false, audit:action.audit };
     case "validate":
       return { ...state, checked: true };
     case "cancel":

@@ -1,0 +1,205 @@
+import { test,expect,type Page } from "@playwright/test";
+import { guestAuditRequest, guestOptimizationResponse } from "@travelfit/contracts";
+import { previewGuestOptimization } from "../../api/src/audits/optimization";
+import { auditGuest } from "../../api/src/audits/guest";
+import { asOf } from "../../api/test/repair.fixture";
+
+const button=(p:Page,name:string)=>p.getByRole("button",{name,exact:true});
+const field=(p:Page,name:string)=>p.locator('[data-field="'+name+'"]');
+const preview=(p:Page)=>button(p,"Preview options");
+const accept=(p:Page)=>button(p,"Accept and recheck");
+const opt="**/guest-optimizations";
+const audit="**/guest-audits";
+async function capture(p:Page,file:string,selector=".optimizer") {
+  if (process.env.TRAVELFIT_REVIEW) await p.locator(selector).screenshot({path:process.env.TRAVELFIT_REVIEW+"/"+file+".png"});
+}
+async function setup(p:Page) {
+  await p.goto("/");
+  await button(p,"Custom itinerary").click();
+  await button(p,"Load illustrative example").click();
+  await button(p,"Check my trip").click();
+  await p.locator(".optimizer > summary").press("Enter");
+  await p.getByLabel("Preference for 2. Cave walk").selectOption("optional");
+  await p.getByLabel("Priority for 2. Cave walk").fill("7");
+  await p.getByLabel("Shared from").fill("06:30");
+  await p.getByLabel("Shared until").fill("19:00");
+  await button(p,"Confirm for all journeys").click();
+}
+async function shortcut(p:Page,end="10:00",file?:string) {
+  await preview(p).click();
+  await expect(p.getByText("No option confirmed yet")).toBeVisible();
+  if (file) await capture(p,file);
+  await p.getByRole("button",{name:/Add shortcut 1. Hill garden → 3. Local museum/}).click();
+  await field(p,"alt0.time").selectOption("exact");
+  await p.locator(".opt-shortcut").getByLabel("Duration (min)").fill("30");
+  await field(p,"alt0.fare").selectOption("exact");
+  await p.locator(".opt-shortcut").getByLabel("Amount (₹)").fill("0");
+  await p.getByLabel("Shortcut 1 from").fill("09:00");
+  await p.getByLabel("Shortcut 1 until").fill(end);
+}
+async function mock(p:Page) {
+  await p.route(opt,r=>r.fulfill({json:previewGuestOptimization(r.request().postDataJSON(),asOf)}));
+}
+for (const mobile of [false,true]) test("real preview, explicit acceptance and fresh replay "+(mobile?"mobile":"desktop"),async({page:p})=>{
+  if (mobile) await p.setViewportSize({width:375,height:820});
+  await setup(p);
+  const suffix=mobile?"-mobile":"";
+  await capture(p,"preferences"+suffix);
+  await shortcut(p,"10:00","missing"+suffix);
+  await capture(p,"shortcut"+suffix);
+  const pending=p.waitForResponse(r=>r.url().endsWith("/guest-optimizations") && r.request().method()==="POST");
+  await preview(p).press("Enter");
+  const response=await pending;
+  expect(response.status()).toBe(200);
+  const result=guestOptimizationResponse.parse(await response.json());
+  expect(result.status).toBe("proven_optimum");
+  await expect(p.locator(".opt-result")).toBeFocused();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await capture(p,"comparison"+suffix);
+  await p.getByText("Selected journeys and departure windows").click();
+  await capture(p,"preview"+suffix);
+  if (mobile) expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const next=p.waitForRequest(r=>r.url().endsWith("/guest-audits") && r.method()==="POST");
+  await accept(p).press("Enter");
+  const sent=guestAuditRequest.parse((await next).postDataJSON());
+  expect(sent.stops.map(s=>s.id)).toEqual(["v1","v3","v4"]);
+  expect(sent.legs[1]).toEqual({duration:[30,30],costPaise:[0,0]});
+  expect(sent.extrasPaise).toEqual([20000,30000]);
+  await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
+  await expect(p.locator(".visit")).toHaveCount(3);
+  await expect(p.getByText(/Accepted alternative journey/)).toContainText("09:00 – 10:00");
+  await capture(p,"accepted"+suffix,".guest-summary .overview");
+});
+
+test("real uncovered shortcut, explicit dismissal and individual overrides",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await shortcut(p,"09:59");
+  await p.unroute(opt);
+  await preview(p).click();
+  await expect(p.getByText(/Reconfirm departure windows/)).toBeVisible();
+  await capture(p,"uncertain");
+  await expect(accept(p)).toHaveCount(0);
+  await button(p,"Dismiss preview").click();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await p.getByText(/Individual windows/).click();
+  await p.getByLabel("Journey 1 until").fill("06:30");
+  await expect(p.getByLabel("Journey 2 until")).toHaveValue("19:00");
+});
+
+test("failed and uncovered replays preserve the original and require reconfirmation",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await shortcut(p);
+  await preview(p).click();
+  await p.route(audit,r=>r.fulfill({status:503,json:{code:"AUDIT_BUSY",message:"Busy",
+    requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"}}),{times:1});
+  await accept(p).click();
+  await expect(p.getByText(/original itinerary is unchanged/)).toBeVisible();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await preview(p).click();
+  await p.route(audit,r=>{
+    const result=auditGuest(r.request().postDataJSON(),asOf).response;
+    result.schedule.stops[0]!.completion![1]="2026-12-20T10:01+05:30";
+    return r.fulfill({json:result});
+  });
+  await accept(p).click();
+  await expect(p.getByText(/Reconfirm departure windows/)).toBeVisible();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await expect(p.getByText(/Fresh audit complete/)).toHaveCount(0);
+  await capture(p,"reconfirm",".opt-warning");
+});
+
+test("rate limit, stale preview, dismissal and stale acceptance never replace edits",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await p.route(opt,r=>r.fulfill({status:429,headers:{"Retry-After":"17","Access-Control-Expose-Headers":"Retry-After"},json:{
+    code:"RATE_LIMITED",message:"Wait",requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"}}),{times:1});
+  await preview(p).click();
+  await expect(p.getByText(/Wait 17 seconds/)).toBeVisible();
+  const gate=barrier();
+  await p.route(opt,async r=>{
+    const json=previewGuestOptimization(r.request().postDataJSON(),asOf);
+    await gate.promise;
+    await r.fulfill({json});
+  },{times:1});
+  const pending=p.waitForRequest(opt);
+  await preview(p).click();
+  await pending;
+  await button(p,"Cancel").click();
+  await p.getByLabel("Priority for 2. Cave walk").fill("80");
+  gate.resolve();
+  await shortcut(p);
+  await preview(p).click();
+  await button(p,"Dismiss preview").click();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await expect(p.getByLabel("Priority for 2. Cave walk")).toHaveValue("80");
+  await preview(p).click();
+  const delay=barrier();
+  let calls=0;
+  await p.route(audit,async r=>{
+    calls++;
+    const json=auditGuest(r.request().postDataJSON(),asOf).response;
+    await delay.promise;
+    await r.fulfill({json});
+  });
+  const sent=p.waitForRequest(audit);
+  await accept(p).evaluate(el=>{(el as HTMLButtonElement).click();(el as HTMLButtonElement).click();});
+  await sent;
+  await field(p,"budget").fill("3456");
+  delay.resolve();
+  await expect(p.getByText(/Itinerary changed/)).toBeVisible();
+  await expect(p.locator(".visit")).toHaveCount(4);
+  await expect(field(p,"budget")).toHaveValue("3456");
+  expect(calls).toBe(1);
+});
+
+function barrier() {
+  let resolve!:()=>void;
+  const promise=new Promise<void>(done=>{resolve=done;});
+  return {resolve,promise};
+}
+
+test("distinguishes a qualified selection from a locked infeasible itinerary",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await p.getByLabel("Preference for 2. Cave walk").selectOption("mandatory");
+  await preview(p).click();
+  await expect(p.getByText("No selection meets your requirements")).toBeVisible();
+  await expect(accept(p)).toHaveCount(0);
+  await button(p,"Edit preferences").click();
+  await p.getByLabel("Preference for 2. Cave walk").selectOption("optional");
+  await p.getByLabel("Priority for 2. Cave walk").fill("7");
+  await shortcut(p);
+  await p.getByLabel("Preference for 4. Lake viewpoint").selectOption("optional");
+  await p.getByLabel("Priority for 4. Lake viewpoint").fill("1");
+  await preview(p).click();
+  await expect(p.getByText(/A checked option/)).toBeVisible();
+  await expect(p.getByText("Best match for your priorities")).toHaveCount(0);
+  await expect(accept(p)).toBeVisible();
+});
+
+test("edits invalidate a qualified preview and a later departure needs reconfirmation",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await shortcut(p);
+  await preview(p).click();
+  await button(p,"Edit preferences").click();
+  await p.getByLabel("Priority for 2. Cave walk").fill("100");
+  await expect(accept(p)).toHaveCount(0);
+  await p.getByLabel("Preference for 1. Hill garden").selectOption("optional");
+  await p.getByLabel("Preference for 3. Local museum").selectOption("optional");
+  await p.getByLabel("Preference for 4. Lake viewpoint").selectOption("optional");
+  await expect(p.getByText("Keep at least one mandatory visit.")).toBeVisible();
+  for (const name of ["1. Hill garden","3. Local museum","4. Lake viewpoint"]) {
+    await p.getByLabel("Preference for "+name).selectOption("mandatory");
+  }
+  await preview(p).click();
+  await accept(p).click();
+  await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
+  await field(p,"v0.start").fill("09:01");
+  await button(p,"Check my trip").click();
+  await expect(p.getByText(/Reconfirm departure windows for journeys 2/)).toBeVisible();
+  await expect(p.locator("#report-title")).toContainText("Needs confirmation");
+  await expect(p.getByText(/Fresh audit complete/)).toHaveCount(0);
+});

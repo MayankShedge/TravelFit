@@ -19,10 +19,14 @@ export type Visit = {
   minutes: string;
   rest: string;
 };
-export type Journey = { key: string; minutes: Estimate; fare: Estimate };
+export type Journey = {
+  key: string; minutes: Estimate; fare: Estimate;
+  confirmed?: { departures: [string,string]; source: "original" | "alternative" };
+};
 export type Draft = {
   release: CatalogueResponse | null;
   illustrative?: boolean;
+  checkWindows?: boolean;
   date: string;
   depart: string;
   deadline: string;

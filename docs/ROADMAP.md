@@ -98,11 +98,12 @@ Approved at 6db4329. [Service contract](API.md#guest-optimization-preview) and [
 
 ## Task 8.5 · Protected guest optimization REST endpoint
 
-Authorized and implemented for review. [HTTP contract](API.md#optimization-http) and [measurements](LLD.md#optimization-http-measurements). Preview only.
+Approved at 91ca201. [HTTP contract](API.md#optimization-http) and [measurements](LLD.md#optimization-http-measurements). Preview only.
 
-## Proposed Task 8.6 · Guest optimization workflow
+## Task 8.6 · Guest optimization workflow
 
-- Extend the [guest editor](../apps/web/src/draft.ts) with local per-occurrence permissions and per-directed-leg windows. Keep visits mandatory unless explicitly assigned priorities. Explain the eight-stop limit without truncating larger drafts.
-- Confirm original applicability, optionally applying a shared interval by explicit choice. Offer missing shortcuts selectively. Explain encountered gaps, uncertain evidence, proof scope and the proposed omissions, price and return time.
-- Invalidate pending previews on edits. Compare the submitted snapshot, generation and server revision. A hash cannot detect unseen changes or authorize acceptance.
-- On explicit acceptance reconstruct retained stops and selected legs, preserving sources and intervals by ordered endpoint identity alongside the draft. Re-audit and independently check both departure bounds including breaks against those windows. Mark changed, unknown or uncovered legs for reconfirmation. Invalidate the old optimality claim after editing. Never imply that ordinary auditing verified windows.
+Authorized and implemented for review. [Acceptance and tests](LLD.md#guest-optimization-workflow). Preserve the 8.5 resource policy. No automatic acceptance, storage or provider integration.
+
+## Proposed Task 8.7 · Full optimization workflow acceptance and engineering review
+
+After separate approval, verify the complete fictional journey on an ordinary development instance. Review the four outcomes, changed estimates after acceptance, repeated occurrences, cancellation, recovery from real throttling and interactions with repair. Inspect keyboard and narrow-screen use, privacy, request counts and replay evidence. Document remaining limits and decide whether to close this increment. No expansion of engine or infrastructure.

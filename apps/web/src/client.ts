@@ -1,5 +1,6 @@
 import {
   apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
+  guestOptimizationRequest, guestOptimizationResponse, type GuestOptimizationRequest,
   guestRepairRequest, guestRepairResponse, type GuestRepairRequest, type GuestAuditResponse,
   guestAuditRequest, guestAuditResponse, type GuestAuditRequest, type ApiError, type AuditRequest,
 } from "@travelfit/contracts";
@@ -31,7 +32,7 @@ function health<T extends "live" | "ready">(status: T): Validator<{ status: T }>
 }
 
 export function createClient(origin: string, timeoutMs = 5000) {
-  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest | GuestRepairRequest) {
+  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest | GuestRepairRequest | GuestOptimizationRequest) {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = AbortSignal.any([caller, deadline]);
     let requestId: string | undefined;
@@ -81,6 +82,9 @@ export function createClient(origin: string, timeoutMs = 5000) {
       const response = await request("guest-audits", guestAuditResponse, signal, input);
       checkGuest(input, response.data, response.requestId);
       return response;
+    },
+    async optimize(draft: GuestOptimizationRequest, signal: AbortSignal) {
+      return request("guest-optimizations", guestOptimizationResponse, signal, guestOptimizationRequest.parse(draft));
     },
     async repair(draft: GuestRepairRequest, signal: AbortSignal) {
       const input = guestRepairRequest.parse(draft);
