@@ -102,8 +102,15 @@ Approved at 91ca201. [HTTP contract](API.md#optimization-http) and [measurements
 
 ## Task 8.6 · Guest optimization workflow
 
-Authorized and implemented for review. [Acceptance and tests](LLD.md#guest-optimization-workflow). Preserve the 8.5 resource policy. No automatic acceptance, storage or provider integration.
+Approved at 7df3df3. [Acceptance and tests](LLD.md#guest-optimization-workflow). Preserve the 8.5 resource policy. No automatic acceptance, storage or provider integration.
 
-## Proposed Task 8.7 · Full optimization workflow acceptance and engineering review
+## Task 8.7 · Full optimization workflow acceptance and engineering review
 
-After separate approval, verify the complete fictional journey on an ordinary development instance. Review the four outcomes, changed estimates after acceptance, repeated occurrences, cancellation, recovery from real throttling and interactions with repair. Inspect keyboard and narrow-screen use, privacy, request counts and replay evidence. Document remaining limits and decide whether to close this increment. No expansion of engine or infrastructure.
+[Engineering checks complete](LLD.md#optimization-acceptance). Await owner closure. Keep current limits. No expansion of search or infrastructure.
+
+## Proposed Task 9.1
+
+**Consolidate the deterministic preview and check geographic readiness** (unapproved, 6–10 hours, roughly two weeks at 5–7 hours/week). Rehearse one fictional end-to-end demo from clean startup. Observe where travellers struggle to supply windows and shortcuts, starting with willing participants from the pending 5–8 conversations. Record completion, corrections and whether people recognize uncertainty. Prioritize observed blockers. Review one Mumbai/Navi Mumbai day-trip corridor against the existing evidence rules. Exit with a repeatable demo, ranked friction and a go/no-go decision for one real example. Interviews can continue alongside engineering.
+
+- Next candidate, 10–18 hours timeboxed. Verify one corridor’s names, coordinates, permission, attribution, dates and maintenance burden. Exercise reproducible evidence through the existing catalogue if separately authorized and cleared. Keep unsupported hours, accessibility, fares and return options unknown. Retain manual journeys if rights or coverage fail. No broad ingestion target.
+- Defer public hosting until free limits, privacy, admission and event-loop contention are tested in the target environment. Re-estimate after that proof. A larger search cannot supply missing transport evidence. Keep multi-day support for expansion and grounded retrieval, stateful orchestration and controlled replanning for the flagship. Preserve ₹0 mandatory recurring cost.

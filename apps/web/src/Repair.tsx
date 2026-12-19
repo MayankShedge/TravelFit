@@ -1,3 +1,4 @@
+import { uncovered } from "./optimizationState";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { GuestRepairResponse } from "@travelfit/contracts";
 import type { EditorState } from "./editorState";
@@ -93,6 +94,10 @@ export function Repair({ api, audit, draft, revision, accept }: Props) {
     accept(next);
   }
 
+  // Repair checks scheduling only. Retained departure windows remain binding after a delay.
+  const gaps = draft.checkWindows && state.phase==="ready" && state.result.proposal
+    ? uncovered(draft,request,state.result.proposal.candidate) : [];
+
   return <section className="report-block repair" aria-label="Schedule repair">
     <h3>Adjust a visit</h3>
     <p>Choose how late each visit can start. We’ll suggest at most one change. Your trip stays unchanged until you accept.</p>
@@ -121,7 +126,9 @@ export function Repair({ api, audit, draft, revision, accept }: Props) {
     </div>}
     {state.phase === "error" && <div ref={feedback} tabIndex={-1} role="alert">{state.message}</div>}
     {state.phase === "ready" && <div className="suggestion" ref={feedback} tabIndex={-1}>
-      <h3 role="status">{outcomes[state.result.outcome]}</h3>
+      <h3 role="status">{gaps.length ? "Delay needs journey confirmation" : outcomes[state.result.outcome]}</h3>
+      {gaps.length>0 && <p className="uncertain">This delay cannot be confirmed for journey {gaps.join(", ")}.
+        Accepting changes the start only. Reconfirm departure windows in Optimize my trip before relying on this schedule.</p>}
       <Preview request={request} result={state.result} permissions={permissions} />
       <div className="actions">
         {state.result.proposal && <Button onClick={apply}>Accept suggestion</Button>}

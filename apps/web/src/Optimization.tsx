@@ -160,11 +160,14 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   return <details className="optimizer report-block" onKeyDown={e=>{
     if (e.key==="Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
   }} onToggle={e=>{if (!e.currentTarget.open) invalidate();}}>
-    <summary><span><Icon name="filter"/>Optimize my trip</span></summary>
+    {/* Native toggle events can be coalesced across a rapid close and reopen. */}
+    <summary onClick={event=>{
+      if (event.currentTarget.closest("details")?.open) invalidate();
+    }}><span><Icon name="filter"/>Optimize my trip</span></summary>
     <div className="opt-body">
       {!preview && !busy && <div ref={settings} tabIndex={-1} className="opt-settings">
         <h3>Which visits matter most?</h3>
-        <p>Only optional visits can be left out. Give each a priority from 1 to 100. Higher numbers carry more weight.</p>
+        <p>Mandatory visits stay in your trip. Optional visits can be left out. Give each optional visit 1–100 points. We aim to keep the highest total.</p>
         <div className="opt-visits">{trip.stops.map(({id,start})=>{
           const optional=priorities[id]!==undefined;
           return <div className="opt-row" key={id}>
@@ -174,8 +177,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
               <option value="mandatory">Mandatory</option><option value="optional">Optional</option>
             </select>
             {optional && <label>Priority<input aria-label={"Priority for "+name(id)} type="number" min="1" max="100"
+              required aria-invalid={!!(checked && errors[id])}
+              aria-describedby={checked && errors[id] ? "priority-error-"+id : undefined}
               value={priorities[id]} onChange={e=>prioritize(id,e.target.value)}/>
-              {checked && errors[id] && <small>{errors[id]}</small>}</label>}
+              {checked && errors[id] && <small id={"priority-error-"+id}>{errors[id]}</small>}</label>}
           </div>;
         })}</div>
         {errors.required && <p role="alert" className="conflict">{errors.required}</p>}
@@ -213,12 +218,12 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         })}
       </div>}
       {busy && <div className="actions"><span role="status">{busy==="audit"?"Checking the proposed trip…":"Comparing options…"}</span>
-        <button type="button" className="outline-action" onClick={invalidate}>Cancel</button></div>}
+        <button type="button" className="outline-action" onClick={()=>{invalidate();requestAnimationFrame(()=>settings.current?.focus());}}>Cancel</button></div>}
       {(error || result) && <div tabIndex={-1} ref={feedback} className="opt-result">
         {error && <div className="opt-warning" role="alert">{error} Your original itinerary is unchanged.</div>}
         {result && <>
           <p className="caption">Trip preview · {trip.date} · IST</p>
-          <h3>{titles[result.status]}</h3>
+          <h3 role="status">{titles[result.status]}</h3>
           <p>We keep the visit order and start times, then try to retain the most priority points within your limits. Results depend on your estimates.</p>
           {r && <>
             <div className="opt-compare">{[original,r.audit].map((a,i)=><section key={i}>
@@ -267,8 +272,11 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         </> : <Button onClick={()=>{
           setChecked(true);
           if (!request || shared.some(Boolean)) {
+            const firstInvalid=trip.stops.find(s=>errors[s.id]);
             setError(shared.some(Boolean)?"Confirm or clear the shared interval first.":
-              errors.required??"Enter each optional priority and confirm all journey windows and shortcut details.");
+              errors.required ?? (firstInvalid ? "Enter 1–100 priority points for "+name(firstInvalid.id)+"." :
+                confirmed<draft.journeys.length ? "Confirm the departure times for every journey using a shared or individual window." :
+                "Check each shortcut’s departure times, duration and fare."));
             return;
           }
           void run(request);

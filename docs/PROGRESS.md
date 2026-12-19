@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**19 December 2026 · Task 8.5 approved · Task 8.6 implemented for review**
+**19 December 2026 · Task 8.6 approved · Task 8.7 engineering checks complete, awaiting owner review**
 
-D116–D117. Started clean at 91ca201 matching origin/main. [Guest optimization workflow](LLD.md#guest-optimization-workflow) adds occurrence preferences, explicit windows, selective shortcuts, qualified comparison, dismissal and staged acceptance. Commit to the local editor only after a matching fresh audit and independent departure coverage. Failed or stale checks cannot replace the current draft. Later edits invalidate the optimized badge and subsequent reports recheck stored windows. [Illustrative walkthrough](API.md#browser-optimization-and-acceptance). Await review and separate approval for [Task 8.7](ROADMAP.md).
+D118–D119. Started clean at 7df3df3 matching origin/main. [Acceptance record](LLD.md#optimization-acceptance) covers ordinary development HTTP, isolated Chrome and controlled regressions. Fixed misleading repair previews after optimization and stale results on rapid close/reopen. Improved priority guidance, announcements and focus. No backend or resource policy change.
 
-679 passed (666 prior, six new web unit and seven new optimization Chrome cases). 33 contracts, 180 engine, 323 API, 51 web, 14 schema, 38 database and 40 Chrome. Strict TypeScript and builds passed. Desktop and 375px workflow screenshots in ignored apps/web/tmp/workflow-review86. Additional failure paths use controlled responses. No physical device or formal accessibility certification. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks and three hashes per database passed. Seven development tables empty. Writes confined to test. Keys unset, ordinary extraction disabled. Offline mock 26 structured, 25 accepted, 28/65 supplied. Credential ignored and 0600. Git-visible scan and whitespace clean. No live calls, dependencies added, migrations, staging, commit or push.
+682 passed · 33 contracts, 180 engine, 323 API, 52 web, 14 schema, 38 database and 42 Chrome (27 audit, six repair, nine optimization). Strict TypeScript and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks and three hashes per database passed. Seven dev tables empty. Writes limited to test. Provider keys unset, offline mocks only. Credential ignored and 0600. Git-visible scan of 206 files and whitespace clean. Local screenshots under ignored apps/web/tmp/acceptance87. No staging, commit or push. Await Phase 8 closure and separate [next milestone approval](ROADMAP.md#proposed-task-91). No real destination clearance or public deployment.
 
 ## Historical checkpoints
 

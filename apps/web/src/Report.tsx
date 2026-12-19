@@ -194,7 +194,8 @@ export function Report(props: Props & { children?: React.ReactNode; windows?:num
         <b className="signal" aria-hidden="true">{overall.icon}</b>{overall.title}
       </h2>
       {props.windows && (props.windows.length ? <p role="alert" className="uncertain">
-        Reconfirm departure windows for journeys {props.windows.join(", ")}. The ordinary audit cannot verify those assumptions.
+        Reconfirm departure windows for {props.windows.length===1 ? "journey" : "journeys"} {props.windows.join(", ")}.
+        {props.request.stops.length<=8 && "Open Optimize my trip to review the times. "} The ordinary audit cannot verify those assumptions.
       </p> : <p className="checked"><strong>{props.optimized ? "Optimized itinerary · Fresh audit complete" : "Updated trip checked"}</strong> · All departure windows checked.</p>)}
       <p>{overall.note}{props.mode === "catalogue" && " Your travel times and fares have not been independently verified."}</p>
       {props.mode === "guest" && <p className="assumption-note"><strong>Based on your assumptions only.</strong>{" "}

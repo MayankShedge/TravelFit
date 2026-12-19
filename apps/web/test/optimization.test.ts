@@ -3,7 +3,7 @@ import { guestAuditRequest } from "@travelfit/contracts";
 import { previewGuestOptimization } from "../../api/src/audits/optimization";
 import { auditGuest } from "../../api/src/audits/guest";
 import { asOf } from "../../api/test/repair.fixture";
-import { add, estimate, guestExample, move } from "../src/draft";
+import { add, estimate, guestExample, move, route } from "../src/draft";
 import { editorReducer,start } from "../src/editorState";
 import { reconstruct,revised,submission,uncovered,type Options } from "../src/optimizationState";
 import { validate } from "../src/validate";
@@ -100,4 +100,52 @@ it("keeps nine and ten visits auditable while limiting optimization to eight",()
     expect(submission(trip,draft,settings).request!==undefined).toBe(i<=8);
     expect(auditGuest(trip,asOf).response.schedule.stops).toHaveLength(i);
   }
+});
+
+it("replays repeated places with distinct outward, shortcut and return costs through each tie-break",()=>{
+  const draft=guestExample();
+  draft.visits=draft.visits.slice(0,3);
+  draft.visits.forEach((v,i)=>{
+    v.guest!.name="Same place";
+    v.start=["09:10","09:55","10:40"][i]!;
+    v.minutes="10";
+    v.rest="0";
+    v.guest!.admission=estimate(i?"60":"0");
+    v.guest!.limits=structuredClone(draft.visits[0]!.guest!.limits);
+  });
+  const data=route(draft,draft.visits);
+  data.depart="09:00";
+  data.budget="100";
+  data.extras=estimate("1","3");
+  data.journeys.forEach((leg,i)=>{
+    leg.minutes=estimate("0");
+    leg.fare=estimate(["4","0","0","7"][i]!);
+  });
+  const trip=guestAuditRequest.parse(validate(data).request);
+  const options:Options={priorities:{v2:"1",v3:"1"},
+    windows:Object.fromEntries(data.journeys.map(j=>[j.key,["09:00","19:00"]])),
+    shortcuts:[
+      {from:"v1",to:"v3",window:["09:20","09:20"],minutes:estimate("10"),fare:estimate("0")},
+      {from:"v2",to:"@return",window:["10:05","10:05"],minutes:estimate("45"),fare:estimate("7")},
+    ]};
+  function pick() {
+    const input=submission(trip,data,options).request!;
+    const result=previewGuestOptimization(input,asOf);
+    const next=reconstruct(data,input,result)!;
+    const replay=auditGuest(next.request,asOf).response;
+    expect(replay).toEqual(result.recommendation!.audit);
+    // ₹60 admission + ₹4 outbound + ₹7 return + ₹1–3 fixed extras.
+    expect(replay.knownCostPaise).toEqual([7200,7400]);
+    return result.recommendation!.selected;
+  }
+  expect(pick()).toEqual(["v1","v2"]); // Both return at 10:50, earlier occurrence wins.
+  options.shortcuts[1]!.minutes=estimate("46");
+  expect(pick()).toEqual(["v1","v3"]);
+  options.shortcuts[1]!.minutes=estimate("1");
+  options.shortcuts[1]!.fare=estimate("7","7.01");
+  expect(pick()).toEqual(["v1","v3"]); // One paise outweighs earlier return.
+  options.priorities.v2="2";
+  options.shortcuts[1]!.fare=estimate("7");
+  options.shortcuts[1]!.minutes=estimate("46");
+  expect(pick()).toEqual(["v1","v2"]);
 });

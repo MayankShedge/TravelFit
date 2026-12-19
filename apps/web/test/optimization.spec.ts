@@ -13,10 +13,14 @@ const audit="**/guest-audits";
 async function capture(p:Page,file:string,selector=".optimizer") {
   if (process.env.TRAVELFIT_REVIEW) await p.locator(selector).screenshot({path:process.env.TRAVELFIT_REVIEW+"/"+file+".png"});
 }
-async function setup(p:Page) {
+async function setup(p:Page, exactOutbound=false) {
   await p.goto("/");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
+  if (exactOutbound) {
+    await field(p,"j0.minutes").selectOption("exact");
+    await p.locator(".travel fieldset").first().getByLabel("Duration (min)").fill("150");
+  }
   await button(p,"Check my trip").click();
   await p.locator(".optimizer > summary").press("Enter");
   await p.getByLabel("Preference for 2. Cave walk").selectOption("optional");
@@ -199,7 +203,90 @@ test("edits invalidate a qualified preview and a later departure needs reconfirm
   await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
   await field(p,"v0.start").fill("09:01");
   await button(p,"Check my trip").click();
-  await expect(p.getByText(/Reconfirm departure windows for journeys 2/)).toBeVisible();
+  await expect(p.getByText(/Reconfirm departure windows for journey 2/)).toBeVisible();
   await expect(p.locator("#report-title")).toContainText("Needs confirmation");
   await expect(p.getByText(/Fresh audit complete/)).toHaveCount(0);
+});
+
+test("320px keyboard workflow qualifies repair and edited transport after acceptance",async({page:p})=>{
+  await p.setViewportSize({width:320,height:800});
+  await setup(p,true);
+  await mock(p);
+  const width=async()=>expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const priority=p.getByLabel("Priority for 2. Cave walk");
+  await priority.fill("101");
+  await preview(p).press("Enter");
+  await expect(priority).toHaveAttribute("aria-invalid","true");
+  await expect(priority).toHaveAccessibleDescription("Enter a priority from 1 to 100.");
+  await priority.fill("7");
+  await width();
+  await shortcut(p,"10:00","missing-320");
+  await width();
+  await preview(p).press("Enter");
+  await expect(p.locator(".opt-result")).toBeFocused();
+  await width();
+  await capture(p,"comparison-320");
+  await accept(p).press("Enter");
+  await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
+  await button(p,"Catalogue").click();
+  await button(p,"Custom itinerary").click();
+  await expect(p.getByText(/Accepted alternative journey/)).toContainText("09:00 – 10:00");
+  // Exact 150 minutes moves arrival from 09:00 to 09:05.
+  await field(p,"depart").fill("06:35");
+  await button(p,"Check my trip").click();
+  await p.getByLabel("Maximum delay for visit 1").selectOption("30");
+  await button(p,"Suggest repair").click();
+  await expect(p.getByText("Delay needs journey confirmation")).toBeVisible();
+  await width();
+  await button(p,"Accept suggestion").click();
+  await expect(p.locator("#report-title")).toContainText("Needs confirmation");
+  await expect(p.getByText(/Reconfirm departure windows for journey 2/)).toBeVisible();
+  await capture(p,"repair-320",".guest-summary .overview");
+  await p.locator(".travel fieldset").nth(1).getByLabel("Amount (₹)").fill("10");
+  await button(p,"Check my trip").click();
+  await expect(p.locator("#report-title")).toContainText("Needs confirmation");
+  await width();
+});
+
+test("superseded preview, unavailable API and inconsistent shortcuts leave the draft intact",async({page:p})=>{
+  await setup(p);
+  await mock(p);
+  await shortcut(p);
+  for (const failure of ["offline","invalid","inconsistent"]) {
+    await p.route(opt,r=>{
+      if (failure==="offline") return r.abort();
+      if (failure==="invalid") return r.fulfill({json:{status:"proven_optimum"}});
+      const json=previewGuestOptimization(r.request().postDataJSON(),asOf);
+      json.recommendation!.journeys[1]!.costPaise=[1,1];
+      return r.fulfill({json});
+    },{times:1});
+    await preview(p).click();
+    await expect(p.locator(".optimizer [role=alert]")).toContainText("original itinerary is unchanged");
+    await expect(accept(p)).toHaveCount(0);
+    await expect(p.locator(".visit")).toHaveCount(4);
+    await expect(p.locator(".opt-shortcut").getByLabel("Amount (₹)")).toHaveValue("0");
+  }
+  for (const close of [true,false]) {
+    const started=barrier(),release=barrier(),done=barrier();
+    await p.route(opt,async r=>{
+      const json=previewGuestOptimization(r.request().postDataJSON(),asOf);
+      started.resolve();
+      await release.promise;
+      await r.fulfill({json});
+      done.resolve();
+    },{times:1});
+    await preview(p).click();
+    await started.promise;
+    if (close) await p.locator(".optimizer > summary").press("Enter");
+    else await field(p,"budget").fill("3000");
+    release.resolve();
+    await done.promise;
+    if (close) {
+      await p.locator(".optimizer > summary").press("Enter");
+      await expect(preview(p)).toBeVisible();
+    }
+    await expect(accept(p)).toHaveCount(0);
+  }
+  await expect(field(p,"budget")).toHaveValue("3000");
+  await expect(p.locator(".visit")).toHaveCount(4);
 });
