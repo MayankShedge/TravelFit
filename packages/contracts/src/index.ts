@@ -321,3 +321,4 @@ export const guestOptimizationResponse = z.discriminatedUnion("status", [
     audit.returnAt?.[1] === r.upperReturn;
 }, "Inconsistent optimization preview");
 export type GuestOptimizationResponse = z.infer<typeof guestOptimizationResponse>;
+export * from "./references.js";

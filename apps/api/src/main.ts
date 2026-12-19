@@ -9,6 +9,7 @@ async function main() {
   const config = loadConfig(process.env);
   const catalogue = openCatalogue(config.target);
   const app = createApp({
+    references: catalogue.references,
     audit: createAuditService(catalogue),
     origin: config.origin, ready: catalogue.isReady, catalogue: createCatalogueService(catalogue),
     log: event => console.info(JSON.stringify(event)),

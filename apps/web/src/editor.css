@@ -103,3 +103,10 @@
   .limits { grid-template-columns: minmax(0,1fr); }
   .visit-fields { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 }
+
+.reference-panel { overflow-wrap: anywhere; }
+.reference-place {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #d9e4dd;
+}
+.reference-place div { min-width: 0; flex: 1 1 300px; }

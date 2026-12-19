@@ -110,22 +110,16 @@ Approved at 7df3df3. [Acceptance and tests](LLD.md#guest-optimization-workflow).
 
 ## Task 9.1 · Deterministic preview and geographic readiness
 
-[Walkthrough and usability review](PREVIEW.md), [participant card](USABILITY.md) and [geographic recommendation](FEASIBILITY.md#geographic-readiness) ready for review. Feedback from 3–5 people pending, non-blocking. The wider interview goal remains open.
+[Walkthrough and usability review](PREVIEW.md) and [geographic assessment](FEASIBILITY.md#geographic-readiness) approved at 863736c. [Participant feedback](USABILITY.md) still pending and non-blocking.
 
-## Two-place South Mumbai reference lookup
+## Task 9.2 · South Mumbai reference discovery
 
-**Proposed Task 9.2**
+Owner expanded the prior proposal to include the [API and editor](API.md#south-mumbai-reference-discovery). Implemented for review. Initial pair only. No operational eligibility or catalogue publication.
 
-Estimated 8–12 hours after approval. Review and pin just two Wikidata item revisions, labels, types, rights and site coordinates. Implement a local read-only lookup and nearest-other-place query through pg and PostGIS. Test ID and label matches, missing or ambiguous matches, missing coordinates, coordinate order, proximity rounding and absence of entrance or routing claims. Demonstrate both directions with a local command. Stop if provenance fails. No migration, catalogue insert, public endpoint, maps, routing or UI yet.
+## Proposed Task 9.3 · Evidence and journey assistance
 
-## Proposed remaining deterministic public preview
+6–10 hours after approval. For this pair only, show which visit and directed journey inputs remain unknown and link back to the corresponding controls. Let travellers consult the museum visitor page manually and enter their own assumptions. Explore one explicit reuse action for a previously entered exact same directed pair, only after checking date, mode, departure coverage and stable point identity. Current guest legs lack complete context. If those conditions cannot be established, keep manual estimates and ship guidance only. Never copy a reverse leg, derive minutes from metres, prefill third-party rules or relax audit requirements. Test edits, repeated visits, stale estimates, keyboard navigation and manual fallback. Measure reduced effort with participants before expanding.
 
-| Increment | Hours | Exit condition |
-|---|---:|---|
-| 9.2 reference lookup | 8–12 | Reproducible two-place proximity result |
-| Optional selection in guest editor | 8–14 | Explicit place selection saves typing, unknown fields preserved, full browser replay |
-| Highest-impact usability fixes | 5–9 | Address observed input and interpretation problems, repeat on mobile |
-| Free hosting and safety checks | 10–18 | Confirm account quotas, no billing exposure, HTTPS, allowed origins, runtime DB permissions, logs, rate limits and cold starts. Current loopback-only frontend configuration needs deployment review |
-| Release checks and portfolio material | 5–9 | Public smoke tests, reset instructions, limitations, screenshots and rollback plan |
+## Remaining deterministic public preview
 
-Total 36–62 focused hours, roughly 6–13 weeks at 5–7 hours/week, excluding external waits. Planning estimate, not a hosting commitment. If no safe ₹0 hosting path exists, retain a local demo and recorded walkthrough and leave public release open. If geographic clearance fails, a guest-only preview remains possible. No verified-route promise. Budget an initial 30–60 minutes per monthly two-place reference review plus release checks, then measure actual maintenance. Defer operational catalogue publication, multi-day trips and grounded agentic workflows to their existing release gates.
+Further estimates after Task 9.2 include 5–9 hours for observed usability issues, 10–18 for safe free hosting and 5–9 for release checks. Including proposed 9.3, plan around 26–46 hours excluding external waits. Require HTTPS, strict origins, no billing exposure, bounded runtime, database isolation and smoke tests. Retain local preview if hosting gates fail. Recheck two references before release. Verified operational coverage, multi-day planning and grounded agentic workflows remain separate.

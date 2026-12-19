@@ -1,9 +1,10 @@
-import type { CatalogueResponse } from "@travelfit/contracts";
+import type { CatalogueResponse, Landmark } from "@travelfit/contracts";
 
 export type Estimate = { mode: "unknown" | "exact" | "range"; low: string; high: string };
 export type Limit = { mode: "unknown" | "none" | "time"; time: string };
 export const limits = ["open", "close", "ticketCutoff", "lastEntry"] as const;
 export type GuestDetails = {
+  reference?: Landmark | undefined;
   name: string;
   durationKnown: boolean;
   admission: Estimate;
@@ -63,12 +64,16 @@ export function route(draft: Draft, visits: Visit[], release = draft.release): D
   return { ...draft, release, visits, journeys };
 }
 
-export function add(draft: Draft): Draft {
+export function add(draft: Draft, reference?: Landmark): Draft {
   if (draft.visits.length >= 10) return draft;
   const visit: Visit = { key: draft.nextKey, id: "", start: "", catalogue: false, minutes: "", rest: "0" };
   if (!draft.release) {
     visit.id = "v" + visit.key;
     visit.guest = guestDetails();
+    if (reference) {
+      visit.guest.name = reference.name;
+      visit.guest.reference = reference;
+    }
   }
   return { ...route(draft, [...draft.visits, visit]), nextKey: draft.nextKey + 1 };
 }

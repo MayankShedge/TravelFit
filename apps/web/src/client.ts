@@ -1,5 +1,5 @@
 import {
-  apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
+  referenceResponse, apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
   guestOptimizationRequest, guestOptimizationResponse, type GuestOptimizationRequest,
   guestRepairRequest, guestRepairResponse, type GuestRepairRequest, type GuestAuditResponse,
   guestAuditRequest, guestAuditResponse, type GuestAuditRequest, type ApiError, type AuditRequest,
@@ -70,6 +70,7 @@ export function createClient(origin: string, timeoutMs = 5000) {
   return {
     live: (signal: AbortSignal) => request("health/live", health("live"), signal),
     ready: (signal: AbortSignal) => request("health/ready", health("ready"), signal),
+    references: (signal: AbortSignal) => request("references", referenceResponse, signal),
     async catalogue(signal: AbortSignal, version?: string) {
       const query = catalogueQuery.parse({ version });
       const response = await request("catalogue" + (query.version ? "?version=" + query.version : ""),

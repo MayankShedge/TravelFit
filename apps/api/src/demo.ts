@@ -12,6 +12,7 @@ export async function startDemo(env: NodeJS.ProcessEnv) {
   if (config.target !== "test" || !config.origin) throw new Error("Expected test and a local origin");
   const reader = openCatalogue("test", "synthetic");
   const app = createApp({
+    references: reader.references,
     origin: config.origin,
     ready: reader.isReady,
     catalogue: createCatalogueService(reader),

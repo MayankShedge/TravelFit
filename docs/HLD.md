@@ -157,3 +157,7 @@ Test fixed cases and interval boundaries with Vitest, invariants with fast-check
 ### Optimization across editor operations
 
 The service owns search and the audit owns feasibility under supplied inputs. The browser owns the retained departure windows that ordinary audit and repair requests omit. Both a proposed delay and the resulting report must qualify any uncovered projection. Acceptance of a delay changes only the permitted start and cannot certify a journey. Closing the optimization disclosure invalidates its request on activation because the browser may coalesce toggle events. Revision checks still guard late responses. [Acceptance evidence](LLD.md#optimization-acceptance).
+
+### Geographic discovery boundary
+
+Custom editor → [read-only lookup](API.md#south-mumbai-reference-discovery) → pinned landmark pair and one parameterized PostGIS calculation. Only the restricted read pool and its lifecycle are shared with catalogue reads. No catalogue row, access point, release or claim participates. Source links are user-initiated. The editor retains provenance locally and submits only standard guest fields. Deterministic audit, repair and optimization remain independent of geographic lookup and availability.

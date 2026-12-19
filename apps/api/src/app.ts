@@ -1,3 +1,4 @@
+import { referenceHandler, type Lookup } from "./references/controller.js";
 import { extractionHandler } from "./extraction/controller.js";
 import type { Provider } from "./extraction/extract.js";
 import { optimizationHandler } from "./audits/optimization-controller.js";
@@ -18,11 +19,12 @@ const OPTIMIZATION_BODY = 24 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "audit" | "repair" | "optimization" | "extraction" | "other";
+  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "extraction" | "other";
   status: number;
   elapsedMs: number;
 }
 interface Services {
+  references?: Lookup;
   extraction?: Provider;
   audit?: AuditService;
   catalogue?: CatalogueService;
@@ -46,7 +48,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
+export function createApp({ references, ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -98,6 +100,8 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
     next();
   });
 
+  const referencePath = "/api/v1/references";
+  if (references) app.get(referencePath, rateGuard("references", now));
   const cataloguePath = "/api/v1/catalogue";
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
@@ -135,6 +139,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   });
 
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
+  if (references) readPaths.push(referencePath);
   if (catalogue) readPaths.push(cataloguePath);
   app.options([...auditPaths, repairPath, optimizationPath, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
@@ -169,6 +174,7 @@ export function createApp({ ready, log, origin, catalogue, audit, now, guestCloc
   app.post(guestPath, handlers.guest);
   app.post(optimizationPath, optimizationHandler(guestClock, now));
   app.post(repairPath, repairHandler(guestClock, now));
+  if (references) app.get(referencePath, referenceHandler(references));
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {

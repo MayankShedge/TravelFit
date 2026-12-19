@@ -7,6 +7,7 @@ import { EstimateFields, Field, VisitFields } from "./Fields";
 import { Button } from "./ui";
 import { Optimization } from "./Optimization";
 import { emptyOptions, retainedOptions, revised, uncovered } from "./optimizationState";
+import { References } from "./References";
 import { Repair } from "./Repair";
 import { Report } from "./Report";
 import { validate } from "./validate";
@@ -177,6 +178,10 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
 
     <div className="row-title"><h2>Visits</h2><span className="hint">{visits.length} of 10</span></div>
     <p className="hint">{release ? "Recorded details still need verification. Changing a route resets affected journeys to unknown." : "Enter each place and planned start. Renaming a place resets travel times and fares to and from it."}</p>
+    {!release && !draft.illustrative && visits.length < 10 && <References api={api} select={place => {
+      edit(add(draft, place));
+      focusVisit(visits.length);
+    }} />}
     {!visits.length && <p className="empty-route">Add your first visit to start building the route.</p>}
     {visits.map((visit, i) => <VisitFields key={visit.key} draft={draft} visit={visit} index={i} errors={errors}
       change={patch => edit(route(draft, visits.with(i, { ...visit, ...patch })))}

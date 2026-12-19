@@ -93,3 +93,14 @@ Task 9.1 · 19 December 2026
 | Local [PostGIS geography distance](https://postgis.net/docs/ST_Distance.html) and possible [OSRM Table](https://project-osrm.org/docs/v5.24.0/api/#table-service) | Local computation has no provider quota. Both uses possible. Input data rights continue to apply to cached or distributed results. [OSRM BSD terms](https://github.com/Project-OSRM/osrm-backend/blob/master/LICENSE.TXT) require preserving notices, conditions and disclaimer when redistributing software. No hosted service assumed. | PostGIS gives geodesic metres. OSRM could later estimate directed network durations from a dated graph and profile, subject to RAM, updates and endpoint validation. No traffic guarantee or verified timetable. No conversion from straight-line metres to minutes. |
 
 No verified transport schedule or automatic estimate is proposed for release. Missing information stays unknown. Store competing applicable claims separately and invalidate stale estimates rather than filling a gap with zero.
+
+## Task 9.2 · South Mumbai v1
+
+Reviewed 19 December 2026 IST. [Reference file](../apps/api/src/references/south-mumbai-v1.ts) uses [CC0 structured fields](https://www.wikidata.org/wiki/Wikidata:Licensing) only. English labels, selected aliases, P31 type and displayed P625 positions were checked on each Wikidata item. The footer identified the following revisions. Direct oldid pages could not be independently reopened through the research tool. These are observed snapshots, with no claim of latest revisions.
+
+| Internal ID | Item and pinned revision | Scope |
+|---|---|---|
+| gateway-india | [Gateway of India](https://www.wikidata.org/wiki/Q864862) · [2488080637](https://www.wikidata.org/w/index.php?title=Q864862&oldid=2488080637) | Triumphal arch. Canonical name only |
+| csmvs | [Chhatrapati Shivaji Maharaj Vastu Sangrahalaya](https://www.wikidata.org/wiki/Q1071500) · [2494849483](https://www.wikidata.org/w/index.php?title=Q1071500&oldid=2494849483) | Museum. Two English alternate names and a local initialism CSMVS, corroborated by the [district](https://mumbaicity.gov.in/en/tourist-place/chhatrapati-shivaji-maharaj-vastu-sangrahalaya/) |
+
+Conversion from displayed degrees, minutes and seconds preserves the source precision limit. No imagery, prose, gates, timetables, hours, visit lengths or ticket data imported. Maintain by reviewing both items and rights before a new version, comparing point changes and rerunning distance and provenance tests. Never infer an entrance from proximity.

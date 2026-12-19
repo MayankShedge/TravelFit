@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**19 December 2026 · Phase 8 approved and closed · Task 9.1 ready for review**
+**19 December 2026 · Task 9.1 approved · Task 9.2 implemented for review**
 
-D120–D121. Started clean at 7b11ab4 matching origin/main. [Illustrative preview and product review](PREVIEW.md) verified in Chrome with the ordinary development API, empty catalogue and built React client on 14387/15187. Existing default ports and Vite session left untouched. Added example guidance, jump to findings and departure-window explanation. [Participant card](USABILITY.md) ready, no feedback collected. [Source review](DATA_SOURCES.md) and [pilot comparison](FEASIBILITY.md#geographic-readiness) propose South Mumbai reference discovery only. Read-only PostGIS check about 598 m. No ingestion or new schema.
+D122–D123. Started clean at 863736c matching origin/main. [Pinned CC0 pair](DATA_SOURCES.md#task-92--south-mumbai-v1), [GET and editor](API.md#south-mumbai-reference-discovery). Used item footer revisions. Direct historical URLs unavailable in research tool. Empty development catalogue, real local reference request and guest audit returned 200. Unknown duration, fee, hours and journeys yielded needs_confirmation. No routing or operational claims. Ignored screenshots under apps/web/tmp/review92. Participant feedback pending.
 
-682 passed · 33 contracts, 180 engine, 323 API, 52 web, 14 schema, 38 database, 42 Chrome. Strict TypeScript and builds passed. First browser run had an ambiguous summary selector (scoped to summary) and a 320px focus timeout (unreproduced in three isolated passes and full rerun). Direct isolated runner needed workspace binaries on PATH. Three migration hashes per database matched, seven development tables empty, writes limited to test. Git whitespace and credential review clean. No provider calls, policy changes, staging, commit or push. Await owner review and separate [Task 9.2](ROADMAP.md#two-place-south-mumbai-reference-lookup) approval.
+693 passed (33 contracts, 180 engine, 329 API, 52 web, 14 schema, 40 database, 45 Chrome). Strict TypeScript, builds, dev/test role checks and three migration hashes each passed. Seven development tables empty. Existing test writes only. No new dependencies, migrations, AI, provider integration, staging, commit or push. Await review and separate [Task 9.3](ROADMAP.md) approval.
 
 ## Historical checkpoints
 

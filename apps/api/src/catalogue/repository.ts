@@ -1,3 +1,4 @@
+import { references } from "../references/repository.js";
 import { Pool } from "pg";
 import { z } from "zod";
 import { localConfig } from "../../../../db/local/connection.mjs";
@@ -125,6 +126,7 @@ export function openCatalogue(target: "dev" | "test", dataset: Release["dataset"
   return {
     dataset,
     isReady,
+    references: references(query),
     listReleases: () => read(sql.releases, [null], release),
     getRelease: (version: string) => selectVersion(version, sql.releases, release),
     latestDestinations: async (signal?: AbortSignal) => (await read(sql.destinations, [null], summaries, signal))[0] ?? null,

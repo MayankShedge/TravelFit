@@ -356,3 +356,17 @@ After a custom guest audit, choose **Optimize my trip**. The [client](../apps/we
 Fictional example · Load the illustrative trip, check it, mark Cave walk optional at priority 7 and confirm 06:30–19:00 IST for the example journeys. Preview, add Hill garden → Local museum with 30 minutes, ₹0 and 09:00–10:00, then preview again. The three-stop option retains the ₹200–300 extras. Ending the shortcut window at 09:59 instead leaves the 10:00 departure uncovered.
 
 Local regression · For the example above, set outbound travel to exactly 150 minutes before checking. After acceptance, change departure to 06:35 and allow the first visit to move to 09:05. Its new finish at 10:05 exceeds the shortcut window. The repair and ordinary audit can each report `meets_checked` within their contracts. The editor must flag journey confirmation before and after applying the delay. [Development HTTP and quota results](LLD.md#optimization-acceptance).
+
+## South Mumbai reference discovery
+
+GET `/api/v1/references` browses both landmark references. Use at most one optional filter. `?id=gateway-india` or `?id=csmvs` selects an internal ID. `?q=Prince+of+Wales+Museum` matches the full normalized name or alias (NFKC, case and space normalization, up to 80 characters). No autocomplete, device location or arbitrary coordinates. The browser only requests the unfiltered list.
+
+[Strict contract](../packages/contracts/src/references.ts) returns version south-mumbai-v1 and zero to two items in ID order. Each gives ID, name, aliases, category, landmark_reference kind, named longitude and latitude, Wikidata ID, revision, retrieval date, licence and a nearby object. For csmvs the latter is `{"id":"gateway-india","name":"Gateway of India","straightLineMetres":598}`. No matching name returns 200 with an empty list. No admission, travel, opening or entrance fields.
+
+Malformed, repeated, mixed, unknown or excessive parameters and invalid IDs return 400. Raw query including question mark limited to 512 characters. GET has no body. Independent rolling 60 reads per address/minute, 429 with Retry-After. Existing bounded read pool, one-second statement timeout and three-second HTTP deadline. Database failure returns sanitized 503. Only fixed operation metadata logged. No provider, external fetch or automatic retry.
+
+```sh
+curl -sS 'http://127.0.0.1:14387/api/v1/references?q=CSMVS'
+```
+
+Use the [ordinary preview startup](PREVIEW.md#start-locally). Choose Custom itinerary on a blank draft, then South Mumbai pilot · Browse places. Select Add visit beside either place. The fictional example stays separate.
