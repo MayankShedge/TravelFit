@@ -168,7 +168,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     </div>}
     <section className="panel">
       <h3>Trip details</h3>
-      <p className="hint">{release ? "Enter your trip details, then add visits from the catalogue. Choose Unknown for estimates you don’t have. Reloading clears this draft." : "All four fields are required. Use Unknown for any costs or times you can’t confirm below."}</p>
+      <p className="hint">{release ? "Enter your trip details, then add visits from the catalogue. Leave unknown estimates blank. Reloading clears this draft." : "All four fields are required. Leave optional costs and durations blank if unknown."}</p>
       <div className="trip-fields">
         <Field field="date" label="Travel date" type="date" value={draft.date} onChange={date => edit({ ...draft, date })} error={errors.date} />
         <Field field="depart" label="Departure" type="time" value={draft.depart} onChange={depart => edit({ ...draft, depart })} error={errors.depart} />
@@ -197,7 +197,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
 
     {!!visits.length && <>
       <h2>Journeys & expenses</h2>
-      <p className="hint">Use your own estimates. Choose Exact and enter ₹0 for free travel. Leave uncertain values unknown.</p>
+      <p className="hint">Enter one value or add a range. Leave blank if unknown. Enter ₹0 for free travel.</p>
       <section className="panel travel">
         {journeys.map((leg, i) => {
           const update = (patch: Partial<typeof leg>) =>

@@ -132,3 +132,12 @@ export function guestExample(): Draft {
       ...leg, minutes: estimate(...times[i]!), fare: estimate(i === 0 || i === 4 ? "400" : "100"),
     })) };
 }
+
+// Preserve raw text while editing. A hidden upper bound is inactive until restored.
+export function singleValue(value: Estimate, low: string): Estimate {
+  return { ...value, low, mode: low === "" ? "unknown" : "exact" };
+}
+
+export function unanswered(value: Estimate) {
+  return value.mode === "unknown" || (value.mode === "range" && !value.low && !value.high);
+}

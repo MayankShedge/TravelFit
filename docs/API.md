@@ -125,7 +125,7 @@ Run `npm run check`, `npm run db:test`, `npm run build -w @travelfit/web` and `n
 
 ### Check a synthetic trip
 
-Choose **Load four-stop demo** and **Check my trip**. This uses the released fixture IDs and requests catalogue durations for all four visits. The server returns a conflict and projects a 1:55–2:15 PM return. Change the budget to ₹1,250, set Return by to 2:15 PM, and choose Exact for the return fare with amount 0. Check again for **Meets the checked requirements**. The result applies only to the submitted assumptions.
+Choose **Load four-stop demo** and **Check my trip**. This uses the released fixture IDs and requests catalogue durations for all four visits. The server returns a conflict and projects a 1:55–2:15 PM return. Change the budget to ₹1,250, set Return by to 2:15 PM, and enter 0 for the return fare. Check again for **Meets the checked requirements**. The result applies only to the submitted assumptions.
 
 For a custom itinerary select 1–10 places, then enter journeys in order. Unknown sends null. Exact amounts send matching bounds. No routing or fare estimates are inferred. Editing clears the previous result. A 409 keeps the draft pinned. Refresh available versions and explicitly accept a replacement before reselecting unavailable places. Reloading the page clears the draft.
 
@@ -374,3 +374,7 @@ Use the [ordinary preview startup](PREVIEW.md#start-locally). Choose Custom itin
 ### Task 9.3 assistance
 
 No wire changes. Missing-input shortcuts and official links are local UI only. Missing admission and journey cost remain null, verified-by-user free assumptions use [0,0], and an explicit no-restriction input stays distinct from unknown. No routing endpoint, external fetch, transport history or inferred leg. Opening a consultation link navigates separately on user action.
+
+### Direct estimate entry
+
+Guest visit duration accepts one positive whole-minute value or blank. Catalogue visit duration retains the choice of catalogue or manual estimate. Journey minutes, fares, admission, other costs and optimization shortcuts accept a single value or **Add range**. Blank single or both bounds empty → null. Explicit 0 → [0,0] where allowed. ₹0.29 → [29,29] paise. One missing bound, reversed endpoints, negatives and fractions of paise block submission. **Use single** takes only the first field. A previous maximum remains in the local draft for **Restore range** and is excluded from the single-value payload. Editing shortcut estimates clears their departure interval. Re-enter it before previewing.

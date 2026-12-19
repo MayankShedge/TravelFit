@@ -1,5 +1,5 @@
 import type { Landmark } from "@travelfit/contracts";
-import { limits, type Draft, type GuestDetails } from "./draft";
+import { unanswered, limits, type Draft, type GuestDetails } from "./draft";
 
 const guides = {
   csmvs: {
@@ -30,7 +30,7 @@ function missing(guest: GuestDetails): Shortcut[] {
     for (const key of limits) if (guest.limits[key].mode === "unknown") fields.push([key,names[key]]);
   }
   if (!guest.durationKnown) fields.push(["duration","Visit duration"]);
-  if (guest.admission.mode === "unknown") fields.push(["fee","Admission price"]);
+  if (unanswered(guest.admission)) fields.push(["fee","Admission price"]);
   return fields;
 }
 
@@ -48,8 +48,8 @@ export function Assistance({ draft, review }: { draft: Draft; review: (key:strin
   journeys.forEach(({minutes,fare},i) => {
     if (!visits[i-1]?.guest?.reference && !visits[i]?.guest?.reference) return;
     const fields: Shortcut[] = [];
-    if (minutes.mode === "unknown") fields.push(["minutes","Travel time"]);
-    if (fare.mode === "unknown") fields.push(["fare","Fare"]);
+    if (unanswered(minutes)) fields.push(["minutes","Travel time"]);
+    if (unanswered(fare)) fields.push(["fare","Fare"]);
     if (fields.length) groups.push({title:visit(i-1)+" → "+visit(i),prefix:"j"+i+".",fields});
   });
   if (!groups.length) return null;

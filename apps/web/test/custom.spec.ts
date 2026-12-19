@@ -33,7 +33,7 @@ test("empty catalogue allows a mobile manual guest trip with keyboard controls",
   await expect(name).toBeFocused();
   await name.fill("<img src=x> Garden");
   await page.getByLabel("Planned start").fill("10:00");
-  await page.getByRole("combobox", { name: /Admission/ }).selectOption("range");
+  await page.getByRole("button", { name: "Add range for Admission" }).click();
   await page.getByLabel("Minimum (₹)").fill("0");
   await page.getByLabel("Maximum (₹)").fill("0.29");
   await add.press("Enter");
@@ -72,7 +72,7 @@ test("catalogue outage still allows a real conflict, correction and resubmission
   expect(corrected.result.verdict).toBe("meets_checked");
   await cave.getByLabel("Attraction name").fill("New place");
   await expect(page.locator(".guest-summary")).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Fare" }).nth(1)).toHaveValue("unknown");
+  await expect(page.getByRole("textbox", { name: "Fare" }).nth(1)).toHaveValue("");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -218,13 +218,12 @@ test.describe("Submitted guest reports", () => {
       await visit.getByLabel("Planned start").fill(String(8 + i).padStart(2, "0") + ":00");
     }
     const free = page.locator(".visit").nth(1);
-    await free.getByRole("combobox", { name: /Admission/ }).selectOption("exact");
-    await free.getByLabel("Amount (₹)").fill("0");
+    await free.getByLabel("Admission (₹)").fill("0");
     const paid = page.locator(".visit").nth(2);
-    await paid.getByRole("combobox", { name: /Admission/ }).selectOption("range");
+    await paid.getByRole("button", { name: "Add range for Admission" }).click();
     await paid.getByLabel("Minimum (₹)").fill("1.01");
     await paid.getByLabel("Maximum (₹)").fill("2.99");
-    await expect(free.getByLabel("Amount (₹)")).toHaveValue("0");
+    await expect(free.getByLabel("Admission (₹)")).toHaveValue("0");
     const { result } = await submit(page);
     const report = page.locator(".report");
     await expect(report.locator(".finding")).toHaveCount(result.findings.length);
@@ -266,4 +265,44 @@ test.describe("Submitted guest reports", () => {
     await expect(page.getByLabel("Budget")).toHaveValue("2000");
     await expect(page.locator(".report")).toHaveCount(0);
   });
+});
+
+test("keyboard entry keeps range drafts separate from submitted single values", async ({page})=>{
+  await page.goto("/");
+  await custom(page).click();
+  await example(page).click();
+  const field=(key:string)=>page.locator('[data-field="'+key+'"]');
+  const outbound=page.locator(".travel fieldset").first();
+  const fare=field("j0.fare");
+  await fare.fill("0.29");
+  await outbound.getByRole("button",{name:"Add range for Fare"}).press("Enter");
+  const high=field("j0.fare.high");
+  await check(page).click();
+  await expect(high).toBeFocused();
+  await high.fill("0.28");
+  await expect(high).toHaveAccessibleDescription(/at least/);
+  await high.fill("1.49");
+  await outbound.getByRole("button",{name:"Use single for Fare"}).press("Enter");
+  await expect(high).toHaveCount(0);
+  await expect(outbound).toContainText("Previous maximum 1.49 is excluded");
+  await field("v0.duration").clear();
+  await field("extras").fill("0");
+  await field("extras.high").fill("0");
+  const first=await submit(page);
+  expect(first.request.legs[0]!.costPaise).toEqual([29,29]);
+  expect(first.request.stops[0]!.duration).toBeNull();
+  await outbound.getByRole("button",{name:"Restore range for Fare"}).press("Enter");
+  await expect(page.locator(".guest-summary")).toHaveCount(0);
+  await expect(high).toHaveValue("1.49");
+  await expect(fare).toHaveValue("0.29");
+  await field("v0.duration").fill("20");
+  await field("j1.fare").clear();
+  await field("v0.fee").fill("0.001");
+  await check(page).click();
+  await expect(field("v0.fee")).toBeFocused();
+  await field("v0.fee").fill("0");
+  const second=await submit(page);
+  expect(second.request.legs[0]!.costPaise).toEqual([29,149]);
+  expect(second.request.legs[1]!.costPaise).toBeNull();
+  expect(second.request.stops[0]!).toMatchObject({duration:20,feePaise:[0,0]});
 });

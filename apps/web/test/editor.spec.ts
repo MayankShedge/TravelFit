@@ -29,8 +29,7 @@ for (const width of [1366, 390]) {
     await expect(page.getByText("Conflict found")).toHaveCount(0);
     await page.getByLabel("Return by").fill("14:15");
     const home = page.getByRole("group", { name: /^Return ·/ });
-    await home.getByRole("combobox", { name: /Fare/ }).selectOption("exact");
-    await home.getByRole("textbox", { name: /Amount/ }).fill("0");
+    await home.getByRole("textbox", { name: /Fare/ }).fill("0");
     await submit.click();
     await expect(page.getByText("Meets the checked requirements")).toBeVisible();
     await expect(page.getByLabel("Budget")).toHaveValue("1250");

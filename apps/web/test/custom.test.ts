@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import { guestAuditRequest } from "@travelfit/contracts";
 import { ApiFailure, createClient } from "../src/client";
-import { add, blank, estimate, guestExample, move, route, type GuestDetails } from "../src/draft";
+import { add, blank, estimate, singleValue, guestExample, move, route, type GuestDetails } from "../src/draft";
 import { validate } from "../src/validate";
 import { editorReducer, start } from "../src/editorState";
 
@@ -113,4 +113,26 @@ it("uses structured deltas even when the human explanation changes", () => {
   expect(explain({ ...base, code: "COST_RANGE", status: "unknown", overrunPaise: 1 })).toContain("up to ₹0.01");
   expect(explain({ ...base, code: "AFTER_CLOSE", status: "unknown", lateMinutes: 1 })).toContain("may be 1 minute late");
   expect(explain({ ...base, code: "AFTER_CLOSE", status: "conflict", lateMinutes: 2 })).toContain("at least 2 minutes late");
+});
+
+it("normalizes direct journey text and ignores an inactive maximum without erasing it",()=>{
+  const edge=draft.journeys[0]!;
+  const submit=(fare:typeof edge.fare)=>payload({...draft,journeys:draft.journeys.with(0,{...edge,fare})}).legs[0]!;
+  const value=singleValue(estimate("2","10"),"3.09");
+  expect(submit(value).costPaise).toEqual([309,309]);
+  expect(submit({...value,mode:"range"}).costPaise).toEqual([309,1000]);
+  expect(submit(singleValue(value,"0")).costPaise).toEqual([0,0]);
+  expect(submit(singleValue(value,"")).costPaise).toBeNull();
+  expect(submit({...estimate(),mode:"range"}).costPaise).toBeNull();
+});
+
+it("blocks negative, excessive, fractional-minute and unfinished journey estimates",()=>{
+  const leg=draft.journeys[0]!;
+  for(const fare of [estimate("-1"),estimate("1.009"),estimate("1000000.01"),estimate("2","1"),
+    estimate("","2"),{...estimate("1"),mode:"range" as const}]) {
+    expect(validate({...draft,journeys:draft.journeys.with(0,{...leg,fare})}).request).toBeUndefined();
+  }
+  for(const minutes of ["-1","1.5","1441","9007199254740993"]) {
+    expect(validate({...draft,journeys:draft.journeys.with(0,{...leg,minutes:estimate(minutes)})}).request).toBeUndefined();
+  }
 });

@@ -2,8 +2,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { auditRequest, auditResponse } from "@travelfit/contracts";
 
 async function exact(group: Locator, label: string, value: string) {
-  await group.getByRole("combobox", { name: label }).selectOption("exact");
-  await group.getByRole("textbox", { name: label === "Travel time" ? /Duration/ : /Amount/ }).fill(value);
+  await group.getByRole("textbox", { name: label }).fill(value);
 }
 
 test("manual trip at 320px handles a real conflict, correction, failed refresh and recovery", async ({ page }) => {

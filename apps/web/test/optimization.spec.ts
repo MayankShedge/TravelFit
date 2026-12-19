@@ -18,8 +18,8 @@ async function setup(p:Page, exactOutbound=false) {
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   if (exactOutbound) {
-    await field(p,"j0.minutes").selectOption("exact");
-    await p.locator(".travel fieldset").first().getByLabel("Duration (min)").fill("150");
+    await p.locator(".travel fieldset").first().getByRole("button",{name:"Use single for Travel time"}).click();
+    await p.locator(".travel fieldset").first().getByLabel("Travel time (min)").fill("150");
   }
   await button(p,"Check my trip").click();
   if (exactOutbound) {
@@ -38,10 +38,8 @@ async function shortcut(p:Page,end="10:00",file?:string) {
   await expect(p.getByText("No option confirmed yet")).toBeVisible();
   if (file) await capture(p,file);
   await p.getByRole("button",{name:/Add shortcut 1. Hill garden → 3. Local museum/}).click();
-  await field(p,"alt0.time").selectOption("exact");
-  await p.locator(".opt-shortcut").getByLabel("Duration (min)").fill("30");
-  await field(p,"alt0.fare").selectOption("exact");
-  await p.locator(".opt-shortcut").getByLabel("Amount (₹)").fill("0");
+  await p.locator(".opt-shortcut").getByLabel("Travel time (min)").fill("30");
+  await p.locator(".opt-shortcut").getByLabel("Fare (₹)").fill("0");
   await p.getByLabel("Shortcut 1 from").fill("09:00");
   await p.getByLabel("Shortcut 1 until").fill(end);
 }
@@ -92,6 +90,10 @@ test("real uncovered shortcut, explicit dismissal and individual overrides",asyn
   await expect(p.locator(".visit")).toHaveCount(4);
   await p.locator("summary").filter({hasText:/Individual windows/}).click();
   await p.getByLabel("Journey 1 until").fill("06:30");
+  await expect(p.getByLabel("Journey 2 until")).toHaveValue("19:00");
+  await field(p,"alt0.fare").fill("0.29");
+  await expect(p.getByLabel("Shortcut 1 from")).toHaveValue("");
+  await expect(p.getByLabel("Shortcut 1 until")).toHaveValue("");
   await expect(p.getByLabel("Journey 2 until")).toHaveValue("19:00");
 });
 
@@ -246,7 +248,7 @@ test("320px keyboard workflow qualifies repair and edited transport after accept
   await expect(p.locator("#report-title")).toContainText("Needs confirmation");
   await expect(p.getByText(/Reconfirm departure windows for journey 2/)).toBeVisible();
   await capture(p,"repair-320",".guest-summary .overview");
-  await p.locator(".travel fieldset").nth(1).getByLabel("Amount (₹)").fill("10");
+  await p.locator(".travel fieldset").nth(1).getByLabel("Fare (₹)").fill("10");
   await button(p,"Check my trip").click();
   await expect(p.locator("#report-title")).toContainText("Needs confirmation");
   await width();
@@ -268,7 +270,7 @@ test("superseded preview, unavailable API and inconsistent shortcuts leave the d
     await expect(p.locator(".optimizer [role=alert]")).toContainText("original itinerary is unchanged");
     await expect(accept(p)).toHaveCount(0);
     await expect(p.locator(".visit")).toHaveCount(4);
-    await expect(p.locator(".opt-shortcut").getByLabel("Amount (₹)")).toHaveValue("0");
+    await expect(p.locator(".opt-shortcut").getByLabel("Fare (₹)")).toHaveValue("0");
   }
   for (const close of [true,false]) {
     const started=barrier(),release=barrier(),done=barrier();

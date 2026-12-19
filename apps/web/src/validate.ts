@@ -1,5 +1,5 @@
 import { auditRequest, guestAuditRequest, type GuestAuditRequest, type AuditRequest } from "@travelfit/contracts";
-import { limits, type GuestDetails, type Draft, type Estimate } from "./draft";
+import { unanswered, limits, type GuestDetails, type Draft, type Estimate } from "./draft";
 
 export type Errors = Record<string, string>;
 type Validation = { errors: Errors; request?: AuditRequest | GuestAuditRequest };
@@ -27,7 +27,7 @@ export function estimateReaders(errors: Errors) {
   }
 
   function range(key: string, field: Estimate, unit: "₹" | "min") {
-    if (field.mode === "unknown") return null;
+    if (unanswered(field)) return null;
     const low = number(key + ".low", field.low, unit);
     const high = field.mode === "exact" ? low : number(key + ".high", field.high, unit);
     if (low !== undefined && high !== undefined && high < low) {

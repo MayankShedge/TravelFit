@@ -26,10 +26,10 @@ This uses the built React client and ordinary development API on separate ports 
 
 ## Demonstrate
 
-1. **Create a draft.** Choose **Custom itinerary**. A blank trip starts with date, departure, return deadline and budget. Use **Load illustrative example** to enter four editable visits. Set budget to **1300**. Under Journeys & expenses set Outbound travel time to **Exact**, **150** minutes. Keep the other example inputs.
+1. **Create a draft.** Choose **Custom itinerary**. A blank trip starts with date, departure, return deadline and budget. Use **Load illustrative example** to enter four editable visits. Set budget to **1300**. Under Journeys & expenses choose **Use single** for Outbound travel time and enter **150** minutes. Keep the other example inputs.
 2. **Check my trip → Jump to findings.** Even the lowest cost of ₹1,375–1,475 exceeds the cap by ₹75. Cave walk starts at 11:00 and lasts 90 minutes, so the planned exit misses closing by ten minutes. The unknown ticket cutoff remains a separate uncertainty. Delaying this visit cannot fix its late exit.
 3. **Optimize my trip.** Leave three mandatory. Make Cave walk optional with 7 points. Set Shared from 06:30 until 19:00 and **Confirm for all journeys**. These fictional fares and times apply throughout. In a real trip, use individual windows if estimates differ. **Preview options** cannot confirm a trip yet. Skipping Cave walk leaves a missing connection.
-4. **Add shortcut** from Hill garden to Local museum. Set Exact 30 minutes, Exact ₹0 and a departure window of 09:00–10:00. Preview again. The three-stop trip costs ₹1,150–1,250 including ₹200–300 extras and returns at 18:15–18:45. The original remains editable.
+4. **Add shortcut** from Hill garden to Local museum. Enter 30 minutes, ₹0 and a departure window of 09:00–10:00. Preview again. The three-stop trip costs ₹1,150–1,250 including ₹200–300 extras and returns at 18:15–18:45. The original remains editable.
 5. **Accept and recheck.** Confirm three visits and the fresh audit notice. The 10:00 departure falls on the inclusive upper bound. The audit only checks submitted assumptions.
 6. **Try a repair.** Change the trip departure to 06:35 and recheck. Under **Adjust a visit**, permit a maximum delay of 10 minutes for visit 1. **Suggest repair** proposes 09:05, a five-minute delay. Review the warning, then **Accept suggestion**. The fresh report needs confirmation because leaving at 10:05 exceeds the shortcut window. Do not widen it without evidence.
 

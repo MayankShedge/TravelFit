@@ -204,10 +204,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
           </details>
         </div>
         {shortcuts.map((s,i)=>{
-          const update=(patch:Partial<typeof s>)=>edit({...options,shortcuts:shortcuts.with(i,{...s,...patch})});
+          const update=(patch:Partial<typeof s>)=>edit({...options,shortcuts:shortcuts.with(i,{...s,window:blank,...patch})});
           return <fieldset className="opt-shortcut" key={pairKey(s)}>
             <legend>Shortcut · {pair(s)}</legend>
-            <p>Enter zero for free travel. Unknown values can leave this option unconfirmed.</p>
+            <p>Leave unknown estimates blank. Enter ₹0 for free travel. Changing an estimate clears its departure window.</p>
             <EstimateFields label="Travel time" unit="min" prefix={"alt"+i+".time"} value={s.minutes}
               errors={checked?errors:{}} onChange={minutes=>update({minutes})}/>
             <EstimateFields label="Fare" unit="₹" prefix={"alt"+i+".fare"} value={s.fare}

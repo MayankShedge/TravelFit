@@ -103,8 +103,7 @@ test("missing details shortcuts preserve zero, absent restrictions and the audit
   await expect(field("v0.ticketCutoff")).toBeFocused();
   await expect(field("v0.ticketCutoff")).toHaveValue("unknown");
   await field("v0.ticketCutoff").selectOption("none");
-  await field("v0.fee").selectOption("exact");
-  const amount=p.locator(".admission").getByLabel("Amount (₹)");
+  const amount=p.locator(".admission").getByLabel("Admission (₹)");
   await amount.fill("0");
   await button(p,"Check my trip").click();
   await expect(help).toBeVisible();
@@ -131,8 +130,7 @@ test("illustrative user inputs on a reference remain uncertain through repair an
   await browse(p).click();
   await button(p,"Add Gateway of India").click();
   await field("v0.start").fill("09:00");
-  await field("j0.minutes").selectOption("exact");
-  await p.locator(".travel fieldset").first().getByLabel("Duration (min)").fill("125");
+  await p.locator(".travel fieldset").first().getByLabel("Travel time (min)").fill("125");
   await button(p,"Check my trip").click();
   await p.getByLabel("Maximum delay for visit 1").selectOption("10");
   await button(p,"Suggest repair").click();
@@ -148,6 +146,6 @@ test("illustrative user inputs on a reference remain uncertain through repair an
   await button(p,"Preview options").click();
   await expect(p.getByText("No option confirmed yet")).toBeVisible();
   await expect(button(p,"Accept and recheck")).toHaveCount(0);
-  await expect(field("j0.minutes")).toHaveValue("exact");
+  await expect(field("j0.minutes")).toHaveValue("125");
   await expect(p.locator(".visit a[href*=mumbaicity]")).toHaveCount(1);
 });

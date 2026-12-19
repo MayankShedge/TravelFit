@@ -16,7 +16,7 @@ async function conflict(p:Page,kind:"complete"|"partial"|"repeat"="complete") {
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   await field(p,"depart").fill("07:15");
-  await field(p,"j0.minutes").selectOption("exact");
+  await p.locator(".travel fieldset").first().getByRole("button",{name:"Use single for Travel time"}).click();
   const cave = p.locator(".visit").nth(1);
   await cave.locator("summary").click();
   await field(p,"v1.close.time").fill("12:30");
@@ -25,10 +25,8 @@ async function conflict(p:Page,kind:"complete"|"partial"|"repeat"="complete") {
   if (kind === "repeat") {
     await field(p,"v1.name").fill("Hill garden");
     for (const i of [1,2]) {
-      await field(p,"j"+i+".minutes").selectOption("exact");
-      await p.locator(".travel fieldset").nth(i).getByLabel("Duration (min)").fill("20");
-      await field(p,"j"+i+".fare").selectOption("exact");
-      await p.locator(".travel fieldset").nth(i).getByLabel("Amount (₹)").fill("100");
+      await p.locator(".travel fieldset").nth(i).getByLabel("Travel time (min)").fill("20");
+      await p.locator(".travel fieldset").nth(i).getByLabel("Fare (₹)").fill("100");
     }
   }
   const pending = response(p,"/guest-audits");

@@ -35,15 +35,14 @@ for (const width of [1366, 390]) {
     await report.getByText("Review return deadline").click();
     await expect(page.getByLabel("Return by")).toBeFocused();
     await report.getByText("Review return fare").click();
-    const fare = page.getByRole("group", { name: /^Return ·/ }).getByRole("combobox", { name: "Fare" });
+    const fare = page.getByRole("group", { name: /^Return ·/ }).getByRole("textbox", { name: "Fare" });
     await expect(fare).toBeFocused();
     await report.getByText("Review budget").press("Enter");
     await expect(page.getByLabel("Budget")).toBeFocused();
     await page.getByLabel("Budget").fill("1250");
     await expect(report).toHaveCount(0);
     await expect(page.getByText(/Itinerary changed/)).toBeVisible();
-    await fare.selectOption("exact");
-    await page.getByRole("group", { name: /^Return ·/ }).getByRole("textbox", { name: /Amount/ }).fill("0");
+    await page.getByRole("group", { name: /^Return ·/ }).getByRole("textbox", { name: /Fare/ }).fill("0");
     await page.getByLabel("Return by").fill("14:15");
     await check.click();
     await expect(report).toContainText("Meets the checked requirements");
@@ -97,7 +96,7 @@ test("range crossing the budget stays a possible overrun", async ({ page }) => {
   await page.getByLabel("Budget").fill("1260");
   await page.getByLabel("Return by").fill("14:15");
   const home = page.getByRole("group", { name: /^Return ·/ });
-  await home.getByRole("combobox", { name: "Fare" }).selectOption("range");
+  await home.getByRole("button", { name: "Add range for Fare" }).click();
   await home.getByLabel("Minimum (₹)").fill("0");
   await home.getByLabel("Maximum (₹)").fill("30");
   await page.getByText("Check my trip").click();

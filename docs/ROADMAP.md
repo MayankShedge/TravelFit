@@ -118,12 +118,17 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 ## Task 9.3 · Assistance and routing feasibility
 
-[Implementation and assessment](FEASIBILITY.md#reduce-manual-effort) ready for review. No assumption reuse. Local OSRM walking remains conditional on usable entrances, graph clearance, local resource checks and explicit approval.
+[Implementation and assessment](FEASIBILITY.md#reduce-manual-effort) approved at 01848c1. No assumption reuse. Local OSRM walking remains conditional on usable entrances, graph clearance, local resource checks and explicit approval.
 
-## Proposed Task 9.4 · Faster manual journey entry
+## Task 9.4 · Simplified journey entry
 
-Estimate 5–8 hours. Prioritize both pilot directions without guessing travel time. In the current journey editor, test entering a single duration or fare directly from Unknown, with explicit range and reset options. A blank stays unknown. Require a deliberate zero. Preserve directed occurrence keys and reset affected confirmations on changes. Compare actions for a three-leg trip at desktop and 320px, including correction, audit and optimization. No default transport mode, reverse copying or routing service.
+[Direct estimates](API.md#direct-estimate-entry) implemented for review. No automatic reuse, routing, new services or changes to the engine.
 
-## Remaining deterministic public preview
+## Proposed Task 9.5 · Public Preview Readiness and Zero-Cost Deployment Feasibility
 
-9.4 plus 5–9 hours for observed usability fixes and readiness checks, 10–18 hours for safe free hosting and 5–9 hours for release checks gives 25–44 hours (about 4–9 weeks at 5–7 hours/week). Includes manual transport only. Excludes external waits and optional routing. Validate task completion with willing participants, HTTPS, origins, access isolation, quota behaviour, billing safety and rollback. If hosting fails the ₹0 gate, keep the local demo and defer public launch.
+Pending separate approval. Timebox 5–8 hours for an evidence-based go/no-go assessment only. No provisioning, deployment, account setup or payment details. Compare a static React build with a separate Node/Express process against serving both from one HTTPS origin. Check current provider documentation and distinguish permanent free allowances, inactivity policies, cold starts, quotas, overage protection and card requirements. Do not count trials as sustainable free hosting.
+
+- Trace Vite API origin, backend host/port and production environment validation. Review exact CORS origins, proxy trust and client IP handling before relying on per-process quotas. Verify memory, CPU, timeouts, abuse protections, privacy-preserving logs and disabled extraction.
+- Check PostgreSQL/PostGIS availability, TLS, connection limits, read-only roles, migration ownership and checksum enforcement, backup and recovery. Current local socket and role assertions cannot simply be removed. Exclude test fixtures, research and credentials.
+- Assess future OSRM graph storage, RAM, updates and access evidence separately. Exclude routing from the first preview. No new usability milestone without a release blocker or user evidence.
+- Deliver a cost and risk comparison, concrete blockers, safe configuration changes to propose, smoke tests and rollback criteria. Keep the local preview if no acceptable ₹0 path exists. Re-estimate implementation only after the decision.

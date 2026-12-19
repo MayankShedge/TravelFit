@@ -1,20 +1,20 @@
 import { useId } from "react";
 import { VisitorGuide } from "./Assistance";
 import { Source } from "./References";
-import { limits, type Draft, type Estimate, type GuestDetails, type Limit, type Visit } from "./draft";
+import { singleValue, limits, type Draft, type Estimate, type GuestDetails, type Limit, type Visit } from "./draft";
 import type { Errors } from "./validate";
 
 type FieldProps = {
-  field?: string;
+  optional?: boolean; field?: string;
   label: string; value: string; onChange: (value: string) => void;
   type?: "time" | "date" | "text"; unit?: "₹" | "min"; error: string | undefined;
 };
 
-export function Field({ field, label, value, onChange, type = "text", unit, error }: FieldProps) {
+export function Field({ optional, field, label, value, onChange, type = "text", unit, error }: FieldProps) {
   const id = useId();
   return <div className="control">
     <label htmlFor={id}>{label}{unit && <span> ({unit})</span>}</label>
-    <input data-field={field} id={id} value={value} type={type} required
+    <input data-field={field} id={id} value={value} type={type} required={!optional} placeholder={optional ? "Unknown" : undefined}
       inputMode={unit === "₹" ? "decimal" : unit ? "numeric" : undefined}
       aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined}
       onChange={event => onChange(event.target.value)} />
@@ -28,20 +28,21 @@ type EstimateProps = {
 };
 
 export function EstimateFields({ label, prefix, value, unit, onChange, errors }: EstimateProps) {
+  const range = value.mode === "range";
+  const action = range ? "Use single" : value.high ? "Restore range" : "Add range";
   return <div className="estimate">
-    <label>{label}
-      <select data-field={prefix} value={value.mode} onChange={event =>
-        onChange({ ...value, mode: event.target.value as Estimate["mode"] })}>
-        <option value="unknown">Unknown</option>
-        <option value="exact">Exact</option>
-        <option value="range">Range</option>
-      </select>
-    </label>
-    {value.mode !== "unknown" && <Field
-      label={value.mode === "exact" ? (unit === "min" ? "Duration" : "Amount") : "Minimum"} unit={unit}
-      value={value.low} error={errors[prefix + ".low"]} onChange={low => onChange({ ...value, low })} />}
-    {value.mode === "range" && <Field label="Maximum" unit={unit} value={value.high}
-      error={errors[prefix + ".high"]} onChange={high => onChange({ ...value, high })} />}
+    <Field optional field={prefix} label={range ? label + " · Minimum" : label} unit={unit}
+      value={value.low} error={errors[prefix + ".low"]}
+      onChange={low => onChange(range ? { ...value, low } : singleValue(value, low))} />
+    {range && <Field optional field={prefix + ".high"} label={label + " · Maximum"} unit={unit}
+      value={value.high} error={errors[prefix + ".high"]}
+      onChange={high => onChange({ ...value, high })} />}
+    <button type="button" className="range-action" aria-expanded={range}
+      aria-label={action + " for " + label}
+      onClick={() => onChange(range ? singleValue(value, value.low) : { ...value, mode: "range" })}>
+      {action}
+    </button>
+    {!range && value.high && <p className="hint">Previous maximum {value.high} is excluded.</p>}
   </div>;
 }
 
@@ -85,20 +86,17 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
       </div>}
       <Field field={key + "start"} label="Planned start" type="time" value={visit.start} onChange={start => change({ start })}
         error={errors[key + "start"]} />
-      {guest ? <label>Visit duration
-        <select data-field={key + "duration"} value={guest.durationKnown ? "custom" : "unknown"}
-          onChange={event => change({ guest: { ...guest, durationKnown: event.target.value === "custom" } })}>
-          <option value="unknown">Unknown</option>
-          <option value="custom">My estimate</option>
-        </select>
-      </label> : <label>Visit duration
+      {guest ? <Field optional field={key + "duration"} label="Visit duration" unit="min"
+        value={visit.minutes} error={errors[key + "minutes"]}
+        onChange={minutes => change({ minutes, guest: { ...guest, durationKnown: minutes !== "" } })} />
+        : <label>Visit duration
         <select data-field={key + "duration"} value={visit.catalogue ? "catalogue" : "custom"}
           onChange={event => change({ catalogue: event.target.value === "catalogue" })}>
           <option value="custom">My estimate</option>
           <option value="catalogue">Catalogue</option>
         </select>
       </label>}
-      {(guest ? guest.durationKnown : !visit.catalogue) && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}
+      {!guest && !visit.catalogue && <Field label="Stay" unit="min" value={visit.minutes} error={errors[key + "minutes"]}
         onChange={minutes => change({ minutes })} />}
       <Field field={key + "breakAfter"} label="Break after" unit="min" value={visit.rest} error={errors[key + "rest"]}
         onChange={rest => change({ rest })} />
@@ -124,9 +122,9 @@ function GuestFields({ guest, prefix, change, errors }: {
     : closure === "unknown" || missing.length ? "Partly supplied" : "Supplied";
   return <>
     <div className="admission">
-      <EstimateFields prefix={prefix + "fee"} label="Admission (₹)" unit="₹" value={admission}
+      <EstimateFields prefix={prefix + "fee"} label="Admission" unit="₹" value={admission}
         onChange={next => change({ ...guest, admission: next })} errors={errors} />
-      <p className="hint">For free entry, choose Exact and enter ₹0.</p>
+      <p className="hint">Leave blank if unknown. Enter ₹0 for free entry.</p>
     </div>
     <details className="operating">
       <summary>Opening hours & entry <span>{status}</span></summary>

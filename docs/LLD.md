@@ -649,3 +649,25 @@ Same process and client, five 200s then 429 with 59 seconds indicated. Audit and
 [Assistance](../apps/web/src/Assistance.tsx) derives missing fields from the current successful guest draft. Include only reference visits and adjacent directed journeys, each once. Use the editor’s indexed data-field keys and existing review callback to open collapsed controls, focus and scroll without writing to the draft. Suppress irrelevant cutoff fields for a closed date. Zero costs and explicit absent restrictions are supplied values. Official URLs are fixed by reference ID. Renaming drops the guide. All original audit findings remain available.
 
 [Chrome tests](../apps/web/test/references.spec.ts) cover repeated names, guidance, manual fallback, partial edits, zero, absent restrictions and uncertain repair/optimization. Run geographic tests in an independent server session to preserve normal quotas. [Measured navigation](FEASIBILITY.md#reduce-manual-effort).
+
+## Direct estimate entry
+
+Task 9.4 · 19 December 2026. [Shared fields](../apps/web/src/Fields.tsx) retain input strings until [validation](../apps/web/src/validate.ts). The low input keeps its data-field key across modes for report navigation. Blank single or two blank bounds represent unknown. A partial range blocks submission. A supplied maximum stays in memory while excluded in single mode. The hint and Restore range expose it. A guest stay is optional with a one-minute minimum when supplied. Catalogue stays still offer catalogue evidence. [Wire semantics](API.md#direct-estimate-entry).
+
+Journey edits replace only that leg, dropping its previous confirmation. Existing revision checks reject obsolete responses. A shortcut time or cost edit clears its own window. Reconfirm before preview. Repeated names never share inputs by name.
+
+### Chrome comparison
+
+Ordinary development API and built React, 1366×900 and 320×900. Load the illustrative example and reset all five legs by temporarily changing each name then restoring it. Exclude identical setup. Enter minutes 120, 25, 15, 20, 120 and INR fares 400, 100, 100, 100, 400 in order, then check once. Leave the ₹200–300 additional expense range intact. Both widths returned identical leg payloads and the expected trip conflict before and after.
+
+| Per run | 01848c1 | Task 9.4 |
+|---|---:|---:|
+| Mode choices (one automation selection each) | 10 | 0 |
+| Input focus clicks | 10 | 10 |
+| Submit button activations | 1 | 1 |
+| Typed characters | 27 | 27 |
+| Total | 48 | 38 |
+| Visible journey section controls, blank → completed | 13 → 23 | 23 → 23 |
+| Visible editor controls, completed before submit | 70 | 66 |
+
+Counts include visible input, select and button elements. Optional range buttons add visible controls upfront. No scrolling, user timing, physical-device or satisfaction claims. Local screenshots under apps/web/tmp/review94.
