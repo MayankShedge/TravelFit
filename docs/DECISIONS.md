@@ -184,3 +184,5 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D129 | Owner authorized Task 9.5 documentation and feasibility review only. No deployment, provisioning or existing-project access. Proposed topology and Task 9.6 remain unapproved. |
 | D130 | Owner approved Task 9.5 at 126032f. Conditional shared-origin Express/React with managed PostgreSQL/PostGIS first, split frontend second, local fallback if financial safety fails. Public release remains NO-GO. |
 | D131 | Owner authorized Task 9.6 local preparation and verification only. Hosted database work, actual ingress acceptance, deployment and account changes require separate approval. |
+| D132 | Owner approved Task 9.6 at 36a0dd8, covering production configuration, delivery, protections, hosted reader preparation, packaging, degradation and local rehearsal. Hosted acceptance remains open. |
+| D133 | Task 9.7 Stage A only. Recommend Neon Free settings and await account confirmation and explicit Stage B approval. Separate SQL, migration, connectivity, privileges, recovery and smoke-test gates. No public deployment. |

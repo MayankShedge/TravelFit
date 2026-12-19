@@ -125,3 +125,5 @@ Documentation only. No registration, download, key creation or route request. Al
 ## Hosting terms · 19 December 2026
 
 [Dated provider register and limitations](DEPLOYMENT.md#provider-evidence). Public documentation only. No dashboard or account-specific verification. Recheck pricing, shared quotas, inactivity, extension support and hard stops before any authorized provisioning. No change to publication rights. Public content limited to application assets and cleared CC0 metadata. External guides remain links only.
+
+[Neon Stage A sources](DEPLOYMENT.md#task-97-stage-a--19-december-2026) reviewed 19 December 2026. Published compatibility and limits only. No hosted data or catalogue import authorized.

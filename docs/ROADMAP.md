@@ -130,8 +130,8 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 ## Task 9.6 · Production configuration and deployment preparation
 
-[Local implementation and rehearsal](DEPLOYMENT.md) complete for review. Hosted checks remain open. No public launch.
+[Local implementation and rehearsal](DEPLOYMENT.md) approved at 36a0dd8. Hosted checks remain open. No public launch.
 
-## Proposed Task 9.7 · Hosted database provisioning and security verification
+## Task 9.7 · Hosted database provisioning and security verification
 
-Only after owner approval and confirmed isolated Free account with no payment exposure. Verify provider eligibility, exact endpoint, versions and grants. Provision only the approved isolated database and restricted roles. Require distinct authorization for migration execution. Verify TLS, privilege denial, RLS, checksums, backup and restoration. Keep application hosting, deployment and live traffic outside this step. Remain local if any gate fails.
+[Stage A](DEPLOYMENT.md#task-97-stage-a--19-december-2026) recommendation ready. Await account confirmation. Separate approvals for B provisioning, C SQL and migrations, D secure connectivity, E privileges, F recovery and G smoke verification. Verify provider eligibility, exact endpoint, versions and grants. Provision only the approved isolated database and restricted roles. Require distinct authorization for migration execution. Verify TLS, privilege denial, RLS, checksums, backup and restoration. Keep application hosting, deployment and live traffic outside this step. Remain local if any gate fails.

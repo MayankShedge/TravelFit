@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**19 December 2026 · Task 9.6 approved · Task 9.7 Stage A awaiting confirmation**
+
+D132–D133. Clean start at 36a0dd8 matching origin/main. [Neon proposal and controls](DEPLOYMENT.md#task-97-stage-a--19-december-2026). Public terms reviewed. Actual Free eligibility, billing isolation, quota headroom and console choices pending owner confirmation. Await explicit Stage B approval. SQL requires separate authorization. Keep public launch blocked. Track quota suspension startup behaviour before release.
+
+Documentation only. Node 24.24.0, npm run check passed strict TypeScript and 604 tests (33 contracts, 180 engine, 337 API, 54 web). Future local runtime path confirmed ignored. No account access, provisioning, SQL, hosted tests, service changes, credentials, staging, commits or pushes.
+
 **19 December 2026 · Task 9.5 approved · Task 9.6 local preparation complete for owner review**
 
 D130–D131. Clean start at 126032f matching origin/main. [Runbook and evidence](DEPLOYMENT.md) cover explicit production boot, shared-origin assets, ingress admission, hosted reader guards, read-only migration preflight and local packaging. Public deployment remains blocked. Await separate [Task 9.7](ROADMAP.md) approval and account verification. No cloud access, live AI or routing, historical SQL changes, staging, commit or push.
