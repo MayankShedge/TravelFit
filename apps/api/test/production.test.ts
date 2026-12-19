@@ -126,11 +126,15 @@ it("pins TLS hostname and rejects mismatched sessions before leasing", async () 
   if (!ssl || typeof ssl !== "object") throw new Error("TLS required");
   const cert = {subjectaltname:"DNS:other.example"} as PeerCertificate;
   expect(ssl.checkServerIdentity!("other.example",cert)?.message).toContain("does not match");
-  for (const allowed of [false,undefined,true]) {
-    const query = vi.fn(async()=>({rows:[{allowed}]}));
-    const result = settings.onConnect!({query} as unknown as PoolClient);
-    if (allowed) await result;
-    else await expect(result).rejects.toThrow("Database session policy failed");
+  const healthy = {identity:true,backend_tls:true,read_only:true,role_policy:true,grants_ok:true,
+    schema_owner:true,postgis:true,table_set:true,table_owner:true,rls:true,table_grants:true};
+  for (const field of ["",...Object.keys(healthy)]) {
+    const row = field ? {...healthy,[field]:false} : healthy;
+    const query = vi.fn(async()=>({rows:[row]}));
+    const connect = () => settings.onConnect!({query} as unknown as PoolClient);
+    if (!field) await connect();
+    else await expect(preflight({connect,end:vi.fn()} as unknown as Pool))
+      .rejects.toThrow(new Error("Database startup rejected [session/" + field + "]."));
     expect(query).toHaveBeenCalledWith(expect.stringContaining("row_security_active"),[settings.database,settings.user]);
   }
 });
@@ -138,16 +142,20 @@ it("pins TLS hostname and rejects mismatched sessions before leasing", async () 
 it("allows transient failure only, never retries or logs driver details", async () => {
   const warning = vi.spyOn(console,"warn").mockImplementation(()=>{});
   try {
-    for (const code of ["28P01","42501","ERR_TLS_CERT_ALTNAME_INVALID","unknown","ETIMEDOUT"]) {
+    for (const [code,category] of Object.entries({
+      "28P01":"authentication","42501":"permissions","3D000":"identity/database","42883":"schema/missing-object",
+      ERR_TLS_CERT_ALTNAME_INVALID:"tls/hostname",CERT_HAS_EXPIRED:"tls/certificate-or-handshake",
+      ENOTFOUND:"connectivity","private-marker":"unclassified",ETIMEDOUT:"transient",
+    })) {
       const connect = vi.fn().mockRejectedValue({code,message:"private"});
       const end = vi.fn();
       const pending = preflight({connect,end} as unknown as Pool);
       if (code === "ETIMEDOUT") await pending;
-      else await expect(pending).rejects.toThrow(/^Database startup rejected\. Check TLS, identity, grants and schema\.$/);
+      else await expect(pending).rejects.toThrow(new Error("Database startup rejected [" + category + "]."));
       expect(connect).toHaveBeenCalledOnce();
       expect(end).toHaveBeenCalledTimes(code==="ETIMEDOUT" ? 0 : 1);
     }
-    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable. Guest tools only.");
+    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable [connectivity]. Guest tools only.");
   } finally { warning.mockRestore(); }
 });
 
@@ -159,6 +167,6 @@ it("keeps guest startup available on SQLSTATE 53000 without retrying or disclosi
     await preflight({connect,end} as unknown as Pool);
     expect(connect).toHaveBeenCalledOnce();
     expect(end).not.toHaveBeenCalled();
-    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable. Guest tools only.");
+    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable [capacity]. Guest tools only.");
   } finally { warning.mockRestore(); }
 });
