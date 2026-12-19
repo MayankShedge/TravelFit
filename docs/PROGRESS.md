@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**19 December 2026 · Task 9.3 approved · Task 9.4 implemented for review**
+**19 December 2026 · Task 9.4 approved · Task 9.5 review complete, owner review pending**
 
-D126–D127. Started clean at 01848c1 matching origin/main. [Shared direct estimates and measurements](LLD.md#direct-estimate-entry) cover journey minutes and fares, guest stays and admission, extras and optimization shortcuts. Same five legs took 38 versus 48 scripted actions in Chrome at both widths. Blank forms show more controls. Traveller validation pending. No automatic journey reuse. OSRM conditional and deferred.
+D128–D129. Started clean at 53728a6 matching origin/main. [Public preview assessment](DEPLOYMENT.md) recommends no public deployment today. Conditional single-origin Render Free + Neon Free, split Vercel Hobby frontend fallback. Both require account isolation, no billing exposure, production boot, proxy and DB controls. Actual provider accounts and card status unknown. Keep local deterministic preview. Await [Task 9.6](ROADMAP.md) approval.
 
-698 passed (33 contracts, 180 engine, 329 API, 54 web, 14 schema, 40 database, 48 Chrome). Strict TypeScript, builds, database restrictions and three hashes per DB passed. Seven development tables empty. Test-only writes. No new services, AI, routing, migrations, dependencies, staging, commit or push. Await review and separate [Task 9.5 readiness assessment](ROADMAP.md) approval. No deployment.
+Documentation only. npm run check passed with strict TypeScript and 596 tests (33 contracts, 180 engine, 329 API, 54 web). Both builds and production dependency tree check passed. Read-only PG 17.12/PostGIS 3.5.6 checks and three historical checksums per DB passed. Seven dev tables empty. No migration, fixture setup or browser rerun. Previous 698 total remains historical. No fresh dependency advisory clearance. No accounts accessed, infrastructure changes, AI or routing requests, staging, commit or push.
 
 ## Historical checkpoints
 

@@ -122,13 +122,12 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 ## Task 9.4 · Simplified journey entry
 
-[Direct estimates](API.md#direct-estimate-entry) implemented for review. No automatic reuse, routing, new services or changes to the engine.
+[Direct estimates](API.md#direct-estimate-entry) approved at 53728a6. No automatic reuse, routing, new services or changes to the engine.
 
-## Proposed Task 9.5 · Public Preview Readiness and Zero-Cost Deployment Feasibility
+## Task 9.5 · Public preview readiness and zero-cost deployment feasibility
 
-Pending separate approval. Timebox 5–8 hours for an evidence-based go/no-go assessment only. No provisioning, deployment, account setup or payment details. Compare a static React build with a separate Node/Express process against serving both from one HTTPS origin. Check current provider documentation and distinguish permanent free allowances, inactivity policies, cold starts, quotas, overage protection and card requirements. Do not count trials as sustainable free hosting.
+[Assessment](DEPLOYMENT.md) ready for review. Public launch blocked. Keep the local preview. Planning range 20–34 hours total for a conditional public release, excluding provider waits. No existing account or project changes.
 
-- Trace Vite API origin, backend host/port and production environment validation. Review exact CORS origins, proxy trust and client IP handling before relying on per-process quotas. Verify memory, CPU, timeouts, abuse protections, privacy-preserving logs and disabled extraction.
-- Check PostgreSQL/PostGIS availability, TLS, connection limits, read-only roles, migration ownership and checksum enforcement, backup and recovery. Current local socket and role assertions cannot simply be removed. Exclude test fixtures, research and credentials.
-- Assess future OSRM graph storage, RAM, updates and access evidence separately. Exclude routing from the first preview. No new usability milestone without a release blocker or user evidence.
-- Deliver a cost and risk comparison, concrete blockers, safe configuration changes to propose, smoke tests and rollback criteria. Keep the local preview if no acceptable ₹0 path exists. Re-estimate implementation only after the decision.
+## Proposed Task 9.6 · Production configuration and deployment preparation
+
+10–16 hours, local implementation only after approval. Add explicit production configuration and single-origin static serving. Test dynamic port, CSP, secret isolation, correct asset exposure, HTTPS origin validation, proxy admission, cold dependency failures, shutdown and disabled extraction. Prepare an isolated TLS database configuration and hosted bootstrap/role preflight with local fixtures and a dry-run checklist. Verify clean build and minimal runtime packaging. Never loosen local socket or target checks. No provider setup, hosted SQL, migration execution, credentials, deploy or publication. Separate owner approvals required for these activities. No additional usability milestone planned.
