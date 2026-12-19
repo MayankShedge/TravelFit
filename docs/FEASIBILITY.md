@@ -73,3 +73,13 @@ Task 9.1 · 19 December 2026 · Recommendation only. [Source and rights matrix](
 ### Task 9.2 outcome
 
 The first two proposed steps now work for two landmark names in custom mode. [Implementation](LLD.md#two-place-reference-selection) uses existing PostGIS and no hosted service. The API returns 598 m in either direction and the editor can add either name repeatedly without typing it. That removes name entry only. No independent entrance, route, cost, opening, visit length or schedule has been established. Operational catalogue publication stays blocked.
+
+## Reduce manual effort
+
+Task 9.3 · 19 December 2026
+
+**Do not reuse previous journeys.** A draft leg has occurrence and name-based keys, duration, cost and sometimes a confirmed window. A reference ID identifies a landmark, not a visitor gate. Mode, exact endpoints including home and complete applicability are missing. Existing estimates on unchanged legs stay editable. Do not infer new legs from repeated names or an inverse route. Any future reuse would need matching ordered endpoints, mode, travel date, coverage of the whole possible departure range, current revision and explicit traveller confirmation. No persistent history.
+
+**Conditional routing choice.** [Local OSRM with a walking profile](DATA_SOURCES.md#routing-screen) on existing hardware has no mandatory provider fee. Suitability for a public host, RAM, build time, extract rights and access geometry remain unproven. Before any estimate, independently verify both public access points, direction and connecting paths. Check snapping and graph boundaries manually. A missing gate, uncertain access or missing path must leave duration unknown. No time inference from the 598 m landmark separation. No live routing attempted.
+
+**Navigation measurement.** Same Chrome development preview, blank custom draft, Gateway selected, no operating assumptions. In d84d817 the guided path used Jump to findings → Review visit 1 opening hours → three Tab presses from the date selector to the ticket sales cutoff. The new single-visit overview shortcut reached the same control in one click. Return fare was also reached directly. This compares a specific guided path with a direct shortcut, excluding scrolling and data entry. Direct review buttons already existed for individual findings. Multi-visit groups require expansion. No claim about overall completion time or participant preference.

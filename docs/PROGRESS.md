@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**19 December 2026 · Task 9.1 approved · Task 9.2 implemented for review**
+**19 December 2026 · Task 9.2 approved · Task 9.3 implemented for review**
 
-D122–D123. Started clean at 863736c matching origin/main. [Pinned CC0 pair](DATA_SOURCES.md#task-92--south-mumbai-v1), [GET and editor](API.md#south-mumbai-reference-discovery). Used item footer revisions. Direct historical URLs unavailable in research tool. Empty development catalogue, real local reference request and guest audit returned 200. Unknown duration, fee, hours and journeys yielded needs_confirmation. No routing or operational claims. Ignored screenshots under apps/web/tmp/review92. Participant feedback pending.
+D124–D125. Started clean at d84d817 matching origin/main. [Assistance and measurements](FEASIBILITY.md#reduce-manual-effort) and [routing assessment](DATA_SOURCES.md#routing-screen). Both landmark guides are links only. Wikidata historical URLs still independently unconfirmed. Journey reuse deferred. No routing, external provider accounts, AI requests, migrations, dependencies, data import or history. Participant validation outstanding.
 
-693 passed (33 contracts, 180 engine, 329 API, 52 web, 14 schema, 40 database, 45 Chrome). Strict TypeScript, builds, dev/test role checks and three migration hashes each passed. Seven development tables empty. Existing test writes only. No new dependencies, migrations, AI, provider integration, staging, commit or push. Await review and separate [Task 9.3](ROADMAP.md) approval.
+695 passed (33 contracts, 180 engine, 329 API, 52 web, 14 schema, 40 database and 47 Chrome). First browser run hit the shared audit rate limit on two existing reports. Isolated the geographic suite and reran all four groups without changing limits. Strict TypeScript, builds, database restrictions and three hashes per DB passed. Seven development tables empty. Test-only writes. Ordinary development Chrome measured one-click navigation. Ignored screenshots under apps/web/tmp/review93. Git whitespace and credential scan clean. No staging, commit or push. Await review and separate [Task 9.4](ROADMAP.md) approval.
 
 ## Historical checkpoints
 

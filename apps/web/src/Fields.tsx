@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { VisitorGuide } from "./Assistance";
 import { Source } from "./References";
 import { limits, type Draft, type Estimate, type GuestDetails, type Limit, type Visit } from "./draft";
 import type { Errors } from "./validate";
@@ -102,7 +103,8 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
       <Field field={key + "breakAfter"} label="Break after" unit="min" value={visit.rest} error={errors[key + "rest"]}
         onChange={rest => change({ rest })} />
     </div>
-    {guest?.reference && <p><Source place={guest.reference}/> · Entrance unverified</p>}
+    {guest?.reference && <><p><Source place={guest.reference}/> · Entrance unverified</p>
+      <VisitorGuide place={guest.reference}/></>}
     {guest && <GuestFields guest={guest} prefix={key} errors={errors} change={next => change({ guest: next })} />}
     {item && <p className="hint">{item.destination.name} · {item.entrance} · Fee {item.evidence.fee} · Hours {item.evidence.hours}
       {" · "}Duration {item.evidence.visitDuration}</p>}

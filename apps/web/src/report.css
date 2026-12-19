@@ -93,3 +93,8 @@
   .timeline .references dl div { display: block; }
   .timeline .references dd { text-align: left; }
 }
+
+.assistance { margin-top: 16px; overflow-wrap: anywhere; }
+.report .assistance summary { padding: 10px 0; min-height: 44px; }
+.assistance details { border-top: 1px solid var(--line); margin-top: 8px; }
+.assistance .actions { flex-wrap: wrap; margin: 0; }

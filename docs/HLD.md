@@ -161,3 +161,7 @@ The service owns search and the audit owns feasibility under supplied inputs. Th
 ### Geographic discovery boundary
 
 Custom editor → [read-only lookup](API.md#south-mumbai-reference-discovery) → pinned landmark pair and one parameterized PostGIS calculation. Only the restricted read pool and its lifecycle are shared with catalogue reads. No catalogue row, access point, release or claim participates. Source links are user-initiated. The editor retains provenance locally and submits only standard guest fields. Deterministic audit, repair and optimization remain independent of geographic lookup and availability.
+
+### Journey estimates · proposed only
+
+If the [routing gates](FEASIBILITY.md#reduce-manual-effort) pass, keep a single Node adapter outside the engine. Accept only approved ordered access IDs and walking mode. Resolve coordinates server-side, use local OSRM with a bounded queue, separate admission limit, short timeout, cancellation and no retries. Request only the directed pair. Reject invalid snaps, null routes and stale replies. Do not log itineraries or send traveller origin data. Carry source, graph date, profile/version, retrieved time, endpoint IDs, applicable date and limitations with estimated seconds. Show rounded-up minutes, allow editing and require confirmation before using the traveller's assumption. Never infer fare, traffic, service times or guaranteed arrival. Recheck after route, mode, date or time changes. Fall back to manual entry on any failure.

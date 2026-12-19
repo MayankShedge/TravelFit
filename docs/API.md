@@ -370,3 +370,7 @@ curl -sS 'http://127.0.0.1:14387/api/v1/references?q=CSMVS'
 ```
 
 Use the [ordinary preview startup](PREVIEW.md#start-locally). Choose Custom itinerary on a blank draft, then South Mumbai pilot · Browse places. Select Add visit beside either place. The fictional example stays separate.
+
+### Task 9.3 assistance
+
+No wire changes. Missing-input shortcuts and official links are local UI only. Missing admission and journey cost remain null, verified-by-user free assumptions use [0,0], and an explicit no-restriction input stays distinct from unknown. No routing endpoint, external fetch, transport history or inferred leg. Opening a consultation link navigates separately on user action.

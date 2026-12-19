@@ -13,7 +13,7 @@
     "pretest": "npm run contracts",
     "test": "vitest run test/client.test.ts test/editor.test.ts test/custom.test.ts test/report.test.ts test/repair.test.ts test/optimization.test.ts",
     "prebrowser": "npm run build -w @travelfit/api",
-    "browser": "playwright test --grep-invert \"(repair|optimization).spec.ts\" && playwright test repair.spec.ts --output tmp/repair-results && playwright test optimization.spec.ts --output tmp/optimization-results"
+    "browser": "playwright test --grep-invert \"(references|repair|optimization).spec.ts\" && playwright test references.spec.ts --output tmp/reference-results && playwright test repair.spec.ts --output tmp/repair-results && playwright test optimization.spec.ts --output tmp/optimization-results"
   },
   "dependencies": {
     "@travelfit/contracts": "*",

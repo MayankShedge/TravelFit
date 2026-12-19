@@ -177,7 +177,7 @@ function Timeline(props: Props) {
   </section>;
 }
 
-export function Report(props: Props & { children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
+export function Report(props: Props & { assistance?: React.ReactNode; children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
   const { result, request } = props;
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const overall = verdicts[props.windows?.length && result.verdict==="meets_checked" ? "needs_confirmation" : result.verdict];
@@ -223,6 +223,7 @@ export function Report(props: Props & { children?: React.ReactNode; windows?:num
         <p className="hint">If Adjust a visit is available, you can try delaying one start.
           {request.stops.length <= 8 && " To compare trips that skip optional stops, open Optimize my trip."}</p>
       </>}
+      {props.assistance}
     </div>
     {props.children}
     {issues.length > 0 && <section className="report-block">

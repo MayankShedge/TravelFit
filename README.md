@@ -6,7 +6,7 @@ The internal engineering MVP starts with deterministic day-trip planning and aud
 
 **Current stage** — [Single-visit repair acceptance](docs/LLD.md#repair-acceptance) approved and closed. [Ordered shortlist optimization](docs/LLD.md#ordered-shortlist-optimization) approved. [Bounded backtracking](docs/LLD.md#bounded-backtracking) approved. [Eight-visit selection](docs/LLD.md#eight-visit-validation) approved. [Guest optimization preview](docs/API.md#guest-optimization-preview) service approved. [Protected optimization POST](docs/API.md#optimization-http) approved. [Guest optimization and acceptance](docs/LLD.md#guest-optimization-workflow) approved. [Phase 8 engineering acceptance](docs/LLD.md#optimization-acceptance) approved and closed. Choose **Optimize my trip** in a checked custom itinerary with up to eight visits. [Custom guest auditing](docs/LLD.md#guest-auditor-acceptance) approved locally. [Task 6.2](docs/EXTRACTION.md) is closed as an experimental Groq backend, disabled by default and deferred from the deterministic preview. Guest audit and repair support one traveller, one day, 1–10 visits and supplied journeys. Guest drafts clear on reload. No cleared real catalogue, live routing, saved trips or public deployment.
 
-**South Mumbai pilot** · In a blank Custom itinerary choose **South Mumbai pilot · Browse places**. Add a name and inspect its source. [Reference discovery](docs/API.md#south-mumbai-reference-discovery) provides straight-line proximity only. All travel assumptions remain yours.
+**South Mumbai pilot** · In a blank Custom itinerary choose **South Mumbai pilot · Browse places**. Add a name and inspect its source. [Reference discovery](docs/API.md#south-mumbai-reference-discovery) provides straight-line proximity only. All travel assumptions remain yours. After checking the trip, use **Fill in missing details** to jump to a visit or journey. The external guides are for consultation only.
 
 **Try the deterministic preview** · [Five-minute fictional walkthrough](docs/PREVIEW.md) with the ordinary development API and an empty catalogue. [Participant tasks](docs/USABILITY.md) · [Geographic pilot assessment](docs/FEASIBILITY.md#geographic-readiness).
 
@@ -25,7 +25,7 @@ npm run build -w @travelfit/web
 npm run browser -w @travelfit/web
 ```
 
-The browser command starts separate local server sessions for the original, repair and optimization suites. A single shared run can exhaust the rolling audit quota. All three sessions keep normal limits active.
+The browser command starts separate local server sessions for the original, geographic, repair and optimization suites. A single shared run can exhaust the rolling audit quota. All four sessions keep normal limits active.
 
 Both builds compile shared contracts. `check` needs loopback sockets. `db:test` checks migration history, applies pending migrations to test and prepares reusable test-only fixtures. For [migration verification](db/local/README.md#catalogue-migrations--task-22) use `npm run db:migrate -- test` and then `npm run db:migrate -- dev` only after reviewing pending SQL and passing test checks. **These commands also apply pending files.** Stop on checksum mismatch and investigate drift. Never rewrite applied migrations.
 

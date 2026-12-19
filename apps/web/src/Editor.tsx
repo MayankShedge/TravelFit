@@ -7,6 +7,7 @@ import { EstimateFields, Field, VisitFields } from "./Fields";
 import { Button } from "./ui";
 import { Optimization } from "./Optimization";
 import { emptyOptions, retainedOptions, revised, uncovered } from "./optimizationState";
+import { Assistance } from "./Assistance";
 import { References } from "./References";
 import { Repair } from "./Repair";
 import { Report } from "./Report";
@@ -238,7 +239,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
         "Updated trip checked." : "Use Check my trip to retry the updated audit."}</p>}
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
     {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
-      {audit.mode === "guest" ? <Report {...audit} review={review} windows={gaps} optimized={optimized}>
+      {audit.mode === "guest" ? <Report {...audit} review={review} assistance={<Assistance draft={draft} review={review}/>} windows={gaps} optimized={optimized}>
         <Optimization key={"opt"+revision} api={api} audit={audit} draft={draft} revision={revision}
           options={options} change={setOptions} commit={(candidate,result)=>{
             if (active.current) return;

@@ -114,12 +114,16 @@ Approved at 7df3df3. [Acceptance and tests](LLD.md#guest-optimization-workflow).
 
 ## Task 9.2 · South Mumbai reference discovery
 
-Owner expanded the prior proposal to include the [API and editor](API.md#south-mumbai-reference-discovery). Implemented for review. Initial pair only. No operational eligibility or catalogue publication.
+Owner expanded the prior proposal to include the [API and editor](API.md#south-mumbai-reference-discovery). Approved at d84d817. Initial pair only. No operational eligibility or catalogue publication.
 
-## Proposed Task 9.3 · Evidence and journey assistance
+## Task 9.3 · Assistance and routing feasibility
 
-6–10 hours after approval. For this pair only, show which visit and directed journey inputs remain unknown and link back to the corresponding controls. Let travellers consult the museum visitor page manually and enter their own assumptions. Explore one explicit reuse action for a previously entered exact same directed pair, only after checking date, mode, departure coverage and stable point identity. Current guest legs lack complete context. If those conditions cannot be established, keep manual estimates and ship guidance only. Never copy a reverse leg, derive minutes from metres, prefill third-party rules or relax audit requirements. Test edits, repeated visits, stale estimates, keyboard navigation and manual fallback. Measure reduced effort with participants before expanding.
+[Implementation and assessment](FEASIBILITY.md#reduce-manual-effort) ready for review. No assumption reuse. Local OSRM walking remains conditional on usable entrances, graph clearance, local resource checks and explicit approval.
+
+## Proposed Task 9.4 · Faster manual journey entry
+
+Estimate 5–8 hours. Prioritize both pilot directions without guessing travel time. In the current journey editor, test entering a single duration or fare directly from Unknown, with explicit range and reset options. A blank stays unknown. Require a deliberate zero. Preserve directed occurrence keys and reset affected confirmations on changes. Compare actions for a three-leg trip at desktop and 320px, including correction, audit and optimization. No default transport mode, reverse copying or routing service.
 
 ## Remaining deterministic public preview
 
-Further estimates after Task 9.2 include 5–9 hours for observed usability issues, 10–18 for safe free hosting and 5–9 for release checks. Including proposed 9.3, plan around 26–46 hours excluding external waits. Require HTTPS, strict origins, no billing exposure, bounded runtime, database isolation and smoke tests. Retain local preview if hosting gates fail. Recheck two references before release. Verified operational coverage, multi-day planning and grounded agentic workflows remain separate.
+9.4 plus 5–9 hours for observed usability fixes and readiness checks, 10–18 hours for safe free hosting and 5–9 hours for release checks gives 25–44 hours (about 4–9 weeks at 5–7 hours/week). Includes manual transport only. Excludes external waits and optional routing. Validate task completion with willing participants, HTTPS, origins, access isolation, quota behaviour, billing safety and rollback. If hosting fails the ₹0 gate, keep the local demo and defer public launch.
