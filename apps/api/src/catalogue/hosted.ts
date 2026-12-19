@@ -1,12 +1,11 @@
-import { checkServerIdentity } from "node:tls";
-import { Pool, type PoolConfig } from "pg";
+import { checkServerIdentity, TLSSocket } from "node:tls";
+import { Pool, type Client, type PoolConfig } from "pg";
 import { StartupFailure } from "../production.js";
 import { catalogueReader } from "./repository.js";
 
 // Check effective privileges, including PUBLIC, before pg can lease a connection.
 export const sessionCheck = `
   SELECT current_database() = $1 AND current_user = $2 AND session_user = $2 AS identity,
-    (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS backend_tls,
     current_setting('transaction_read_only') = 'on' AS read_only,
     NOT (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication)
     AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid) AS role_policy,
@@ -33,10 +32,10 @@ export const sessionCheck = `
       FROM pg_class c WHERE relnamespace='travelfit'::regnamespace AND relkind='r') AS tables
   WHERE r.rolname=current_user`;
 
-const checks = ["identity","backend_tls","read_only","role_policy","grants_ok","schema_owner",
+const checks = ["identity","read_only","role_policy","grants_ok","schema_owner",
   "postgis","table_set","table_owner","rls","table_grants"] as const;
 class SessionFailure extends Error {
-  constructor(readonly check: typeof checks[number]) { super(check); }
+  constructor(readonly check: typeof checks[number] | "client_tls" | "client_hostname") { super(check); }
 }
 
 // Never interpolate driver messages, arbitrary codes, SQL or connection details.
@@ -67,6 +66,15 @@ export function poolSettings({host,password}: {host:string; password:string}): P
     max: 4, idleTimeoutMillis: 10000, connectionTimeoutMillis: 1800,
     statement_timeout: 1000, query_timeout: 1500,
     async onConnect(client) {
+      // pg exposes the live Node transport on Client, while onConnect is typed
+      // as ClientBase. pg_stat_ssl only describes the backend side of a proxy.
+      const socket = (client as Client).connection?.stream;
+      if (!(socket instanceof TLSSocket) || socket.destroyed || socket.encrypted !== true ||
+          socket.authorized !== true || !["TLSv1.2","TLSv1.3"].includes(socket.getProtocol() ?? "")) {
+        throw new SessionFailure("client_tls");
+      }
+      const cert = socket.getPeerCertificate();
+      if (!cert || checkServerIdentity(host,cert)) throw new SessionFailure("client_hostname");
       const result = await client.query(sessionCheck,[database,user]);
       if (result.rows.length !== 1) throw new SessionFailure("identity");
       for (const check of checks) {

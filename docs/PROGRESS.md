@@ -2,7 +2,9 @@
 
 **20 December 2026 · Task 9.8 Render preparation**
 
-Owner reports Render built and uploaded c36c650 but database preflight rejected startup. Cause unknown. Replaced generic error with fixed driver and session categories. API typecheck and preview API compilation passed, three targeted tests passed. Read-only local PG17 test query passed ten predicates and correctly rejected backend TLS on the Unix socket. Next deploy the diagnostic commit manually and review only the sanitized category. No hosted changes. Public release blocked.
+Hosted a801b60 rejected session/backend_tls. Check the live pg TLS socket before SQL instead of backend pg_stat_ssl. Retain all ten SQL checks. API compilation and typecheck passed, four focused tests passed. Loopback pg TLS with temporary trusted certificate and stubbed session response succeeded, untrusted certificate rejected. Ten predicates passed separately on local read-only test role. Next redeploy and check protected readiness. Hosted outcome pending.
+
+Earlier diagnostic run. Owner reports Render built and uploaded c36c650 but database preflight rejected startup. Cause unknown. Replaced generic error with fixed driver and session categories. API typecheck and preview API compilation passed, three targeted tests passed. Read-only local PG17 test query passed ten predicates and correctly rejected backend TLS on the Unix socket. Next deploy the diagnostic commit manually and review only the sanitized category. No hosted changes. Public release blocked.
 
 D140. [Restricted Render settings](DEPLOYMENT.md#future-manual-service-settings). 9 API and 6 browser-client tests passed. Clean preview build and minimal runtime imports passed. Chrome anonymous 401 and authenticated guest audit 200 under simulated ingress. Docker unavailable locally. Verify image, secret readability, actual proxy sanitization, Neon TLS, permissions and idle behaviour on restricted hosting. No public release or cloud changes.
 

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PeerCertificate } from "node:tls";
+import { TLSSocket, type PeerCertificate } from "node:tls";
 import type { Pool, PoolClient } from "pg";
 import request from "supertest";
 import { it, expect, vi } from "vitest";
@@ -118,6 +118,28 @@ it("keeps guest tools and liveness independent of SQL and caps readiness", async
   expect(disabled.body.code).toBe("EXTRACTION_DISABLED");
 });
 
+function socketDouble(overrides = {}) {
+  return Object.create(TLSSocket.prototype, Object.getOwnPropertyDescriptors({
+    encrypted:true, authorized:true, destroyed:false, getProtocol:()=>"TLSv1.3",
+    getPeerCertificate:()=>({subjectaltname:"DNS:"+env.TRAVELFIT_DB_HOST}), ...overrides,
+  }));
+}
+
+it("rejects absent, plaintext, unauthorized, stale and wrong-host transports before SQL", async () => {
+  const query = vi.fn();
+  const settings = poolSettings(config.database);
+  const bad = [undefined, {encrypted:true,authorized:true}, socketDouble({encrypted:false}),
+    socketDouble({authorized:false}), socketDouble({destroyed:true}),socketDouble({getProtocol:()=>"TLSv1.1"})];
+  for (const stream of bad) {
+    await expect(settings.onConnect!({connection:{stream},query} as unknown as PoolClient))
+      .rejects.toThrow("client_tls");
+  }
+  const stream = socketDouble({getPeerCertificate:()=>({subjectaltname:"DNS:wrong.example"})});
+  await expect(settings.onConnect!({connection:{stream},query} as unknown as PoolClient))
+    .rejects.toThrow("client_hostname");
+  expect(query).not.toHaveBeenCalled();
+});
+
 it("pins TLS hostname and rejects mismatched sessions before leasing", async () => {
   const settings = poolSettings(config.database);
   expect(settings).toMatchObject({database:"travelfit_preview", user:"travelfit_preview_app", max:4,
@@ -126,15 +148,16 @@ it("pins TLS hostname and rejects mismatched sessions before leasing", async () 
   if (!ssl || typeof ssl !== "object") throw new Error("TLS required");
   const cert = {subjectaltname:"DNS:other.example"} as PeerCertificate;
   expect(ssl.checkServerIdentity!("other.example",cert)?.message).toContain("does not match");
-  const healthy = {identity:true,backend_tls:true,read_only:true,role_policy:true,grants_ok:true,
+  const healthy = {identity:true,read_only:true,role_policy:true,grants_ok:true,
     schema_owner:true,postgis:true,table_set:true,table_owner:true,rls:true,table_grants:true};
   for (const field of ["",...Object.keys(healthy)]) {
     const row = field ? {...healthy,[field]:false} : healthy;
     const query = vi.fn(async()=>({rows:[row]}));
-    const connect = () => settings.onConnect!({query} as unknown as PoolClient);
+    const connect = () => settings.onConnect!({connection:{stream:socketDouble()},query} as unknown as PoolClient);
     if (!field) await connect();
     else await expect(preflight({connect,end:vi.fn()} as unknown as Pool))
       .rejects.toThrow(new Error("Database startup rejected [session/" + field + "]."));
+    expect(query).toHaveBeenCalledWith(expect.not.stringContaining("pg_stat_ssl"),[settings.database,settings.user]);
     expect(query).toHaveBeenCalledWith(expect.stringContaining("row_security_active"),[settings.database,settings.user]);
   }
 });
