@@ -104,13 +104,28 @@ Approved at 91ca201. [HTTP contract](API.md#optimization-http) and [measurements
 
 Approved at 7df3df3. [Acceptance and tests](LLD.md#guest-optimization-workflow). Preserve the 8.5 resource policy. No automatic acceptance, storage or provider integration.
 
-## Task 8.7 · Full optimization workflow acceptance and engineering review
+## Task 8.7 · Phase 8 closed
 
-[Engineering checks complete](LLD.md#optimization-acceptance). Await owner closure. Keep current limits. No expansion of search or infrastructure.
+[Engineering acceptance](LLD.md#optimization-acceptance) approved at 7b11ab4. Retain current limits and deterministic search.
 
-## Proposed Task 9.1
+## Task 9.1 · Deterministic preview and geographic readiness
 
-**Consolidate the deterministic preview and check geographic readiness** (unapproved, 6–10 hours, roughly two weeks at 5–7 hours/week). Rehearse one fictional end-to-end demo from clean startup. Observe where travellers struggle to supply windows and shortcuts, starting with willing participants from the pending 5–8 conversations. Record completion, corrections and whether people recognize uncertainty. Prioritize observed blockers. Review one Mumbai/Navi Mumbai day-trip corridor against the existing evidence rules. Exit with a repeatable demo, ranked friction and a go/no-go decision for one real example. Interviews can continue alongside engineering.
+[Walkthrough and usability review](PREVIEW.md), [participant card](USABILITY.md) and [geographic recommendation](FEASIBILITY.md#geographic-readiness) ready for review. Feedback from 3–5 people pending, non-blocking. The wider interview goal remains open.
 
-- Next candidate, 10–18 hours timeboxed. Verify one corridor’s names, coordinates, permission, attribution, dates and maintenance burden. Exercise reproducible evidence through the existing catalogue if separately authorized and cleared. Keep unsupported hours, accessibility, fares and return options unknown. Retain manual journeys if rights or coverage fail. No broad ingestion target.
-- Defer public hosting until free limits, privacy, admission and event-loop contention are tested in the target environment. Re-estimate after that proof. A larger search cannot supply missing transport evidence. Keep multi-day support for expansion and grounded retrieval, stateful orchestration and controlled replanning for the flagship. Preserve ₹0 mandatory recurring cost.
+## Two-place South Mumbai reference lookup
+
+**Proposed Task 9.2**
+
+Estimated 8–12 hours after approval. Review and pin just two Wikidata item revisions, labels, types, rights and site coordinates. Implement a local read-only lookup and nearest-other-place query through pg and PostGIS. Test ID and label matches, missing or ambiguous matches, missing coordinates, coordinate order, proximity rounding and absence of entrance or routing claims. Demonstrate both directions with a local command. Stop if provenance fails. No migration, catalogue insert, public endpoint, maps, routing or UI yet.
+
+## Proposed remaining deterministic public preview
+
+| Increment | Hours | Exit condition |
+|---|---:|---|
+| 9.2 reference lookup | 8–12 | Reproducible two-place proximity result |
+| Optional selection in guest editor | 8–14 | Explicit place selection saves typing, unknown fields preserved, full browser replay |
+| Highest-impact usability fixes | 5–9 | Address observed input and interpretation problems, repeat on mobile |
+| Free hosting and safety checks | 10–18 | Confirm account quotas, no billing exposure, HTTPS, allowed origins, runtime DB permissions, logs, rate limits and cold starts. Current loopback-only frontend configuration needs deployment review |
+| Release checks and portfolio material | 5–9 | Public smoke tests, reset instructions, limitations, screenshots and rollback plan |
+
+Total 36–62 focused hours, roughly 6–13 weeks at 5–7 hours/week, excluding external waits. Planning estimate, not a hosting commitment. If no safe ₹0 hosting path exists, retain a local demo and recorded walkthrough and leave public release open. If geographic clearance fails, a guest-only preview remains possible. No verified-route promise. Budget an initial 30–60 minutes per monthly two-place reference review plus release checks, then measure actual maintenance. Defer operational catalogue publication, multi-day trips and grounded agentic workflows to their existing release gates.

@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**19 December 2026 · Task 8.6 approved · Task 8.7 engineering checks complete, awaiting owner review**
+**19 December 2026 · Phase 8 approved and closed · Task 9.1 ready for review**
 
-D118–D119. Started clean at 7df3df3 matching origin/main. [Acceptance record](LLD.md#optimization-acceptance) covers ordinary development HTTP, isolated Chrome and controlled regressions. Fixed misleading repair previews after optimization and stale results on rapid close/reopen. Improved priority guidance, announcements and focus. No backend or resource policy change.
+D120–D121. Started clean at 7b11ab4 matching origin/main. [Illustrative preview and product review](PREVIEW.md) verified in Chrome with the ordinary development API, empty catalogue and built React client on 14387/15187. Existing default ports and Vite session left untouched. Added example guidance, jump to findings and departure-window explanation. [Participant card](USABILITY.md) ready, no feedback collected. [Source review](DATA_SOURCES.md) and [pilot comparison](FEASIBILITY.md#geographic-readiness) propose South Mumbai reference discovery only. Read-only PostGIS check about 598 m. No ingestion or new schema.
 
-682 passed · 33 contracts, 180 engine, 323 API, 52 web, 14 schema, 38 database and 42 Chrome (27 audit, six repair, nine optimization). Strict TypeScript and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks and three hashes per database passed. Seven dev tables empty. Writes limited to test. Provider keys unset, offline mocks only. Credential ignored and 0600. Git-visible scan of 206 files and whitespace clean. Local screenshots under ignored apps/web/tmp/acceptance87. No staging, commit or push. Await Phase 8 closure and separate [next milestone approval](ROADMAP.md#proposed-task-91). No real destination clearance or public deployment.
+682 passed · 33 contracts, 180 engine, 323 API, 52 web, 14 schema, 38 database, 42 Chrome. Strict TypeScript and builds passed. First browser run had an ambiguous summary selector (scoped to summary) and a 320px focus timeout (unreproduced in three isolated passes and full rerun). Direct isolated runner needed workspace binaries on PATH. Three migration hashes per database matched, seven development tables empty, writes limited to test. Git whitespace and credential review clean. No provider calls, policy changes, staging, commit or push. Await owner review and separate [Task 9.2](ROADMAP.md#two-place-south-mumbai-reference-lookup) approval.
 
 ## Historical checkpoints
 

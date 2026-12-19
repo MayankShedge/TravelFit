@@ -186,7 +186,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         {errors.required && <p role="alert" className="conflict">{errors.required}</p>}
         <div className="opt-windows">
           <h4>When do your journey estimates apply?</h4>
-          <p>Confirm when each journey can start on {trip.date} (IST). Use a shared interval only if all fares and travel times apply throughout.</p>
+          <p>Enter the times you can <strong>leave</strong> on {trip.date} (IST) and still rely on each fare and travel time. A trip can finish after this window. Confirm for all only if every estimate applies throughout. Otherwise use Individual windows.</p>
           <div className="opt-shared">
             <WindowFields name="Shared" value={shared} onChange={w=>{invalidate();setShared(w);}}/>
             <button type="button" className="outline-action" disabled={!valid(shared)} onClick={()=>{

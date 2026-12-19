@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { AuditResponse, CatalogueResponse, GuestAuditResponse, GuestAuditRequest } from "@travelfit/contracts";
 import { bounds, classifications, clock, costLabel, explain, labels, money, supplied, target, verdicts,
   operatingValues, restrictions, type Claim, type Finding } from "./presentation";
@@ -178,6 +179,7 @@ function Timeline(props: Props) {
 
 export function Report(props: Props & { children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
   const { result, request } = props;
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const overall = verdicts[props.windows?.length && result.verdict==="meets_checked" ? "needs_confirmation" : result.verdict];
   const issues = result.findings.filter(f => f.status !== "advisory");
   const assumptions = result.findings.filter(f => f.status === "advisory");
@@ -214,10 +216,17 @@ export function Report(props: Props & { children?: React.ReactNode; windows?:num
           <p>Return by {clock(result.schedule.deadline, result.date)} IST</p>
         </div>
       </div>
+      {props.mode === "guest" && issues.length > 0 && <>
+        <button type="button" className="outline-action" onClick={() => reviewHeading.current?.focus()}>
+          Jump to findings ({issues.length})
+        </button>
+        <p className="hint">If Adjust a visit is available, you can try delaying one start.
+          {request.stops.length <= 8 && " To compare trips that skip optional stops, open Optimize my trip."}</p>
+      </>}
     </div>
     {props.children}
     {issues.length > 0 && <section className="report-block">
-      <h3>What to review</h3>
+      <h3 ref={reviewHeading} tabIndex={-1}>What to review</h3>
       <ul>{rows(issues.filter(f => f.status === "conflict"))}{rows(issues.filter(f => f.status === "unknown"))}</ul>
     </section>}
     <div className="breakdown">

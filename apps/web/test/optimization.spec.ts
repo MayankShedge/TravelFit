@@ -22,6 +22,10 @@ async function setup(p:Page, exactOutbound=false) {
     await p.locator(".travel fieldset").first().getByLabel("Duration (min)").fill("150");
   }
   await button(p,"Check my trip").click();
+  if (exactOutbound) {
+    await p.getByRole("button",{name:/Jump to findings/}).press("Enter");
+    await expect(p.getByRole("heading",{name:"What to review"})).toBeFocused();
+  }
   await p.locator(".optimizer > summary").press("Enter");
   await p.getByLabel("Preference for 2. Cave walk").selectOption("optional");
   await p.getByLabel("Priority for 2. Cave walk").fill("7");
@@ -86,7 +90,7 @@ test("real uncovered shortcut, explicit dismissal and individual overrides",asyn
   await expect(accept(p)).toHaveCount(0);
   await button(p,"Dismiss preview").click();
   await expect(p.locator(".visit")).toHaveCount(4);
-  await p.getByText(/Individual windows/).click();
+  await p.locator("summary").filter({hasText:/Individual windows/}).click();
   await p.getByLabel("Journey 1 until").fill("06:30");
   await expect(p.getByLabel("Journey 2 until")).toHaveValue("19:00");
 });

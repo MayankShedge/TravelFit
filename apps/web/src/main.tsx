@@ -20,7 +20,7 @@ function Notice({ state }: { state: State }) {
   if (state.phase === "loading") return <p className="notice">Loading destinations…</p>;
   if (state.phase === "empty") return <div className="notice">
     <Icon name="map" /><h3>No attractions available yet</h3>
-    <p>Choose Custom itinerary above to check your own places now.</p>
+    <p>Choose Custom itinerary above to enter your own places or try a fictional trip with Load illustrative example.</p>
     {state.catalogue.version && <code>{state.catalogue.version}</code>}
   </div>;
   if (state.phase !== "failed") return null;
