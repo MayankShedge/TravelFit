@@ -1,10 +1,10 @@
 # TravelFit session handoff
 
-**17 December 2026 · Task 8.2 approved · Task 8.3 implemented for review**
+**17 December 2026 · Task 8.3 approved · Task 8.4 implemented for review**
 
-D110–D111. Started clean at 8e81ccc matching origin/main. [Eight-visit validation](LLD.md#eight-visit-validation) raises the engine to 1–8 occurrences, at least one mandatory, up to 700 optional priority, 72 directed journeys and explicit 1–255 nodes. Algorithms unchanged. Recommend 255 for future use. 127 missed three feasible cases. Full benchmark under ignored dist/ordered83/measurements.txt (104 rows). Serialized size only, no heap or concurrency claims. Await review and separate [Task 8.4 approval](ROADMAP.md). No service, HTTP or UI changes.
+D112–D113. Started clean at 947024c matching origin/main. Engine scaling closed. [Guest preview](API.md#guest-optimization-preview) uses explicit original departure windows, partial directed shortcuts, one frozen snapshot and 255 nodes. Returns a revision-bound change description and one selected audit. [Replay and benchmark](LLD.md#guest-optimization-service) include 28 encountered gaps and a 16,662-byte escaped request. Generated results ignored in dist/optimization84/measurements.txt. Review Task 8.4 and [proposed Task 8.5](ROADMAP.md) before proceeding. No endpoint, UI, acceptance or transport policy yet.
 
-643 passed including all 635 prior registrations and eight new engine tests. Former invalid upper-limit probe moved from 16 to 256. 29 contracts, 180 engine, 304 API, 45 web, 14 schema, 38 database and 27 + 6 Chrome. Seeds 8101 (200), 8202 (100 × 15 budgets) and 8305–8308 (160 total). Strict TypeScript, builds, PostgreSQL 17.12/PostGIS 3.5.6 checks and three migration hashes per database passed. Seven development tables empty. Existing database writes confined to test. Provider keys unset, ordinary extraction disabled. Offline control 26 structured, 25 accepted, 28/65 supplied. Credential ignored and 0600. Git-visible scan and whitespace checks clean. No new dependencies, live calls, migrations, staging, commit or push.
+655 passed (643 preserved, four new contract and eight new service tests). 33 contracts, 180 engine, 312 API, 45 web, 14 schema, 38 database, 27 original and six repair Chrome. Strict types and builds passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime checks passed, three migration hashes matched per database, seven development tables empty. Existing database probes confined to test. Keys unset, ordinary extraction disabled. Offline mock 26 structured, 25 accepted, 28/65 supplied. Credential ignored and 0600. Git-visible scan and whitespace checks clean. No live calls, new dependencies, migrations, staging, commit or push.
 
 ## Historical checkpoints
 

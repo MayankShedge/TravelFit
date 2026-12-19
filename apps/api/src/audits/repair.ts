@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { fingerprint } from "./revision.js";
 import {
   guestRepairRequest, guestRepairResponse, type GuestRepairRequest, type GuestRepairResponse,
 } from "@travelfit/contracts";
@@ -14,10 +14,7 @@ function bind({ itinerary, flexibility }: GuestRepairRequest) {
   const permissions = itinerary.stops.map(({id}, index) => ({
     id, index, maxDelay: minutes(limits.get(id) ?? 0),
   }));
-  const canonical = JSON.stringify({ itinerary, permissions, repairVersion, auditVersion: RULES_VERSION },
-    (_, value) => value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value);
-  const revision = "guest-v1:" + createHash("sha256").update(canonical).digest("hex");
+  const revision = "guest-v1:" + fingerprint({ itinerary, permissions, repairVersion, auditVersion: RULES_VERSION });
   return { permissions, revision };
 }
 

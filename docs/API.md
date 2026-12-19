@@ -291,3 +291,28 @@ curl -si --json "${body/Minutes\":20/Minutes\":0}" "$url"
 The [client](../apps/web/src/client.ts) sends the parsed guest itinerary and positive per-ID allowances only. It checks the returned schema, original visit IDs and starts, budget cap, date, deadline and authorized delay. The server revision stays with the preview. The browser compares immutable submitted inputs locally. Accepting sends the updated itinerary to `POST /api/v1/guest-audits`. No acceptance endpoint. Retry-After seconds are displayed for manual retry. No automatic retry.
 
 [Task 7.5 acceptance](LLD.md#repair-acceptance) verified manual quota recovery in one application instance. Browser regression sessions are isolated for repeatability. They do not establish quota recovery by themselves.
+
+## Guest optimization preview
+
+Service only. [Contracts](../packages/contracts/src/index.ts) export guestOptimizationRequest, GuestOptimizationRequest, guestOptimizationResponse and GuestOptimizationResponse. Call [previewGuestOptimization](../apps/api/src/audits/optimization.ts) with the request and one server-supplied UTC asOf. No route exists.
+
+Example with a complete guest itinerary containing IDs A, B and C. Each interval must be explicitly confirmed. This synthetic example assumes the same window for all original legs.
+
+```ts
+const day = ["2026-12-20T09:00+05:30", "2026-12-20T18:00+05:30"];
+const preview = previewGuestOptimization({
+  itinerary,
+  optional: [{id:"B", priority:7}],
+  originalDepartures: [day, day, day, day],
+  alternatives: [{
+    from:"A", to:"C", duration:[5,10], costPaise:[0,0],
+    departures:["2026-12-20T10:00+05:30","2026-12-20T10:30+05:30"],
+  }],
+}, asOf);
+```
+
+- Supply 1–8 unique occurrences. Omitted preferences lock visits. At most seven optional IDs with integer priority 1–100, at least one locked visit. Use empty arrays for no preferences or no shortcuts. No caller policy, revision, evaluation time or evidence metadata.
+- Original legs each require an inclusive travel-day departure interval, in original leg order. A single minute can be represented by equal endpoints. Alternatives can start at `@origin` or end at `@return`. These reserved tokens cannot be occurrence IDs. Only forward shortcuts skipping one or more optional visits are allowed. No replacements, duplicates or reverse inference. Duration in minutes and cost in paise are ordered pairs or null independently. [0,0] is explicit zero.
+- Responses include optimizationVersion, revision, mandatory IDs, status, search counts, encounteredMissing, suppliedUnknown and recommendation. Counts refer to subsets except node fields. Missing counts blocked subsets, encounteredMissing lists distinct encountered directed gaps. SuppliedUnknown lists incomplete input legs even if unused. ApplicabilityUncertain counts trials where projected departure coverage could not be established. Pruned and unvisited selections carry no evidence claims.
+- proven_optimum and best_known include selected and omitted IDs, retained priority, upperCostPaise, upperReturn, ordered journeys with source and windows, and one guest audit. Inspect missing, uncertain, invalid and unvisited counts for proof limitations. none_found and proven_infeasible have null recommendations. Proof applies only to this ordered shortlist, fixed starts, constraints and supplied assumptions. Traveller claims retain their status.
+- Future acceptance must check the current draft and revision, retain the selected original stop objects in order and use the returned duration and costPaise for each leg. Preserve all other draft constraints. Keep windows separately and recheck applicability before acceptance. A fresh ordinary guest audit checks schedule and money without enforcing optimization windows. Never reuse an outdated recommendation.

@@ -90,11 +90,12 @@ Approved at 8e81ccc. [Accounting, proof limits and measurements](LLD.md#bounded-
 
 ## Task 8.3 · Eight-visit engine validation
 
-Authorized, implemented for review. [Measurements and limits](LLD.md#eight-visit-validation). Stop engine scaling at eight. Recommend an explicit 255-node allowance for the future preview, pending approval.
+Approved at 947024c. [Measurements and limits](LLD.md#eight-visit-validation). Engine scaling closed. Guest previews explicitly supply 255 nodes.
 
-## Proposed Task 8.4 · Guest optimization contracts and application service
+## Task 8.4 · Guest optimization contracts and application service
 
-- Reuse the guest draft and immutable evidence snapshot. Require stable occurrence keys, mandatory by default and explicit priorities for optional visits. Reject more than eight for selection without truncating audit or repair inputs.
-- Match the original n+1 legs by ordered endpoints including occurrence and location identity, as in [draft routing](../apps/web/src/draft.ts). Confirm departure applicability where the draft lacks a window. Recheck the entire projected interval after breaks. Invalidate stale assumptions on edits.
-- Consider only forward pairs with no intervening mandatory stop, including home boundaries. Accept partial alternatives. Ask first about missing pairs encountered in competitive trials. Distinguish absent links, unknown values and inapplicable evidence. Never infer a shortcut or require a full matrix.
-- Return a bounded preview with selected and omitted keys, objective, proof limits, search counts and deduplicated evidence gaps. Bind it to the draft revision, constraints, permissions, journey windows and values, snapshot, rules and search settings. Test stale inputs, partial routes and audit replay. Defer HTTP, UI and explicit acceptance with fresh audit to later approval.
+Authorized and implemented for review. [Service contract](API.md#guest-optimization-preview) and [measurements](LLD.md#guest-optimization-service). No transport or frontend changes.
+
+## Proposed Task 8.5 · Protected guest optimization REST endpoint
+
+Add a guest-only POST with strict JSON validation, a dedicated provisional 24 KiB input cap and unchanged audit/repair limits. Reuse safe errors, request IDs, private no-store responses and bounded admission. Measure mixed traffic, event-loop delay, payload boundaries, throttling and recovery before setting operational quotas. Keep live providers and catalogue readiness out of the path. Defer draft controls, stale-response checks and deliberate acceptance with fresh auditing.

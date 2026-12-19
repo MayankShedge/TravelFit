@@ -25,14 +25,18 @@ export function cost(value: [number, number] | null) {
   return value === null ? unknown : supplied(span(paise(value[0]), paise(value[1])));
 }
 
+export function normalizeLeg({ duration, costPaise }: AuditRequest["legs"][number]) {
+  return {
+    duration: duration === null ? unknown : supplied(span(minutes(duration[0]), minutes(duration[1]))),
+    cost: cost(costPaise),
+  };
+}
+
 export function normalizeJourney(input: Omit<AuditRequest, "version" | "stops">) {
   return {
     depart: instant(input.depart), deadline: instant(input.deadline), cap: paise(input.capPaise),
     extras: cost(input.extrasPaise),
-    legs: input.legs.map(({ duration, costPaise }) => ({
-      duration: duration === null ? unknown : supplied(span(minutes(duration[0]), minutes(duration[1]))),
-      cost: cost(costPaise),
-    })),
+    legs: input.legs.map(normalizeLeg),
   };
 }
 

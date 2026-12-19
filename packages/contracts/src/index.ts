@@ -222,3 +222,102 @@ export const guestRepairResponse = z.discriminatedUnion("outcome", [
       && !candidate.findings.some(f => f.code===r.code && f.path===r.path));
 }, "Inconsistent guest repair preview");
 export type GuestRepairResponse = z.infer<typeof guestRepairResponse>;
+
+// Optimization adds applicability to the original ordered legs. Anchors cannot be guest IDs.
+const departures = times.unwrap();
+const connection = z.strictObject({
+  from: z.union([z.literal("@origin"), catalogueId]),
+  to: z.union([z.literal("@return"), catalogueId]),
+});
+const directed = connection.extend({ departures, ...leg.shape });
+const preference = z.strictObject({ id: catalogueId, priority: z.int().min(1).max(100) });
+
+export const guestOptimizationRequest = z.strictObject({
+  itinerary: guestAuditRequest.refine(t => t.stops.length <= 8),
+  optional: z.array(preference).max(7),
+  originalDepartures: z.array(departures).min(2).max(9),
+  alternatives: z.array(directed).max(28),
+}).superRefine(({itinerary, optional, originalDepartures, alternatives}, ctx) => {
+  const ids = itinerary.stops.map(s => s.id);
+  const mandatory = new Set(ids);
+  function invalid(path: (string|number)[], message: string) {
+    ctx.addIssue({ code: "custom", path, message });
+  }
+  optional.forEach(({id}, i) => {
+    if (!mandatory.delete(id)) invalid(["optional",i,"id"], "Unknown or repeated occurrence");
+  });
+  if (!mandatory.size) invalid(["optional"], "Keep at least one mandatory visit");
+  const sameDay = (window: string[]) => window.every(t => t.slice(0,10) === itinerary.date);
+  if (originalDepartures.length !== itinerary.legs.length || !originalDepartures.every(sameDay)) {
+    invalid(["originalDepartures"], "Supply one dated departure interval per original journey");
+  }
+  const path = ["@origin", ...ids, "@return"];
+  const seen = new Set<string>();
+  alternatives.forEach(({from,to,departures}, i) => {
+    const a = path.indexOf(from), b = path.indexOf(to);
+    const key = from + ">" + to;
+    // A shortcut must skip at least one visit and may skip only optional visits.
+    if (a < 0 || b <= a+1 || path.slice(a+1,b).some(id => mandatory.has(id)) || seen.has(key)) {
+      invalid(["alternatives",i], "Expected a unique forward shortcut across optional visits");
+    }
+    seen.add(key);
+    if (!sameDay(departures)) invalid(["alternatives",i,"departures"], "Expected travel-day interval");
+  });
+});
+export type GuestOptimizationRequest = z.infer<typeof guestOptimizationRequest>;
+
+const subsetCount = z.int().min(0).max(128);
+const optimizationSearch = z.strictObject({
+  nodeLimit: z.literal(255), visited: z.int().min(1).max(255),
+  theoretical: subsetCount, generated: subsetCount, audits: subsetCount,
+  prunedSubsets: subsetCount, unvisitedSubsets: subsetCount,
+  feasible: subsetCount, infeasible: subsetCount, missing: subsetCount, invalid: subsetCount,
+  uncertain: subsetCount, applicabilityUncertain: subsetCount,
+  complete: z.boolean(), evidenceLimited: z.boolean(),
+}).refine(s => s.theoretical === s.generated+s.prunedSubsets+s.unvisitedSubsets &&
+  s.generated === s.audits+s.missing && s.audits === s.feasible+s.infeasible+s.invalid+s.uncertain &&
+  s.applicabilityUncertain <= s.uncertain && s.complete === (s.unvisitedSubsets===0) &&
+  s.evidenceLimited === (s.missing+s.uncertain>0) && s.visited <= 2*s.theoretical-1 && s.generated <= s.visited);
+
+const occurrenceList = z.array(catalogueId).min(1).max(8);
+const journeySource = z.enum(["original","alternative"]);
+const recommendation = z.strictObject({
+  selected: occurrenceList, omitted: z.array(catalogueId).max(7),
+  journeys: z.array(directed.extend({
+    source: journeySource,
+    duration: leg.shape.duration.unwrap(), costPaise: leg.shape.costPaise.unwrap(),
+  })).min(2).max(9),
+  priority: z.int().min(0).max(700), upperCostPaise: money, upperReturn: localTime,
+  audit: guestAuditResponse,
+});
+const optimizationPreview = {
+  optimizationVersion: z.literal("ordered-1"), revision: z.string().regex(/^optimization-v1:[a-f0-9]{64}$/),
+  suppliedUnknown: z.array(connection.extend({
+    source: journeySource, durationUnknown:z.boolean(), costUnknown:z.boolean(),
+  }).refine(j=>j.durationUnknown || j.costUnknown)).max(37),
+  mandatory: occurrenceList, search: optimizationSearch, encounteredMissing: z.array(connection).max(28),
+};
+export const guestOptimizationResponse = z.discriminatedUnion("status", [
+  z.strictObject({...optimizationPreview, status:z.enum(["proven_optimum","best_known"]), recommendation}),
+  z.strictObject({...optimizationPreview, status:z.enum(["none_found","proven_infeasible"]), recommendation:z.null()}),
+]).refine(({mandatory,encounteredMissing,search:s,recommendation:r,status}) => {
+  if (new Set(mandatory).size !== mandatory.length || s.theoretical > 2**(8-mandatory.length) ||
+      !Number.isInteger(Math.log2(s.theoretical)) ||
+      (s.missing>0) !== (encounteredMissing.length>0) ||
+      new Set(encounteredMissing.map(e=>e.from+">"+e.to)).size !== encounteredMissing.length ||
+      (!!r !== (s.feasible>0)) ||
+      (status.startsWith("proven_") !== (s.complete && !s.evidenceLimited && !s.invalid))) return false;
+  if (!r) return true;
+  const {selected,omitted,journeys,audit} = r;
+  const path = ["@origin",...selected,"@return"];
+  const retained = selected.length-mandatory.length;
+  return new Set([...selected,...omitted]).size === selected.length+omitted.length &&
+    mandatory.every((id,i) => selected.includes(id) && (!i || selected.indexOf(mandatory[i-1]!) < selected.indexOf(id))) &&
+    s.theoretical === 2**(retained+omitted.length) && r.priority >= retained && r.priority <= retained*100 &&
+    journeys.length === selected.length+1 && journeys.every((j,i) =>
+      j.from === path[i] && j.to === path[i+1] && j.departures.every(t=>t.slice(0,10)===audit.date)) &&
+    audit.schedule.stops.length === selected.length && audit.schedule.stops.every((v,i)=>v.id===selected[i]) &&
+    audit.verdict === "meets_checked" && audit.costComplete && audit.knownCostPaise[1] === r.upperCostPaise &&
+    audit.returnAt?.[1] === r.upperReturn;
+}, "Inconsistent optimization preview");
+export type GuestOptimizationResponse = z.infer<typeof guestOptimizationResponse>;

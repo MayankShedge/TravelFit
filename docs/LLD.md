@@ -544,3 +544,36 @@ Eight visits, bounded limit 255. All completed, zero unvisited or invalid. Const
 | 8/7/128/255 | 128/1572713 | 1/39881 | 128/8253 | 128/10293 |
 
 JSON repeats shared facts and the recommendation, and excludes runtime object overhead. These are size proxies only. Trace space can grow with subsets times per-route detail even though recursion depth grows linearly. Preserve diagnostic records for independent comparisons at this ceiling. Avoid transporting or caching full traces. Actual heap peaks, concurrent load and larger evidence payloads remain unmeasured.
+
+## Guest optimization service
+
+[Service](../apps/api/src/audits/optimization.ts) · [contract](API.md#guest-optimization-preview) · [replay tests](../apps/api/test/optimization.test.ts)
+
+1. Parse and detach the guest request. Sort preferences and alternatives by original occurrence position. Preserve stop, original leg and interval order. [Canonical SHA-256](../apps/api/src/audits/revision.ts) binds the normalized input plus guest, audit and optimization versions, strategy and explicit node limit. The optimization-v1 namespace separates repair bindings. Evaluation time stays outside identity. A fingerprint gives no authorization and cannot detect an unseen edit. Future clients must invalidate previews on edits and compare current submitted assumptions.
+2. Prepare the frozen guest trip and single snapshot once. Convert each original leg position to ordered occurrence endpoints before selection. Assign unused internal anchor IDs. Share money, duration and timestamp normalization. For each run of k consecutive optional visits, each nonempty contiguous skipped interval supplies one possible shortcut, k(k+1)/2. At most 28 shortcuts plus nine originals equals 37 edges, below 44 unrestricted forward or 72 engine entries.
+3. Run bounded optimization with 255 nodes. The engine checks each projected departure range including the retained break. If B is optional and the full A–B–C trip exceeds budget, dropping B needs A→C. Missing blocks construction, insufficient coverage withholds a conclusion, and a covered shortcut allows ordinary constraint evaluation. A checked all-in winner can dominate a missing shortcut without trying it.
+4. Project by exact normalized leg object identity to preserve original or alternative source. Validate one compact change description and the selected audit using the selected trip for evidence positions. No duplicated names, trace or map. Tests round-trip the preview, reconstruct the ordinary guest request and independently audit it. The original request remains unchanged.
+
+### Service measurements
+
+17 December 2026 · Node 24.24.0 · Apple M4 macOS arm64. [Benchmark](../apps/api/test/optimization.benchmark.ts) uses 20 warmups and 100 samples per function. Median / nearest-rank p95 ms. Independent samples need not sum. Total includes strict input through response validation. Bytes are separate compact UTF-8 JSON measurements for request / preview / bounded internal result. No HTTP, heap or production capacity measurement.
+
+| Case | Nodes / audits | Bind incl. validation | Prepare | Engine | Project | Total | Bytes |
+|---|---|---|---|---|---|---|---|
+| One | 1/1 | .031/.038 | .008/.014 | .019/.031 | .031/.045 | .077/.149 | 685/4309/12800 |
+| Four | 7/1 | .062/.077 | .022/.035 | .032/.048 | .061/.077 | .171/.290 | 2600/11458/36248 |
+| Eight fit | 15/1 | .160/.202 | .051/.090 | .051/.069 | .096/.110 | .341/.550 | 7018/20995/67514 |
+| Eight tie | 255/127 | .136/.198 | .050/.059 | 2.068/2.219 | .036/.039 | 2.512/5.338 | 7060/6768/91069 |
+| Tie, one gap | 255/95 | .128/.152 | .049/.055 | 1.621/1.764 | .035/.041 | 1.818/2.043 | 6927/6793/81718 |
+| Unknown extras | 255/128 | .129/.137 | .050/.053 | 2.042/2.236 | .006/.006 | 2.181/2.405 | 7017/502/12533 |
+| Impossible | 255/128 | .131/.140 | .050/.056 | 2.014/2.125 | .003/.004 | 2.207/2.396 | 7018/510/10493 |
+| 28 gaps | 255/1 | .060/.066 | .026/.026 | .121/.128 | .019/.022 | .235/.262 | 3288/1402/15466 |
+
+Wide eight-stop requests with 64-character IDs, all 28 alternatives and maximal numeric widths measured 14,262 bytes with 100 three-byte characters per name and 16,662 with escaped lone surrogate units. These stress compact JSON. Arbitrary whitespace and alternative encodings can grow further. Propose a separate 24 KiB request limit for testing. Keep existing audit and repair caps. The full selected audit drives successful response size. Synchronous CPU cost still needs admission tests.
+
+```sh
+nvm use
+npm run build -w @travelfit/contracts
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/optimization84
+node dist/optimization84/apps/api/test/optimization.benchmark.js
+```
