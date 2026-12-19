@@ -126,8 +126,12 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 ## Task 9.5 · Public preview readiness and zero-cost deployment feasibility
 
-[Assessment](DEPLOYMENT.md) ready for review. Public launch blocked. Keep the local preview. Planning range 20–34 hours total for a conditional public release, excluding provider waits. No existing account or project changes.
+[Assessment](DEPLOYMENT.md) approved at 126032f. Public launch blocked. Keep the local preview. Planning range 20–34 hours total for a conditional public release, excluding provider waits. No existing account or project changes.
 
-## Proposed Task 9.6 · Production configuration and deployment preparation
+## Task 9.6 · Production configuration and deployment preparation
 
-10–16 hours, local implementation only after approval. Add explicit production configuration and single-origin static serving. Test dynamic port, CSP, secret isolation, correct asset exposure, HTTPS origin validation, proxy admission, cold dependency failures, shutdown and disabled extraction. Prepare an isolated TLS database configuration and hosted bootstrap/role preflight with local fixtures and a dry-run checklist. Verify clean build and minimal runtime packaging. Never loosen local socket or target checks. No provider setup, hosted SQL, migration execution, credentials, deploy or publication. Separate owner approvals required for these activities. No additional usability milestone planned.
+[Local implementation and rehearsal](DEPLOYMENT.md) complete for review. Hosted checks remain open. No public launch.
+
+## Proposed Task 9.7 · Hosted database provisioning and security verification
+
+Only after owner approval and confirmed isolated Free account with no payment exposure. Verify provider eligibility, exact endpoint, versions and grants. Provision only the approved isolated database and restricted roles. Require distinct authorization for migration execution. Verify TLS, privilege denial, RLS, checksums, backup and restoration. Keep application hosting, deployment and live traffic outside this step. Remain local if any gate fails.

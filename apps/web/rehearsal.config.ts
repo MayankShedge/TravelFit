@@ -1,0 +1,13 @@
+import { defineConfig } from "@playwright/test";
+
+const baseURL = "http://127.0.0.1:15196";
+export default defineConfig({
+  testDir: "./test", testMatch: "**/*.spec.ts", workers: 1,
+  grep: /real complete repair|real partial preview|real preview, explicit acceptance and fresh replay desktop|reference visits stay independent and unknown at 320/,
+  use: { baseURL, channel: "chrome" },
+  webServer: {
+    command: "node rehearsal.mjs", env: { NODE_ENV: "test" },
+    url: baseURL + "/api/v1/health/ready",
+    gracefulShutdown: { signal: "SIGTERM", timeout: 6000 },
+  },
+});

@@ -4,6 +4,9 @@
   "workspaces": ["packages/*", "apps/api", "apps/web"],
   "engines": { "node": "24.x" },
   "scripts": {
+    "build:preview": "npm run build -w @travelfit/contracts && tsc -p apps/api/tsconfig.preview.json && TRAVELFIT_API_ORIGIN= npm run build -w @travelfit/web",
+    "rehearse": "cd apps/web && playwright test --config rehearsal.config.ts",
+    "start:preview": "node apps/api/dist/preview/apps/api/src/production-main.js",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces --if-present",
     "check": "npm run typecheck && npm test",

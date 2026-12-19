@@ -6,7 +6,7 @@ import { repairHandler } from "./audits/repair-controller.js";
 import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
 import { randomUUID } from "node:crypto";
-import express, { type ErrorRequestHandler } from "express";
+import express, { type RequestHandler, type ErrorRequestHandler } from "express";
 import { fail, type Code } from "./errors.js";
 import { rateGuard } from "./rate-limit.js";
 import { catalogueHandler } from "./catalogue/controller.js";
@@ -24,6 +24,8 @@ interface RequestLog {
   elapsedMs: number;
 }
 interface Services {
+  ingress?: RequestHandler;
+  assets?: RequestHandler;
   references?: Lookup;
   extraction?: Provider;
   audit?: AuditService;
@@ -48,7 +50,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ references, ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
+export function createApp({ ingress, assets, references, ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -65,6 +67,7 @@ export function createApp({ references, ready, log, origin, catalogue, audit, no
       "X-Request-Id": requestId, "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
       "Referrer-Policy": "no-referrer",
     });
     const timeout = () => {
@@ -90,6 +93,9 @@ export function createApp({ references, ready, log, origin, catalogue, audit, no
     });
     next();
   });
+
+  if (ingress) app.use(ingress);
+  if (assets) app.get("/api/v1/health/ready", rateGuard("ready", now));
 
   app.use("/api/v1", (req, res, next) => {
     res.vary("Origin");
@@ -176,6 +182,7 @@ export function createApp({ references, ready, log, origin, catalogue, audit, no
   app.post(repairPath, repairHandler(guestClock, now));
   if (references) app.get(referencePath, referenceHandler(references));
   if (catalogue) app.get(cataloguePath, catalogueHandler(catalogue));
+  if (assets) app.use(assets);
   app.use((_req, res) => fail(res, "NOT_FOUND"));
   const internalError: ErrorRequestHandler = (_error, _req, res, _next) => {
     fail(res, "INTERNAL_ERROR");

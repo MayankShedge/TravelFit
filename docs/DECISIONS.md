@@ -182,3 +182,5 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D127 | Owner authorized Task 9.4 direct entry and shared controls only. Keep existing uncertainty, range, revision and evidence safeguards. Public preview readiness is the proposed next review. No hosting, deployment or routing authorized. |
 | D128 | Owner approved Task 9.4 at 53728a6 including direct estimates, range restoration, normalization, uncertainty, applicability invalidation and measured navigation. |
 | D129 | Owner authorized Task 9.5 documentation and feasibility review only. No deployment, provisioning or existing-project access. Proposed topology and Task 9.6 remain unapproved. |
+| D130 | Owner approved Task 9.5 at 126032f. Conditional shared-origin Express/React with managed PostgreSQL/PostGIS first, split frontend second, local fallback if financial safety fails. Public release remains NO-GO. |
+| D131 | Owner authorized Task 9.6 local preparation and verification only. Hosted database work, actual ingress acceptance, deployment and account changes require separate approval. |

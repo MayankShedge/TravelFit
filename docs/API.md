@@ -378,3 +378,9 @@ No wire changes. Missing-input shortcuts and official links are local UI only. M
 ### Direct estimate entry
 
 Guest visit duration accepts one positive whole-minute value or blank. Catalogue visit duration retains the choice of catalogue or manual estimate. Journey minutes, fares, admission, other costs and optimization shortcuts accept a single value or **Add range**. Blank single or both bounds empty → null. Explicit 0 → [0,0] where allowed. ₹0.29 → [29,29] paise. One missing bound, reversed endpoints, negatives and fractions of paise block submission. **Use single** takes only the first field. A previous maximum remains in the local draft for **Restore range** and is excluded from the single-value payload. Editing shortcut estimates clears their departure interval. Re-enter it before previewing.
+
+## Shared-origin preview
+
+[Production settings and gates](DEPLOYMENT.md#future-manual-service-settings). Relative /api/v1 only. Production ingress rejects invalid peers, forwarded chains, protocol, host or supplied origin with 400. No CORS grants. Rate keys use the verified single client IP with canonical IPv6 and mapped IPv4 normalization. Local API uses socket identity. Existing per-route and process limits remain. Preview readiness adds six/client and twelve/process per rolling minute, returning 429 with Retry-After. Live makes no SQL calls. Unavailable dependencies return 503. Guest audit, repair and optimization are memory-only.
+
+GET/HEAD /, /index.html and HTML-compatible /audit serve no-cache HTML. Only the referenced JS and CSS have one-year immutable caching. CSP permits same-origin script, style, images and connections on HTML. API responses retain deny-all CSP and no-store, including unknown routes. All responses deny framing, sniffing, referrer disclosure and unused camera, microphone, location and payment capabilities. Trusted HTTPS responses set one-day HSTS.

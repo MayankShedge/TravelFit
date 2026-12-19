@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { REQUEST_MS } from "./app.js";
 
 interface Address {
-  host: "127.0.0.1" | "::1";
+  host: "127.0.0.1" | "::1" | "0.0.0.0";
   port: number;
 }
 

@@ -1,12 +1,19 @@
 # TravelFit session handoff
 
+**19 December 2026 · Task 9.5 approved · Task 9.6 local preparation complete for owner review**
+
+D130–D131. Clean start at 126032f matching origin/main. [Runbook and evidence](DEPLOYMENT.md) cover explicit production boot, shared-origin assets, ingress admission, hosted reader guards, read-only migration preflight and local packaging. Public deployment remains blocked. Await separate [Task 9.7](ROADMAP.md) approval and account verification. No cloud access, live AI or routing, historical SQL changes, staging, commit or push.
+
+Strict TS and 706 cases passed (33 contracts, 180 engine, 337 API, 54 web, 14 schema, 40 database, 48 browser). Four Chrome repeats on compiled Express passed. Clean offline build and runtime-only install, SIGTERM, local checksums, restricted roles and empty dev verified. Fresh full and production npm audits clean after sandbox DNS retry. Git and output review found a password variable reference in source and compiled code, no embedded secret. Hosted TLS chain, permissions, cold capacity, proxy policy and financial isolation remain unverified.
+
+## Historical checkpoints
+
 **19 December 2026 · Task 9.4 approved · Task 9.5 review complete, owner review pending**
 
 D128–D129. Started clean at 53728a6 matching origin/main. [Public preview assessment](DEPLOYMENT.md) recommends no public deployment today. Conditional single-origin Render Free + Neon Free, split Vercel Hobby frontend fallback. Both require account isolation, no billing exposure, production boot, proxy and DB controls. Actual provider accounts and card status unknown. Keep local deterministic preview. Await [Task 9.6](ROADMAP.md) approval.
 
 Documentation only. npm run check passed with strict TypeScript and 596 tests (33 contracts, 180 engine, 329 API, 54 web). Both builds and production dependency tree check passed. Read-only PG 17.12/PostGIS 3.5.6 checks and three historical checksums per DB passed. Seven dev tables empty. No migration, fixture setup or browser rerun. Previous 698 total remains historical. No fresh dependency advisory clearance. No accounts accessed, infrastructure changes, AI or routing requests, staging, commit or push.
 
-## Historical checkpoints
 
 Read [instructions](../AGENTS.md), [context](PROJECT_CONTEXT.md), [decisions](DECISIONS.md), [PRD](PRD.md), [roadmap](ROADMAP.md), [HLD](HLD.md), [LLD](LLD.md#task-62--protected-adapter), [API](API.md#extraction-contracts--offline-only) and [extraction handoff](EXTRACTION.md#task-62--offline-integration).
 

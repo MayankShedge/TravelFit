@@ -32,11 +32,13 @@ export function rollingLimiter(now: () => number = () => performance.now(), limi
   };
 }
 
-export function rateGuard(operation: "catalogue" | "references" | "audit" | "repair" | "optimization" | "extraction", now?: () => number): RequestHandler {
-  const retryAfter = rollingLimiter(now, { optimization: 5, repair: 5, extraction: 4, audit: 30, catalogue: 60, references: 60 }[operation]);
+export function rateGuard(operation: "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "extraction", now?: () => number): RequestHandler {
+  const retryAfter = rollingLimiter(now, { ready: 6, optimization: 5, repair: 5, extraction: 4, audit: 30, catalogue: 60, references: 60 }[operation]);
+  const globalReady = rollingLimiter(now, 12);
   return (req, res, next) => {
     res.locals.operation = operation;
-    const delay = retryAfter(req.socket.remoteAddress ?? "unknown");
+    const delay = retryAfter(res.locals.client ?? req.socket.remoteAddress ?? "unknown") ||
+      (operation === "ready" ? globalReady("process") : 0);
     if (delay) {
       res.set("Retry-After", String(delay));
       return fail(res, "RATE_LIMITED");

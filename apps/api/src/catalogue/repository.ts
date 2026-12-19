@@ -51,15 +51,18 @@ export function openCatalogue(target: "dev" | "test", dataset: Release["dataset"
       (dataset !== "real" && !(dataset === "synthetic" && target === "test"))) {
     throw new CatalogueError("INVALID_INPUT");
   }
-  const pool = databasePool(target);
+  return catalogueReader(databasePool(target),dataset);
+}
+
+export function catalogueReader(pool: Pool, dataset: Release["dataset"]) {
   let closed = false;
 
   // A queued HTTP request may disappear before a socket becomes available.
   // Keep the caller awaiting acquisition and settlement, even after HTTP close.
   async function query(statement: string, params: unknown[], signal?: AbortSignal) {
-    if (!signal) return pool.query(statement, params);
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
     if (pool.waitingCount >= MAX_WAITING_READS) throw new CatalogueError("DATABASE_UNAVAILABLE");
+    if (!signal) return pool.query(statement, params);
     const client = await pool.connect();
     let discard = false;
     const onError = () => { discard = true; };
@@ -115,7 +118,7 @@ export function openCatalogue(target: "dev" | "test", dataset: Release["dataset"
   // one bounded query and never queue a connection per HTTP request.
   let probe: Promise<boolean> | undefined;
   function isReady(): Promise<boolean> {
-    if (closed) return Promise.resolve(false);
+    if (closed || (!probe && pool.waitingCount >= MAX_WAITING_READS)) return Promise.resolve(false);
     probe ??= pool.query("SELECT 1 FROM travelfit.release LIMIT 1")
       .then(() => !closed, () => false)
       .finally(() => { probe = undefined; });

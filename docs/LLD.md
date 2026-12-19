@@ -671,3 +671,9 @@ Ordinary development API and built React, 1366×900 and 320×900. Load the illus
 | Visible editor controls, completed before submit | 70 | 66 |
 
 Counts include visible input, select and button elements. Optional range buttons add visible controls upfront. No scrolling, user timing, physical-device or satisfaction claims. Local screenshots under apps/web/tmp/review94.
+
+### Production composition · Task 9.6
+
+[Configuration and guards](../apps/api/src/production.ts) validate explicit hosted inputs and snapshot index plus two regular fingerprinted assets before connecting. No dynamic filesystem paths. A changed Vite chunk layout requires reviewing the allowlist. [Preview](../apps/api/src/preview.ts) injects the ingress guard ahead of admission and serves assets after API handling. Existing request deadlines and signal drain apply. Local entry stays separate.
+
+[Hosted reader](../apps/api/src/catalogue/hosted.ts) supplies a pg pool to the existing query layer. Each new session checks TLS, identities, read-only mode, memberships, ownership, effective table and column privileges, ledger denial, active RLS and a PostGIS calculation. The exact eight-table check deliberately requires review for schema changes. Existing sessions require draining on grants changes. See [local evidence and gates](DEPLOYMENT.md).

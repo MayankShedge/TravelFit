@@ -1,0 +1,148 @@
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { PeerCertificate } from "node:tls";
+import type { Pool, PoolClient } from "pg";
+import request from "supertest";
+import { it, expect, vi } from "vitest";
+import { createApp } from "../src/app.js";
+import { poolSettings, preflight } from "../src/catalogue/hosted.js";
+import { address, ingressGuard, productionConfig, webAssets } from "../src/production.js";
+import { asOf, example } from "./repair.fixture.js";
+import { selection } from "./optimization.fixture.js";
+
+const env = {
+  NODE_ENV:"production", PORT:"12345", TRAVELFIT_ORIGIN:"https://preview.example",
+  TRAVELFIT_PROXY_IP:"127.0.0.1", TRAVELFIT_DB_HOST:"ep-example.region.aws.neon.tech",
+  TRAVELFIT_DB_PASSWORD:"fixture", GROQ_API_KEY:"ignored", TRAVELFIT_GROQ_API_KEY:"ignored",
+};
+const config = productionConfig(env);
+const edge = { Host:"preview.example", "X-Forwarded-Proto":"https", "X-Forwarded-For":"192.0.2.4" };
+const ingress = ingressGuard(config.ingress);
+const root = mkdtempSync(join(tmpdir(),"tf-assets-"));
+mkdirSync(join(root,"assets"));
+const js = "/assets/index-12345678.js";
+const css = "/assets/index-abcdefgh.css";
+writeFileSync(join(root,"index.html"), '<script src="'+js+'"></script><link href="'+css+'">');
+writeFileSync(join(root,js),"script");
+writeFileSync(join(root,css),"styles");
+writeFileSync(join(root,"assets/index-private9.js"),"private");
+const assets = webAssets(root);
+const ready = async () => true;
+const log = () => {};
+const live = "/api/v1/health/live";
+const probe = "/api/v1/health/ready";
+
+it("selects only explicit production settings and ignores AI variables", () => {
+  expect(config).toEqual({host:"0.0.0.0",port:12345,ingress:{origin:env.TRAVELFIT_ORIGIN,peer:"127.0.0.1"},
+    database:{host:env.TRAVELFIT_DB_HOST,password:"fixture"}});
+  for (const changes of [{NODE_ENV:"test"},{PORT:"65536"},{PORT:"0"},{PORT:""},{VITEST:"1"},
+    {TRAVELFIT_HOST:"127.0.0.1"},{TRAVELFIT_ORIGIN:"http://example.org"},{TRAVELFIT_ORIGIN:"https://example.org/"},
+    {TRAVELFIT_ORIGIN:"https://user@example.org"},{TRAVELFIT_PROXY_IP:"*"},{TRAVELFIT_DB_PASSWORD:""},
+    {TRAVELFIT_DB_HOST:"ep-example-pooler.region.neon.tech"},{TRAVELFIT_DB_HOST:"localhost"},
+    {DATABASE_URL:"private"},{PGUSER:"admin"},{NODE_TLS_REJECT_UNAUTHORIZED:"0"}]) {
+    expect(() => productionConfig({...env,...changes})).toThrow(/^Invalid production settings/);
+  }
+});
+
+it("refuses incomplete builds and symlinked assets", () => {
+  const dir = mkdtempSync(join(tmpdir(),"tf-incomplete-"));
+  expect(() => webAssets(dir)).toThrow(/^Missing or invalid React build/);
+  symlinkSync(root+"/assets",dir+"/assets");
+  symlinkSync(root+"/index.html",dir+"/index.html");
+  expect(() => webAssets(dir)).toThrow(/^Missing or invalid React build/);
+});
+
+it("isolates page policy, immutable assets, API errors and private paths", async () => {
+  const http = request(createApp({ingress,assets,ready,log}));
+  for (const path of ["/","/audit","/index.html"]) {
+    await http.get(path).set(edge).expect(200).expect("Content-Type",/html/).expect("Cache-Control","no-cache")
+      .expect("Content-Security-Policy",/script-src 'self'/).expect("X-Frame-Options","DENY")
+      .expect("Permissions-Policy",/geolocation=\(\)/).expect("Strict-Transport-Security",/max-age/)
+      .expect("Referrer-Policy","no-referrer").expect("X-Content-Type-Options","nosniff");
+  }
+  for (const path of [js,css]) await http.get(path).set(edge).expect(200).expect("Cache-Control",/immutable/);
+  for (const path of ["/api","/api/v1/missing","/API/unknown","/.env","/.git/config","/package.json",
+    "/assets/index-private9.js",js+".map","/assets/%2e%2e%2f.env","/docs/DATA_PILOT.md"]) {
+    await http.get(path).set(edge).set("Accept","text/html").expect(404).expect("Content-Type",/json/)
+      .expect("Cache-Control","no-store").expect("Content-Security-Policy",/^default-src 'none'; frame/);
+  }
+  await http.post("/audit").set(edge).expect(404);
+});
+
+it("rejects direct, untrusted, ambiguous and cross-origin hosted traffic", async () => {
+  const http = request(createApp({ingress,ready,log}));
+  await http.get(live).expect(400);
+  for (const change of [{"X-Forwarded-For":"::1, 192.0.2.3"},{"X-Forwarded-For":"bad"},
+    {"X-Forwarded-Proto":"http"},{Host:"evil.example"},{Origin:"https://evil.example"}]) {
+    await http.get(live).set({...edge,...change}).expect(400);
+  }
+  const foreign = ingressGuard({...config.ingress,peer:"192.0.2.22"});
+  await request(createApp({ingress:foreign,ready,log})).get(live).set(edge).expect(400);
+  expect(address("2001:0db8:0:0::1")).toBe("2001:db8::1");
+  expect(address("fe80::1%en0")).toBeUndefined();
+});
+
+it("shares mapped addresses, ignores alternate headers and preserves global admission", async () => {
+  const http = request(createApp({ingress,ready,log,guestClock:()=>asOf}));
+  const repair = (ip:string) => http.post("/api/v1/guest-repairs").set(edge)
+    .set("X-Forwarded-For",ip).set("X-Real-IP","203.0.113.1").send(example());
+  for (let i=1;i<=6;i++) {
+    for (let n=0;n<5;n++) await repair("192.0.2."+i).expect(200);
+    await repair("::ffff:192.0.2."+i).expect(429);
+  }
+  await repair("192.0.2.7").expect(429);
+  await http.post("/api/v1/guest-optimizations").set(edge).send(selection()).expect(200);
+});
+
+it("keeps guest tools and liveness independent of SQL and caps readiness", async () => {
+  const unavailable = vi.fn(async () => false);
+  const http = request(createApp({assets,ingress,ready:unavailable,log,guestClock:()=>asOf,
+    references:async()=>{throw new Error("private");}}));
+  await http.get(live).set(edge).expect(200);
+  expect(unavailable).not.toHaveBeenCalled();
+  for (let i=0;i<6;i++) await http.get(probe).set(edge).expect(503);
+  await http.get(probe).set(edge).expect(429);
+  for (let i=0;i<6;i++) await http.get(probe).set(edge).set("X-Forwarded-For","192.0.2.5").expect(503);
+  await http.get(probe).set(edge).set("X-Forwarded-For","192.0.2.6").expect(429);
+  expect(unavailable).toHaveBeenCalledTimes(12);
+  await http.get("/api/v1/references").set(edge).expect(503);
+  await http.post("/api/v1/guest-audits").set(edge).send(example().itinerary).expect(200);
+  await http.post("/api/v1/guest-repairs").set(edge).send(example()).expect(200);
+  await http.post("/api/v1/guest-optimizations").set(edge).send(selection()).expect(200);
+  const disabled = await http.post("/api/v1/extractions").set(edge).send({text:"Visit a pavilion.",consent:true}).expect(503);
+  expect(disabled.body.code).toBe("EXTRACTION_DISABLED");
+});
+
+it("pins TLS hostname and rejects mismatched sessions before leasing", async () => {
+  const settings = poolSettings(config.database);
+  expect(settings).toMatchObject({database:"travelfit_preview", user:"travelfit_preview_app", max:4,
+    statement_timeout:1000, connectionTimeoutMillis:1800, ssl:{rejectUnauthorized:true,servername:env.TRAVELFIT_DB_HOST}});
+  const ssl = settings.ssl;
+  if (!ssl || typeof ssl !== "object") throw new Error("TLS required");
+  const cert = {subjectaltname:"DNS:other.example"} as PeerCertificate;
+  expect(ssl.checkServerIdentity!("other.example",cert)?.message).toContain("does not match");
+  for (const allowed of [false,undefined,true]) {
+    const query = vi.fn(async()=>({rows:[{allowed}]}));
+    const result = settings.onConnect!({query} as unknown as PoolClient);
+    if (allowed) await result;
+    else await expect(result).rejects.toThrow("Database session policy failed");
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("row_security_active"),[settings.database,settings.user]);
+  }
+});
+
+it("allows transient failure only, never retries or logs driver details", async () => {
+  const warning = vi.spyOn(console,"warn").mockImplementation(()=>{});
+  try {
+    for (const code of ["28P01","42501","ERR_TLS_CERT_ALTNAME_INVALID","unknown","ETIMEDOUT"]) {
+      const connect = vi.fn().mockRejectedValue({code,message:"private"});
+      const end = vi.fn();
+      const pending = preflight({connect,end} as unknown as Pool);
+      if (code === "ETIMEDOUT") await pending;
+      else await expect(pending).rejects.toThrow(/^Database startup rejected\. Check TLS, identity, grants and schema\.$/);
+      expect(connect).toHaveBeenCalledOnce();
+      expect(end).toHaveBeenCalledTimes(code==="ETIMEDOUT" ? 0 : 1);
+    }
+    expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable. Guest tools only.");
+  } finally { warning.mockRestore(); }
+});
