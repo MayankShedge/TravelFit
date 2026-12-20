@@ -296,3 +296,21 @@ it("rejects overlapping dispatch without queueing and skips a cancelled reservat
   expect(clock).not.toHaveBeenCalled();
   expect(next).not.toHaveBeenCalled();
 });
+
+it("enforces the sequencing-only 40 KiB boundary in bytes for fixed and streamed JSON",async()=>{
+  const {http}=setup();
+  const data=sequencing(8);
+  data.itinerary.stops[0]!.name="परीक्षण";
+  const body=JSON.stringify(data);
+  const exact=body.padEnd(body.length+40960-Buffer.byteLength(body));
+  expect(Buffer.byteLength(exact)).toBe(40960);
+  await http.post(sequences).type("json").send(exact).expect(200);
+  await http.post(sequences).type("json").send(exact+" ").expect(413);
+  for (const extra of [""," "]) {
+    const streamed=http.post(sequences).type("json");
+    streamed.write(exact.slice(0,20000));
+    streamed.write(exact.slice(20000)+extra);
+    await streamed.expect(extra ? 413 : 200);
+  }
+  await http.post(path).type("json").send(exact).expect(413);
+});

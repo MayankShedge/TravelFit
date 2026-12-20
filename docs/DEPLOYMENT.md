@@ -18,6 +18,14 @@
 
 Before public release also verify idle suspension, quota behaviour, log privacy and rollback. Previous setup instructions below are historical.
 
+### Hosted sequencing acceptance · pending
+
+1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. Deploy reviewed application revision `4ff673bc6bb6d932d76086c4c1119324f86f4748` only after authorization. No migrations. Confirm the deployed SHA and the anonymous and authenticated health checks above.
+2. Use fictional data. Load the custom illustrative example. Set Cave walk ticket cutoff to none, check the trip, then choose Optimize my trip → Reorder visits. Confirm all visits start locked. Grant only Hill garden → Cave walk’s slot and Cave walk → Hill garden’s slot. Confirm 06:30–19:00 for original journeys. Expect three missing estimates and no confirmed order on preview.
+3. Edit preferences. Enter Origin → Cave walk 120 min, Hill garden → Local museum 15–25 min and Cave walk → Hill garden 0 min. Set each fare to ₹0 and confirm each window 06:30–19:00 after editing. Expect ₹600 less maximum expense and unchanged draft until Accept and recheck. Verify a successful fresh audit and Cave walk, Hill garden, Local museum, Lake viewpoint at 09:00, 11:00, 13:30, 15:30.
+4. Reload the example. Add four visits named Repeated stop at 16:00, 17:00, 18:00 and 19:00. Audit, permit every other slot and confirm original windows as above. Leave alternatives missing. Expect 63 gaps, 751 of 40,320 orders examined, separate evidence and search warnings, and no acceptance. This sparse check does not measure dense CPU load.
+5. Confirm same-origin operation, existing selection and repair, fresh audit and log privacy. Respect Retry-After. Keep access restricted pending independent ingress, quota isolation, CPU contention, cold start and recovery checks. Stop and restore the prior restricted deployment on regression. Restrict access immediately if authentication fails.
+
 ## Decision
 
 | | B · Primary | A · Fallback |
@@ -77,7 +85,7 @@ npm ci --workspace @travelfit/api --omit=dev --ignore-scripts --no-audit
 
 The root build compiles contracts, the production entry's TypeScript graph including the engine, then React with empty API origin. The ordinary web prebuild also refreshes contracts. Preserve workspace links, package manifests, node_modules, packages/contracts/dist, apps/api/dist/preview and apps/web/dist in their original layout. No demo entry, database credentials, migration runner or source maps needed. The frontend serves from memory. Never mount the checkout as a public directory.
 
-For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. The last command runs four existing Chrome cases on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
+For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. The last command repeats six Chrome cases including mobile sequencing and eight-visit exhaustion on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
 
 ### Future manual service settings
 

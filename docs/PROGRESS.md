@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.6 approved · 10.4–10.6 local release checkpoint passed**
+
+D149. Application 4ff673b. One consolidated run under Node 24.24.0 passed workspace TypeScript, production preview build and 765 distinct tests (41 contracts, 206 engine, 347 API, 60 web, 14 SQL, 40 DB integration, 57 Chrome). Six of the Chrome cases also passed against compiled Express with Basic authentication, including mobile sequencing and eight-visit exhaustion. Both local databases matched three checksums and runtime restrictions. Development catalogue empty. Added exact 40 KiB and one-byte-over fixed and streamed tests. No application changes or blockers. [Restricted deployment and acceptance](DEPLOYMENT.md#hosted-sequencing-acceptance--pending) remain manual and pending. Public release gated. No 10.7 work.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.5 approved · 10.6 ready for review**
 
 D148. Started clean at 7efeace. [Guest sequencing](LLD.md#guest-sequencing-integration) implemented locally. Reorder visits uses explicit fixed-slot permissions, proactive directed evidence, a bounded server preview and fresh acceptance audit. Workspace typecheck, production build and 397 targeted cases passed (41 contracts, 206 engine, 72 API, 60 web, 18 Chrome). Verified 320/1280 px, eight-visit truncation, stale edits, revoked grants, auth, admission and existing selection. [HTTP benchmark](LLD.md#local-http-measurements) measured 23.12 ms median for 751 dense audits and a 25.67 ms timer gap. No full release, DB or hosted operations. Public release gated. Await review before 10.7.
