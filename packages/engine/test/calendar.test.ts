@@ -51,3 +51,13 @@ it("rejects nonexistent dates, unsupported horizons, offset ambiguity and sub-mi
   }
   expect(()=>tripCalendar("1970-01-01",2,zone).instant("1970-01-01T05:29+05:30")).toThrow();
 });
+
+it.each([
+  ["2000-02-28","2000-02-29"],["2100-02-28","2100-03-01"],
+  ["2026-04-30","2026-05-01"],["9999-12-30","9999-12-31"],
+])("advances one minute across the calendar boundary at %s",(from,to)=>{
+  const c=tripCalendar(from,2,zone);
+  const interval=c.interval(from+"T23:59+05:30",to+"T00:00+05:30");
+  expect(interval.elapsed).toBe(1);
+  expect(c.locate(interval.bounds[1])).toEqual({offset:1,date:to,minuteOfDay:0});
+});

@@ -89,3 +89,14 @@ it("keeps existing single-day request boundaries isolated",()=>{
   expect(guestAuditRequest.safeParse(trip).success).toBe(false);
   expect(multiDayItinerary.safeParse(example).success).toBe(false);
 });
+
+it("rejects reusing one fare-bearing leg for two nights and overlapping consecutive stays",()=>{
+  const three={days:dates.slice(0,3).map(daily),deadline:at(2,"11:00")};
+  expect(accepts({...three,overnights:[night,null]})).toBe(true);
+  expect(accepts({...three,overnights:[night,night]})).toBe(false);
+  const one={kind:"stay",id:"one",start:at(0,"23:41"),end:at(1,"00:20"),costPaise:null};
+  const two={...one,id:"two",start:at(1,"00:19"),end:at(2,"06:00")};
+  const later={...three,stops:[first,{...second,start:at(2,"07:00")}],legs:[outbound,crossing,{...back,depart:at(2,"08:00")}]};
+  expect(accepts({...later,overnights:[one,{...two,start:one.end}]})).toBe(true);
+  expect(accepts({...later,overnights:[one,two]})).toBe(false);
+});

@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**21 December 2026 · 10.7B approved · 10.7C ready for review**
+
+D152. Started at 2931189. Three failing regressions exposed two lost lower-bound checks for overnight departures and dated visit limits. Fixed both in the [multi-day evaluator](LLD.md#deterministic-multi-day-audit). Added 13 cases including correlated admission and fare dates, calendar rollovers, duplicate nights, exact limits and 26 maximum charges. Corrected complexity bounds.
+
+Workspace TypeScript passed. 399 distinct tests passed (243 engine, 49 contracts, 50 single-day service, 57 HTTP). All 37 calendar and multi-day engine cases also passed under America/Los_Angeles. No full release run or hosted operations. Hosted sequencing acceptance remains pending. Await 10.7C review and explicit 10.8 authorization.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.7A approved · 10.7B ready for review**
 
 D151. Clean start at e9bd082. [Deterministic multi-day auditor](LLD.md#deterministic-multi-day-audit) checks dated visits, directed legs, overnight commitments, daily and cumulative costs and final return. Engine-only structural input keeps schema dependencies out of production engine code. Parse through the immutable contract before evaluation. Workspace typecheck and 329 distinct cases passed (231 engine including 20 new, 48 contract, 50 existing guest/repair/optimization service tests). The 20 new tests also passed under America/Los_Angeles. No release suite, database, API exposure, UI or hosted operations. Hosted sequencing acceptance pending. Await owner review before 10.8.

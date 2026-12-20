@@ -37,6 +37,8 @@ export function auditMultiDay(trip:MultiDayPlan) {
   const charges:Charge[]=[];
   const accounting:MultiDayFinding[]=[];
   const journeys:JourneyProjection[]=[];
+  // Keep lower bounds for overnight checks even when no full projection exists.
+  const crossings=new Map<string,{departure:Time,arrival:Time}>();
   const visits:VisitProjection[]=[];
   let ready:Time={earliest:first,range:span(first,first)};
 
@@ -91,6 +93,7 @@ export function auditMultiDay(trip:MultiDayPlan) {
     account(key,leg.costPaise,departure,covered);
     if (!leg.duration) report("TRAVEL_UNKNOWN","unknown",key,dateAt(planned),"Travel duration is unknown");
     const arrival=after(departure,covered ? duration(leg.duration) : null);
+    crossings.set(key,{departure,arrival});
     journeys.push(Object.freeze({from:leg.from,to:leg.to,departure:departure.range,arrival:arrival.range}));
     ready=arrival;
 
@@ -118,11 +121,15 @@ export function auditMultiDay(trip:MultiDayPlan) {
     account(visit.id,visit.feePaise,start);
     if (!visit.duration) report("VISIT_UNKNOWN","unknown",visit.id,date,"Visit duration is unknown");
     const completion=finishVisit(start,duration(visit.duration));
-    if (operating && sameDate) {
+    if (operating && dateAt(start.earliest)===date) {
       for (const [field,code,label] of [["ticketCutoff","TICKET_CUTOFF","Ticket purchase"],
         ["lastEntry","LAST_ENTRY","Entry"],["close","AFTER_CLOSE","Exit"]] as const) {
         const limit=operating[field];
-        if (limit && limit!=="none") check(field==="close" ? completion : start,instant(limit),code,visit.id,label);
+        if (!limit || limit==="none") continue;
+        const projected=field==="close" ? completion : start;
+        const cutoff=instant(limit);
+        // With an uncertain date only a proven miss of the dated slot is conclusive.
+        if (sameDate || projected.earliest>cutoff) check(projected,cutoff,code,visit.id,label);
       }
     }
     visits.push(Object.freeze({id:visit.id,start:start.range,completion:completion.range}));
@@ -140,12 +147,12 @@ export function auditMultiDay(trip:MultiDayPlan) {
         report("STAY_AFTER_RETURN","conflict","stay:"+night.id,date,"Stay scheduled after the final return leg begins");
       }
     } else {
-      const leg=journeys.find(j=>j.from===night.from && j.to===night.to)!;
       const midnight=instant(trip.days[i+1]!.date+"T00:00+05:30");
       const key=night.from+">"+night.to;
-      if ((leg.departure && leg.departure[0]>=midnight) || (leg.arrival && leg.arrival[1]<midnight)) {
+      const {departure,arrival}=crossings.get(key)!;
+      if (departure.earliest>=midnight || (arrival.range && arrival.range[1]<midnight)) {
         report("NIGHT_CROSSING","conflict",key,date,"Journey cannot cover the committed midnight");
-      } else if (!leg.departure || !leg.arrival || leg.departure[1]>=midnight || leg.arrival[0]<midnight) {
+      } else if (!departure.range || !arrival.range || departure.range[1]>=midnight || arrival.earliest<midnight) {
         report("NIGHT_CROSSING","unknown",key,date,"Journey may not cover the committed midnight");
       }
     }

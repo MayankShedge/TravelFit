@@ -187,3 +187,83 @@ it("checks independent daily and cumulative sums for 100 generated three-day pla
     expect(r.budget.cumulative.knownExpenseCount).toBe(9);
   }),{numRuns:100,seed:10702});
 });
+
+it("keeps a proven missed midnight even when an earlier gap prevents a full departure projection",()=>{
+  const r=run({stops:[{...a,breakAfter:90},b],legs:[{...out,duration:null},train,back]});
+  expect(r.schedule.journeys[1]?.departure).toBeNull();
+  expect(r.findings).toContainEqual(expect.objectContaining({
+    path:"v1>v2",code:"NIGHT_CROSSING",status:"conflict",date:dates[0],
+  }));
+});
+
+it("an unknown inbound duration cannot erase a provable dated cutoff or closing violation",()=>{
+  const hours={...open,lastEntry:at(1,"00:29"),ticketCutoff:at(1,"00:29"),close:at(1,"00:59")};
+  const r=run({stops:[a,{...b,hours}],legs:[out,{...train,duration:null},back]});
+  expect(r.schedule.visits[1]!.start).toBeNull();
+  expect(r.findings.filter(f=>f.path==="v2" && f.status==="conflict").map(f=>f.code))
+    .toEqual(["TICKET_CUTOFF","LAST_ENTRY","AFTER_CLOSE"]);
+  expect(r.verdict).toBe("conflict");
+});
+
+it("checks minimum duration against closing when only the latest start crosses midnight",()=>{
+  const first={...a,start:at(0,"23:50"),hours:{...open,close:at(0,"23:59")}};
+  const r=run({stops:[first,b],legs:[{...out,duration:[140,155]},leg("v1","v2",at(1,"00:25"),zero,zero),back],
+    overnights:[null]});
+  expect(r.findings).toContainEqual(expect.objectContaining({path:"v1",code:"AFTER_CLOSE",status:"conflict"}));
+});
+
+it("keeps correlated admission and fare dates unresolved without duplicating either amount",()=>{
+  const amount=fc.integer({min:0,max:100_000_000});
+  fc.assert(fc.property(amount,amount,(fee,fare)=>{
+    const first={...a,start:at(0,"23:50"),duration:[1,1],feePaise:[fee,fee]};
+    const edge={...train,depart:at(0,"23:51"),departures:[at(0,"23:51"),at(1,"00:06")],
+      duration:[10,10],costPaise:[fare,fare]};
+    const r=run({stops:[first,b],legs:[{...out,duration:[140,155]},edge,back]});
+    expect(r.schedule.journeys[1]!.departure).toEqual(edge.departures.map(instant));
+    for (const day of r.budget.daily) expect(day).toMatchObject({costComplete:false,unassigned:["v1","v1>v2"]});
+    expect(r.budget.daily.map(d=>d.knownCostPaise)).toEqual([[10,10],[260,310]]);
+    expect(r.budget.cumulative).toMatchObject({knownCostPaise:[270+fee+fare,320+fee+fare],
+      costComplete:true,knownExpenseCount:7});
+  }),{seed:10703,numRuns:100});
+});
+
+it("rejects a window ending one minute before the latest possible next-day departure",()=>{
+  const first={...a,duration:[90,125]};
+  const edge={...train,departures:[train.depart,at(1,"00:04")]};
+  const r=run({stops:[first,b],legs:[out,edge,back]});
+  expect(r.schedule.journeys[1]?.arrival).toBeNull();
+  expect(r.budget.charges.find(c=>c.path==="v1>v2")).toMatchObject({date:null,quotedPaise:[300,300],cost:{kind:"unknown"}});
+  expect(r.findings).toContainEqual(expect.objectContaining({code:"DEPARTURE_WINDOW",path:"v1>v2"}));
+});
+
+it("accepts exact daily and cumulative limits with an overnight return at the midnight deadline",()=>{
+  const r=run({stops:[a],legs:[out,{...train,to:"@return",duration:[20,20]}],
+    overnights:[{...night,to:"@return"}],deadline:at(1,"00:00"),capPaise:420,
+    days:[{...days[0],capPaise:410},{...days[1],capPaise:10}]});
+  expect(r.verdict).toBe("meets_checked");
+  expect(r.schedule.returnAt).toEqual([r.schedule.deadline,r.schedule.deadline]);
+  expect(r.budget.cumulative.knownCostPaise).toEqual([420,420]);
+});
+
+it("flags a fixed stay after the final return leg",()=>{
+  const r=run({...three,legs:two.legs});
+  expect(r.findings).toContainEqual(expect.objectContaining({code:"STAY_AFTER_RETURN",status:"conflict",path:"stay:rest"}));
+});
+
+it("sums all 26 maximum charges beyond signed 32-bit limits and replays without mutation",()=>{
+  const max=[100_000_000,100_000_000];
+  const hour=(h:number)=>at(0,String(h).padStart(2,"0")+":00");
+  const stops=Array.from({length:10},(_,i)=>({...a,id:"s"+i,start:hour(i+8),feePaise:max}));
+  const legs=stops.map((s,i)=>leg(stops[i-1]?.id ?? "@origin",s.id,s.start,zero,max));
+  const rest={...stay,costPaise:max};
+  const input=multiDayItinerary.parse({...three,days:days.map(d=>({...d,extrasPaise:max})),stops,
+    legs:[...legs,leg("s9","@return",rest.end,zero,max)],
+    overnights:[{...rest,id:"first",start:at(0,"20:00"),end:at(1,"06:00")},rest]});
+  const before=structuredClone(input);
+  const result=auditMultiDay(input);
+  expect(result.schedule.verdict).toBe("meets_checked");
+  expect(result.budget.daily.map(d=>d.knownCostPaise[0])).toEqual([2_200_000_000,200_000_000,200_000_000]);
+  expect(result.budget.cumulative).toMatchObject({knownExpenseCount:26,knownCostPaise:[2_600_000_000,2_600_000_000]});
+  expect(auditMultiDay(input)).toEqual(result);
+  expect(input).toEqual(before);
+});
