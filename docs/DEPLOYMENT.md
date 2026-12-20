@@ -4,6 +4,8 @@
 
 **Owner-confirmed** [TravelFit](https://travelfit-preview.onrender.com) at 407fa3e2498f40533417bdf28a6e79273934dc0f. Docker build, Neon startup, liveness and browser opening succeeded. No independent hosted rerun. Public release remains blocked.
 
+**20 December update** · Owner reports manually deploying the 10.3 improvements. Exact live revision and hosted security gates were not independently verified.
+
 **9.8A functional acceptance** · Owner manually signed in with preview credentials and reports the hosted application works correctly. No independent rerun. Specific cases below remain unverified unless separately observed. Public release stays gated.
 
 **Pending acceptance** · use a fresh private window, fictional data and no shared secrets. Stop on unexpected access or errors.

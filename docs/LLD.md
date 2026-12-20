@@ -706,3 +706,33 @@ Depth-first enumeration fills slots in input order with unused permitted occurre
 All priorities are equal. Compare feasible trials by lower maximum cost, earlier latest return, then lexicographic original ordinals. A feasible result may still have evidence gaps elsewhere. Only conflicts in every eligible trial prove infeasibility. Otherwise no recommendation means `none_found`. Inspect trial statuses for missing edges, uncertainty or invalid dates. No wider optimality claim.
 
 At most 4! = 24 leaves and 20 directed edges. For n visits with bounded evidence, a conservative time bound is O(n² · n!) including linear membership scans at each branch. Space is O(n²) for indexed inputs and search plus O(n · n!) for retained trials and audits. [Tests](../packages/engine/test/sequence.test.ts) define the small exhaustive reference for 10.5. A future bounded run should match it on completion and disclose exhaustion separately. No optional selection, time shifts, routing, HTTP or UI integration.
+
+### Bounded visit sequencing
+
+[boundedSequence](../packages/engine/src/bounded-sequence.ts) takes the same shortlist, snapshot and directed slot grants as the reference, plus an explicit `{nodeLimit}` from 1 to 109601. Accept 1–8 mandatory occurrences. No optional selection, start-time shifts, inferred journeys, cross-day schedules, API or UI. The [reference](../packages/engine/src/sequence.ts) retains its independent four-stop enumeration. Shared preparation handles validation and fixed-slot construction. Both reuse the existing evaluator and comparator.
+
+1. Count permission-compatible completions by used-occurrence bit mask. Its bit count fixes the next slot. Sum over unused authorized occupants. A full assignment contributes one. A zero count proves no legal completion and safely prunes that prefix. Different prefix orders may share a mask but have different legs and costs. Only the permission count is memoized.
+2. Traverse slots in original occurrence order, charging one node per entered prefix including root, pruned roots and leaves. Evaluate each eligible leaf separately. Missing edges prevent construction. Every constructed trip gets a fresh audit and full departure-window checks. Retain only the best checked selection by upper cost, upper return, then original ordinals.
+3. `eligible = evaluated + unvisited`. `audits = evaluated - missing`. Completion requires zero unvisited orders, even if the node limit was reached exactly. Evidence limitation describes evaluated orders only. Unfinished search, missing edges, uncertainty or invalid dates restrict results to best_known or none_found. Otherwise proven_optimum or proven_infeasible applies only to the supplied fixed slots, permissions and evidence.
+
+Counting costs O(n · 2^n) outside the node budget. For V visited nodes and A audits, search costs O(nV + A · audit cost). Worst case V = sum of n!/(n−k)! for k from 0 to n. Space O(2^n + n²) with bounded evidence, including journey index, recursion and incumbent. No wall-clock timeout or cost-based pruning. Fully movable inputs still grow factorially.
+
+#### Local sequencing measurements
+
+20 December 2026 · Node 24.24.0 · Apple M4 macOS arm64. [Synthetic benchmark](../packages/engine/test/sequence.benchmark.ts), all directed journeys five minutes and free, all orders tied. One warmup per row, 21 measured calls except five for full eight. Median / maximum ms including validation. Local engine timings only.
+
+| Case | Visited / pruned roots | Audits / eligible | Complete | ms |
+|---|---|---|---|---|
+| 4 reference | — / 0 | 24 / 24 | yes | 0.436 / 0.960 |
+| 4 bounded | 65 / 0 | 24 / 24 | yes | 0.361 / 0.521 |
+| 8 adjacent grants | 141 / 20 | 34 / 34 | yes | 0.793 / 1.154 |
+| 8 fully movable | 255 / 0 | 92 / 40320 | no | 1.889 / 2.418 |
+| 8 fully movable | 2048 / 0 | 751 / 40320 | no | 13.979 / 15.636 |
+| 8 fully movable | 109601 / 0 | 40320 / 40320 | yes | 708.493 / 714.097 |
+
+Reproduce from the root. Node may report module detection for the emitted benchmark.
+
+```sh
+nvm use
+node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --rootDir packages/engine --noEmit false --noEmitOnError --outDir dist/sequence105 && node dist/sequence105/test/sequence.benchmark.js
+```

@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.4 approved · 10.5 ready for review**
+
+D147. Clean start at af67d20. Owner reports 10.3 manually deployed. No hosted checks this task. [Bounded sequencing and measurements](LLD.md#bounded-visit-sequencing) cover 1–8 mandatory occurrences. All 205 engine tests passed including 11 new cases and differential checks over every three-visit permission graph. Workspace TypeScript passed. Synthetic eight-visit unrestricted median 708.493 ms for all 40320 orders versus 13.979 ms for 751 audits at 2048 nodes (incomplete). Node emitted a module detection warning for benchmark output. No API, browser, database or full release reruns. Public release remains gated. Await review before 10.6.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.3 approved · 10.4 ready for review**
 
 D146. Clean start at 8976969. [Engine-only sequencing](LLD.md#fixed-slot-sequencing-baseline) enumerates authorized assignments to fixed starts and reuses the ordered evaluator and comparator. All 194 engine tests passed including 14 new cases and all 24 fully permitted four-visit orders. Workspace TypeScript passed. No API, browser, DB, full release or hosted reruns. Public release remains gated. Await owner review before 10.5.

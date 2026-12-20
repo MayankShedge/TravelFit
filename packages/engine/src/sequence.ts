@@ -13,12 +13,12 @@ export type SequenceResult = {
   | { readonly status: "none_found" | "proven_infeasible"; readonly recommendation: null }
 );
 
-// Small exhaustive reference for comparing future search results. No optional selection.
-export function sequence(input: Shortlist, snapshot: Snapshot,
-  permissions: readonly SlotPermission[] = []): SequenceResult {
+// Share only input checks and leaf evaluation. The reference enumerator stays independent.
+export function prepareSequence(input: Shortlist, snapshot: Snapshot,
+  permissions: readonly SlotPermission[], maxVisits: number) {
   const {mandatory,optional,edges} = indexShortlist(input,snapshot);
   const n = input.visits.length;
-  if (optional.length || n>4) throw new RangeError("Sequencing requires 1–4 mandatory occurrences");
+  if (optional.length || n>maxVisits) throw new RangeError(`Sequencing requires 1–${maxVisits} mandatory occurrences`);
   if (!Array.isArray(permissions) || permissions.length>n*(n-1)) throw new RangeError("Invalid slot permissions");
   const allowed = mandatory.map(key=>new Set([key]));
   for (const pair of permissions) {
@@ -29,18 +29,28 @@ export function sequence(input: Shortlist, snapshot: Snapshot,
     targets.add(slot);
   }
 
+  function attempt(order: readonly number[]): Trial {
+    // Keep the original ordinal space for ties. Only planned starts belong to slots.
+    const visits = input.visits.slice();
+    order.forEach((ordinal,i)=>{
+      const row = input.visits[ordinal]!;
+      visits[ordinal] = {...row,visit:{...row.visit,start:input.visits[i]!.visit.start}};
+    });
+    return Object.freeze(evaluate({...input,visits},snapshot,edges,order.slice()));
+  }
+  return {n,mandatory,allowed,attempt};
+}
+
+// Small exhaustive reference for comparing future search results. No optional selection.
+export function sequence(input: Shortlist, snapshot: Snapshot,
+  permissions: readonly SlotPermission[] = []): SequenceResult {
+  const {n,mandatory,allowed,attempt} = prepareSequence(input,snapshot,permissions,4);
   const trials: Trial[] = [];
   const order: number[] = [];
   function enumerate() {
     const slot = order.length;
     if (slot===n) {
-      // Keep the original ordinal space for ties. Only planned starts belong to slots.
-      const visits = input.visits.slice();
-      order.forEach((ordinal,i)=>{
-        const row = input.visits[ordinal]!;
-        visits[ordinal] = {...row,visit:{...row.visit,start:input.visits[i]!.visit.start}};
-      });
-      trials.push(Object.freeze(evaluate({...input,visits},snapshot,edges,order.slice())));
+      trials.push(attempt(order));
       return;
     }
     for (let i=0;i<n;i++) {

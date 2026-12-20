@@ -16,3 +16,4 @@ export type { Journey, Occurrence, Shortlist } from "./shortlist.js";
 export { optimize, type OptimizationResult, type Selection, type SelectionAlgorithm } from "./optimize.js";
 export type { NodeBudget, TreeStats } from "./bounded.js";
 export { sequence, type SequenceResult, type SlotPermission } from "./sequence.js";
+export { boundedSequence, type BoundedSequenceResult } from "./bounded-sequence.js";
