@@ -1,4 +1,24 @@
-# Public preview readiness · 19 December 2026 IST
+# Restricted preview readiness · 21 December 2026 IST
+
+## Phase 10 restricted Render checklist
+
+**Application candidate** `0645230c0935076adadc8b720782b07bc67916e1`. The 10.8D checkpoint changes tests, scripts and documentation only. Local production compilation and simulated edge tests cannot establish Render or Neon acceptance. All hosted checks below remain pending.
+
+1. Record the currently working restricted Render deployment ID, exact SHA and configuration version for rollback. Verify it is available to restore. Do not infer the live version from Git. Retain the existing Singapore Free Docker service, manual deploys, restricted preview password, runtime-only secret file, direct Neon TLS role and disabled extraction. Stop if cost, quota or isolation conditions have changed.
+2. Once authorized, manually deploy the specific application SHA above to the existing service. Confirm the SHA in Render, startup checks and public liveness. No schema changes, additional services, retries, synthetic database seed or keepalive. Stop on identity, TLS or permission failure.
+3. In a clean private session check anonymous root, assets, readiness and protected APIs challenge with 401. Only GET/HEAD liveness should be public. Authenticate and verify readiness, same-origin assets and API, catalogue and references. Never put credentials in URLs, screenshots, shell history or logs.
+4. Exercise the fictional fixtures below. Record build SHA, device, request IDs, status and timings only. Separate the single-day and weekend sequencing groups by a full rolling minute and respect Retry-After. Close private windows after use.
+5. **Rollback** on regression, repeatedly failed readiness or unsafe latency. If access control fails, restrict or suspend access immediately. Restore the recorded working deployment through Render rollback, or manually redeploy its exact SHA if needed. Verify configuration separately, then repeat anonymous challenge, authenticated readiness and the previous working audit. Leave restricted until independently accepted. No database rollback is required for this checkpoint.
+
+### Fictional hosted fixtures
+
+- **Single-day** — follow [sequencing steps 2–4](#hosted-sequencing-acceptance--pending) with the custom illustrative example. Check repair and selection separately using the cases below.
+- **Weekend audit** — load the synthetic weekend example. Expect ₹600–650 and ₹250–300, trip ₹850–950, return 3 Jan 2027 at 16:00 IST. Set day one to ₹400 to force a daily conflict. Mark the night unknown and verify incomplete costs, then reload. For day three use a second-night 20:00–08:00 stay at ₹0, ₹100 daily budget and zero extras. Move return departure to day three and reconfirm the point window. Expect 4 Jan at 16:00.
+- **Weekend optimization** — start with a fresh weekend example. Add Moon lake on day one at 20:30, duration 30 min, admission ₹0, open with all four limits unrestricted. Change night one to a 22:00–07:00 stay at ₹0. Set the two new journeys into Moon lake and Cloud Garden to 20:00 day one and 08:00 day two respectively, each 15 min, ₹50 and point applicability. Audit. Under Reorder within days grant only the reciprocal day-one swap. Preview with missing connections, expect a qualified original order. Dismiss and enter zero minutes and ₹0 for all three synthetic directed alternatives. Preview again. Expect Moon lake first at 19:00, Lantern Pavilion at 20:30, Cloud Garden unchanged. Confirm the draft changes only after acceptance and a successful fresh audit. Repeat with the third day above to verify both stays and final deadline. [Browser fixtures](../apps/web/test/weekend-sequence.spec.ts).
+
+### Outstanding hosted gates
+
+Verify edge header overwrite and independent client/IP quota isolation, foreign origins, credential scoping, sanitization and provider log retention. With separate authorization, measure cold wake, warm latency, dense sequencing contention alongside ordinary audits, memory, database leases, timeout and 429 recovery on the actual Free instance. Verify rollback and quota headroom. Keep public release blocked until these gates pass.
 
 ## Restricted deployment · 20 December 2026
 
@@ -20,7 +40,7 @@ Before public release also verify idle suspension, quota behaviour, log privacy 
 
 ### Hosted sequencing acceptance · pending
 
-1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. No redeployment or migrations required for acceptance. Compare the deployed SHA with reviewed application revision `4ff673bc6bb6d932d76086c4c1119324f86f4748` or its checkpoint descendant and the anonymous and authenticated health checks above.
+1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. Use the [Phase 10 candidate and access checks](#phase-10-restricted-render-checklist) above for this release.
 2. Use fictional data. Load the custom illustrative example. Set Cave walk ticket cutoff to none, check the trip, then choose Optimize my trip → Reorder visits. Confirm all visits start locked. Grant only Hill garden → Cave walk’s slot and Cave walk → Hill garden’s slot. Confirm 06:30–19:00 for original journeys. Expect three missing estimates and no confirmed order on preview.
 3. Edit preferences. Enter Origin → Cave walk 120 min, Hill garden → Local museum 15–25 min and Cave walk → Hill garden 0 min. Set each fare to ₹0 and confirm each window 06:30–19:00 after editing. Expect ₹600 less maximum expense and unchanged draft until Accept and recheck. Verify a successful fresh audit and Cave walk, Hill garden, Local museum, Lake viewpoint at 09:00, 11:00, 13:30, 15:30.
 4. Reload the example. Add four visits named Repeated stop at 16:00, 17:00, 18:00 and 19:00. Audit, permit every other slot and confirm original windows as above. Leave alternatives missing. Expect 63 gaps, 751 of 40,320 orders examined, separate evidence and search warnings, and no acceptance. This sparse check does not measure dense CPU load.
@@ -85,7 +105,7 @@ npm ci --workspace @travelfit/api --omit=dev --ignore-scripts --no-audit
 
 The root build compiles contracts, the production entry's TypeScript graph including the engine, then React with empty API origin. The ordinary web prebuild also refreshes contracts. Preserve workspace links, package manifests, node_modules, packages/contracts/dist, apps/api/dist/preview and apps/web/dist in their original layout. No demo entry, database credentials, migration runner or source maps needed. The frontend serves from memory. Never mount the checkout as a public directory.
 
-For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. The last command repeats six Chrome cases including mobile sequencing and eight-visit exhaustion on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
+For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. The last command repeats eleven Chrome cases in three isolated processes (four existing workflows, two single-day sequencing and five weekend cases) including mobile sequencing and eight-visit exhaustion on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
 
 ### Future manual service settings
 

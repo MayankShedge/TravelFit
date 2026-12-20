@@ -281,12 +281,12 @@ it("suppresses expired sequencing work and releases admission for a subsequent r
   await http.post(sequences).send(sequencing()).expect(200);
 });
 
-it("rejects overlapping dispatch without queueing and skips a cancelled reservation",async()=>{
+it.each([true,false])("single-day and weekend sequencing share admission and cancellation (weekend first %s)",async weekend=>{
   const clock=vi.fn(()=>asOf);
   const handle=sequenceHandler(clock);
   const next=vi.fn();
-  const pending={locals:{expired:()=>true}} as unknown as Response;
-  const rejected={locals:{requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"},
+  const pending={locals:{weekend,expired:()=>true}} as unknown as Response;
+  const rejected={locals:{weekend:!weekend,requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"},
     set:vi.fn(),status:vi.fn().mockReturnThis(),json:vi.fn()};
   const first=handle({} as Request,pending,next);
   await handle({} as Request,rejected as unknown as Response,next);

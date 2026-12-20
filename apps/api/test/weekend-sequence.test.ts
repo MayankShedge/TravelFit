@@ -1,3 +1,4 @@
+import { maximumTrip } from "./multi-day.fixture.js";
 import { expect,it,vi } from "vitest";
 import request from "supertest";
 import { weekendSequenceResponse,weekendOrder } from "@travelfit/contracts";
@@ -43,4 +44,28 @@ it("limits valid weekend searches across distinct clients even with fresh addres
   const body=weekendFixture();
   for(let i=0;i<10;i++) await http.post(path).send(body).expect(200);
   await http.post(path).send(body).expect(429).expect("Retry-After","60");
+});
+
+it("accepts eight visits at 40 KiB streamed and rejects overflow and an audit-only ten-visit plan",async()=>{
+  const http=setup(),input=weekendFixture(8);
+  const raw=JSON.stringify(input);
+  const exact=raw.padEnd(raw.length+40960-Buffer.byteLength(raw));
+  for(const extra of [""," "]) {
+    const stream=http.post(path).type("json");
+    stream.write(exact.slice(0,20000));
+    stream.write(exact.slice(20000)+extra);
+    await stream.expect(extra?413:200);
+  }
+  await http.post(path).send({itinerary:maximumTrip(),permissions:[],alternatives:[]}).expect(422);
+});
+
+it("distinguishes a proven conflict from a missing alternative at the HTTP boundary",async()=>{
+  const http=setup(),input=weekendFixture();
+  const itinerary={...input.itinerary,capPaise:0};
+  const locked=await http.post(path).send({itinerary,permissions:[],alternatives:[]}).expect(200);
+  expect(weekendSequenceResponse.parse(locked.body)).toMatchObject({status:"proven_infeasible",recommendation:null,
+    search:{eligible:1,complete:true,evidenceLimited:false}});
+  const partial=await http.post(path).send({...input,itinerary,alternatives:[]}).expect(200);
+  expect(weekendSequenceResponse.parse(partial.body)).toMatchObject({status:"none_found",recommendation:null,
+    search:{eligible:2,complete:true,evidenceLimited:true}});
 });

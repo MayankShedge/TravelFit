@@ -114,3 +114,22 @@ test("a delayed departure misses the overnight commitment despite a cross-midnig
   await expect(report(p)).toContainText("Journey cannot cover the committed midnight");
   await expect(report(p)).toContainText("2027-01-02");
 });
+
+test("ten visits audit with an explicit eight-visit optimization boundary",async({page:p})=>{
+  await load(p);
+  const add=p.getByText("+ Add visit on day 2");
+  for(let i=0;i<8;i++){
+    await add.click();
+    const time=String(10+i).padStart(2,"0")+":00";
+    await p.getByLabel("Place name").last().fill("Synthetic stop");
+    await p.getByLabel("Visit start").last().fill(time);
+    await p.getByLabel("Departure time").nth(i+2).fill(time);
+  }
+  await expect(add).toBeDisabled();
+  await p.getByLabel("Departure time").last().fill("18:00");
+  await p.getByLabel("Return by").fill("19:00");
+  await check(p);
+  await expect(report(p)).toBeVisible();
+  await expect(p.getByText("Reordering supports up to eight visits. Auditing supports ten.")).toBeVisible();
+  await expect(p.getByRole("button",{name:"Preview weekend order"})).toHaveCount(0);
+});

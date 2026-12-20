@@ -1,5 +1,15 @@
 # TravelFit session handoff
 
+**21 December 2026 · Phase 10 verified locally · 10.8D ready for review**
+
+D156. Owner approved 10.8C. Application SHA `0645230c0935076adadc8b720782b07bc67916e1` matched local main and origin/main at start. No application code changed. Fixed release coverage by registering both multi-day API files and isolating authenticated browser groups. Added three-day keyboard replay, ten-visit UI boundary, streaming, shared admission and proof regressions.
+
+One local release run under Node 24.24.0 passed TypeScript, production preview build and 853 distinct cases (53 contracts, 248 engine, 363 API, 69 web, 14 SQL, 40 database integration, 66 Chrome). Eleven of those Chrome cases also passed with the authenticated compiled preview. Local travelfit_test PostgreSQL 17.12 and PostGIS 3.5.6, all three historical checksums matched before testing. No new migration. No production defect or affected rerun.
+
+Await owner review. [Restricted Render instructions and fictional fixtures](DEPLOYMENT.md#phase-10-restricted-render-checklist). No hosted work performed. Hosted SHA, ingress and rate isolation, credential and log safety, performance, recovery and functional checks remain pending. Public release blocked. No next phase authorized.
+
+### Previous checkpoint
+
 **21 December 2026 · 10.8B approved · 10.8C ready for review**
 
 D155. Started clean at 2e95398. [Weekend sequencing](API.md#weekend-sequencing-preview) supports up to eight mandatory visits, fixed same-day slots, protected preview and explicit re-audit. [Benchmarks and limitations](LLD.md#weekend-sequencing) support the 512-node cap. Dense eight-visit search checked 186 of 40,320 orders.

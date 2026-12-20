@@ -5,7 +5,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "build:preview": "npm run build -w @travelfit/contracts && tsc -p apps/api/tsconfig.preview.json && TRAVELFIT_API_ORIGIN= npm run build -w @travelfit/web",
-    "rehearse": "cd apps/web && playwright test --config rehearsal.config.ts",
+    "rehearse": "cd apps/web && playwright test --config rehearsal.config.ts && TRAVELFIT_REHEARSAL=sequence playwright test --config rehearsal.config.ts --output tmp/rehearsal-sequence && TRAVELFIT_REHEARSAL=weekend playwright test --config rehearsal.config.ts --output tmp/rehearsal-weekend",
     "start:preview": "node apps/api/dist/preview/apps/api/src/production-main.js",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm test --workspaces --if-present",

@@ -767,7 +767,7 @@ node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noE
 
 ### Multi-day temporal foundation
 
-10.7A adds a [trip calendar](../packages/engine/src/domain/calendar.ts) and a separate [multi-day-1 schema](../packages/contracts/src/multi-day.ts). Only the dedicated 10.8A audit consumes it. Existing single-day validation and audit rules stay in force.
+10.7A adds a [trip calendar](../packages/engine/src/domain/calendar.ts) and a separate [multi-day-1 schema](../packages/contracts/src/multi-day.ts). The 10.8A audit and 10.8C sequencing preview consume it. Existing single-day validation and audit rules stay in force.
 
 - **Calendar.** Two or three consecutive Gregorian dates in Asia/Kolkata. The index in days is the zero-based offset. Derive it from local midnight boundaries, never from elapsed 24-hour blocks after departure. Require YYYY-MM-DDTHH:mm+05:30. Use existing nonnegative epoch minutes for arithmetic, from 1970-01-01T00:00Z through local year 9999. No host zone, implicit clock, inferred rollover or modulo-day duration. Point windows are valid. Reversed spans and instants outside the selected calendar are rejected.
 - **Plan.** One to ten strictly ordered occurrences across the trip, unique IDs even for repeated names. Exactly n+1 dated directed legs from @origin to @return. The first leg sets departure on day zero. The deadline is on the final date. Each planned departure falls between adjacent commitments. Duration ranges use integer minutes (0–1440, minimum 1 for visits). Explicit dates are bounded, while calculated arrivals can overrun and must remain visible to a future auditor.
@@ -836,3 +836,9 @@ npm run build -w @travelfit/contracts
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/weekend
 node dist/weekend/apps/api/test/optimization-http.benchmark.js --weekend
 ```
+
+### Phase 10 release verification
+
+10.8D · [Release commands](DEPLOYMENT.md#future-manual-service-settings) are listed immediately above the service settings. The API suite now includes multi-day HTTP and weekend sequencing tests. Verify both sequencing modes against the same busy reservation in both directions, 40 KiB fixed and streamed boundaries, shared address quota, server-owned 2,048 / 512 node caps and complete versus evidence-limited results. Audit accepts ten occurrences, sequencing eight. Tests exercise all four statuses.
+
+Use fresh local servers for rate-sensitive browser groups. The [authenticated rehearsal](../apps/web/rehearsal.config.ts) separates general workflows, single-day sequencing and weekend cases. This prevents prior preview traffic consuming another group’s allowance. No clock bypass, retries or quota changes. Chrome checks include narrow layouts, labelled inputs, focus, keyboard acceptance and stale replay. These checks do not establish full accessibility compliance or hosted proxy behavior. See [handoff](PROGRESS.md) for counts and [hosted gates](DEPLOYMENT.md#outstanding-hosted-gates).

@@ -3,7 +3,7 @@ import { multiDayItinerary } from "@travelfit/contracts";
 
 const button=(p:Page,name:string)=>p.getByRole("button",{name,exact:true});
 const audit="**/api/v1/guest-multi-day-audits";
-async function prepare(p:Page) {
+async function prepare(p:Page,three=false) {
   await p.goto("/");
   await button(p,"2–3 days").click();
   await button(p,"Load synthetic weekend example").click();
@@ -26,6 +26,18 @@ async function prepare(p:Page) {
     await field(key+"window").selectOption("point");
     await field(key+"minutes").fill("15");
     await field(key+"fare").fill("50");
+  }
+  if(three) {
+    await p.getByRole("combobox",{name:"Trip length"}).selectOption("3");
+    await field("night1").selectOption("stay");
+    await field("night1start").fill("20:00");
+    await field("night1end").fill("07:00");
+    await field("night1cost").fill("10");
+    await field("day2").fill("100");
+    await field("extra2").fill("0");
+    await p.getByLabel("Departure day").last().selectOption("2");
+    await p.getByText(/Travel time, fare/).last().click();
+    await field("v2>@returnwindow").selectOption("point");
   }
   await button(p,"Check multi-day trip").click();
   await p.getByText("Reorder within days",{exact:true}).click();
@@ -89,4 +101,20 @@ test("an edit during acceptance cancels replacement and preserves locked slots",
   await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Conflict found");
   await expect(p.getByLabel("Place name").first()).toHaveValue("Lantern Pavilion");
   await expect(p.getByLabel("Whole trip budget")).toHaveValue("99");
+});
+
+test("three-day sequencing retains both stays and day three return through keyboard acceptance",async({page:p})=>{
+  const panel=await prepare(p,true);
+  await supply(p);
+  await expect(panel.locator(".wk-comparison")).toBeFocused();
+  await expect(panel).toContainText("2027-01-04 16:00");
+  const sent=p.waitForRequest(r=>r.method()==="POST" && r.url().endsWith("/guest-multi-day-audits"));
+  await button(p,"Accept order and recheck").press("Enter");
+  const plan=multiDayItinerary.parse((await sent).postDataJSON());
+  expect(plan.stops.map(v=>[v.id,v.start.slice(0,16)])).toEqual([
+    ["v3","2027-01-02T19:00"],["v1","2027-01-02T20:30"],["v2","2027-01-03T09:00"]]);
+  expect(plan.overnights).toMatchObject([{kind:"stay",costPaise:[0,0]},{kind:"stay",costPaise:[1000,1000]}]);
+  expect(plan.deadline).toBe("2027-01-04T17:00+05:30");
+  await expect(p.getByLabel("Place name").first()).toHaveValue("Moon lake");
+  await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Meets the checked requirements");
 });
