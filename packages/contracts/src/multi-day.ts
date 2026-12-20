@@ -33,7 +33,7 @@ const dated = (v:string|null):v is string => v!==null && v!=="none";
 const dateOf = (time:string) => time.slice(0,10);
 const dateIndex = (date:string) => Date.parse(date+"T00:00:00Z") / 86400000;
 
-// A separate planning contract. No existing audit or optimization route accepts it.
+// Only the dedicated multi-day audit consumes this planning contract.
 export const multiDayItinerary = z.strictObject({
   version:z.literal("multi-day-1"), zone:z.literal("Asia/Kolkata"),
   days:z.array(daily).min(2).max(3), capPaise:money.nullable(), deadline:localTime,
@@ -115,3 +115,60 @@ export const multiDayItinerary = z.strictObject({
 }).transform(value=>immutable(value));
 
 export type MultiDayItinerary = z.infer<typeof multiDayItinerary>;
+
+// A single charge is bounded by money. A subtotal can include 10 admissions,
+// 11 fares, two stays and three dated extras.
+const verdict=z.enum(["conflict","needs_confirmation","meets_checked"]);
+const path=z.string().min(1).max(129);
+const projection=range(z.int().nonnegative()).nullable();
+const scope=z.strictObject({
+  verdict,capPaise:money.nullable(),knownCostPaise:range(z.int().min(0).max(2_600_000_000)),
+  costComplete:z.boolean(),knownExpenseCount:z.int().min(0).max(26),
+  unassigned:z.array(path).max(26),
+});
+const charge=z.strictObject({
+  path,date:daily.shape.date.nullable(),possibleDates:z.array(daily.shape.date).max(3),
+  quotedPaise:range(money).nullable(),supportedPaise:range(money).nullable(),
+}).refine(c=>!c.supportedPaise || c.supportedPaise.every((n,i)=>n===c.quotedPaise?.[i]));
+const finding=z.strictObject({
+  code:z.enum(["CAP_UNKNOWN","ACCOUNTING_DATE","STAY_LATE","STAY_AFTER_RETURN","NIGHT_UNKNOWN",
+    "NIGHT_CROSSING","DEPARTURE_LATE","DEPARTURE_WINDOW","TRAVEL_UNKNOWN","LATE_ARRIVAL",
+    "VISIT_UNKNOWN","HOURS_UNKNOWN","HOURS_DATE","CLOSED","BEFORE_OPEN","TICKET_CUTOFF",
+    "LAST_ENTRY","AFTER_CLOSE","RETURN_LATE","RETURN_RANGE","RETURN_UNKNOWN",
+    "COST_UNRESOLVED","INCOMPLETE_EXPENSES","OVER_CAP","COST_RANGE"]),
+  status:z.enum(["conflict","unknown"]),path,date:daily.shape.date.nullable(),reason:z.string().min(1).max(256),
+});
+
+export const multiDayAuditResponse=z.strictObject({
+  version:z.literal("multi-day-audit-1"),inputVersion:z.literal("multi-day-1"),zone:z.literal("Asia/Kolkata"),
+  verdict,findings:z.array(finding).max(256),overnights:z.array(overnight).min(1).max(2),
+  schedule:z.strictObject({
+    verdict,unit:z.literal("epoch-minute"),deadline:z.int().nonnegative(),returnAt:projection,
+    visits:z.array(z.strictObject({id:catalogueId,start:projection,completion:projection})).min(1).max(10),
+    journeys:z.array(connection.extend({departure:projection,arrival:projection})).min(2).max(11),
+  }),
+  budget:z.strictObject({
+    daily:z.array(scope.extend({date:daily.shape.date})).min(2).max(3),
+    cumulative:scope.extend({date:z.null(),unassigned:z.array(path).max(0)}),
+    charges:z.array(charge).min(5).max(26),
+  }),
+}).refine(({schedule,budget,overnights})=>{
+  const ids=schedule.visits.map(v=>v.id);
+  const route=["@origin",...ids,"@return"];
+  const dates=budget.daily.map(d=>d.date);
+  const edges=schedule.journeys.map(j=>j.from+">"+j.to);
+  const stays=overnights.flatMap(n=>n?.kind==="stay" ? [n.id] : []);
+  const expected=new Set([...ids,...edges,...stays,...dates.map(d=>"extras:"+d)]);
+  const costs=new Map(budget.charges.map(c=>[c.path,c]));
+  return new Set(ids).size===ids.length && schedule.journeys.length===ids.length+1 &&
+    schedule.journeys.every((j,i)=>j.from===route[i] && j.to===route[i+1]) &&
+    dates.length===overnights.length+1 && dates.every((d,i)=>dateIndex(d)===dateIndex(dates[0]!)+i) &&
+    overnights.every(n=>n?.kind!=="journey" || edges.includes(n.from+">"+n.to)) &&
+    costs.size===expected.size && costs.size===budget.charges.length && budget.charges.every(c=>expected.has(c.path) &&
+      (c.date===null || dates.includes(c.date)) && c.possibleDates.every(d=>dates.includes(d))) &&
+    budget.daily.every(d=>d.unassigned.every(key=>{
+      const c=costs.get(key);
+      return c?.date===null && c.possibleDates.includes(d.date);
+    }));
+});
+export type MultiDayAuditResponse=z.infer<typeof multiDayAuditResponse>;

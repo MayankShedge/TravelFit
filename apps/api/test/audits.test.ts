@@ -1,3 +1,4 @@
+import { path as multiDayPath, trip } from "./multi-day.fixture.js";
 import { EventEmitter, once } from "node:events";
 import { request as send } from "node:http";
 import request from "supertest";
@@ -99,12 +100,14 @@ function blockedReads(rejectFirst = false) {
 
 it("holds all eight slots after HTTP deadlines until the underlying reads settle", async () => {
   const { reader, events, release } = blockedReads();
-  const { post, log, guest } = await setup(reader);
+  const { post, log, guest, http } = await setup(reader);
   const started = once(events, "started8");
   const pending = Promise.all(Array.from({ length: 8 }, () => post().then(r => r)));
   await started;
   expect((await post().expect(503).expect("Retry-After", "1")).body.code).toBe("AUDIT_BUSY");
   await guest().expect(503).expect("Retry-After", "1");
+  const busy = await http.post(multiDayPath).send(trip).expect(503).expect("Retry-After", "1");
+  expect(busy.body.code).toBe("AUDIT_BUSY");
   const responses = await pending;
   for (const r of responses) {
     expect(r.status).toBe(503);
@@ -117,7 +120,8 @@ it("holds all eight slots after HTTP deadlines until the underlying reads settle
   await new Promise(resolve => setImmediate(resolve));
   await post().expect(200);
   await guest().expect(200);
-  expect(log).toHaveBeenCalledTimes(14);
+  await http.post(multiDayPath).send(trip).expect(200);
+  expect(log).toHaveBeenCalledTimes(16);
 }, 7000);
 
 it("charges a disconnected operation until its read settles without a late response", async () => {

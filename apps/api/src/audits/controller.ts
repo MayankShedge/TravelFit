@@ -1,5 +1,6 @@
-import { auditRequest, auditResponse, guestAuditRequest } from "@travelfit/contracts";
+import { auditRequest, auditResponse, guestAuditRequest, multiDayItinerary } from "@travelfit/contracts";
 import type { ZodType } from "zod";
+import { auditGuestMultiDay } from "./multi-day.js";
 import { auditGuest } from "./guest.js";
 import type { RequestHandler } from "express";
 import { VisitDateError } from "../../../../packages/engine/src/index.js";
@@ -8,7 +9,7 @@ import { CatalogueError } from "../catalogue/repository.js";
 import { fail } from "../errors.js";
 import type { AuditService } from "./service.js";
 
-// One closure per Express app. Both routes charge the same unfinished-work budget.
+// One closure per Express app. All audits charge the same unfinished-work budget.
 export function createAuditHandlers(audit?: AuditService, clock = () => new Date().toISOString()) {
   let active = 0;
 
@@ -56,7 +57,8 @@ export function createAuditHandlers(audit?: AuditService, clock = () => new Date
 
   return {
     catalogue: audit && handler(auditRequest, async (input, signal) => auditResponse.parse(await audit(input, signal))),
-    // auditGuest validates its own public DTO. Never serialize the private trip or snapshot.
+    // Guest adapters validate their public DTOs. Never serialize the private trip or snapshot.
+    multiDay: handler(multiDayItinerary, auditGuestMultiDay),
     guest: handler(guestAuditRequest, input => auditGuest(input, clock()).response),
   };
 }

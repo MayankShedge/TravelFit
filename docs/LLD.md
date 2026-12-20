@@ -767,7 +767,7 @@ node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noE
 
 ### Multi-day temporal foundation
 
-10.7A adds a [trip calendar](../packages/engine/src/domain/calendar.ts) and a separate [multi-day-1 schema](../packages/contracts/src/multi-day.ts). No endpoint consumes it. Existing single-day validation and audit rules stay in force.
+10.7A adds a [trip calendar](../packages/engine/src/domain/calendar.ts) and a separate [multi-day-1 schema](../packages/contracts/src/multi-day.ts). Only the dedicated 10.8A audit consumes it. Existing single-day validation and audit rules stay in force.
 
 - **Calendar.** Two or three consecutive Gregorian dates in Asia/Kolkata. The index in days is the zero-based offset. Derive it from local midnight boundaries, never from elapsed 24-hour blocks after departure. Require YYYY-MM-DDTHH:mm+05:30. Use existing nonnegative epoch minutes for arithmetic, from 1970-01-01T00:00Z through local year 9999. No host zone, implicit clock, inferred rollover or modulo-day duration. Point windows are valid. Reversed spans and instants outside the selected calendar are rejected.
 - **Plan.** One to ten strictly ordered occurrences across the trip, unique IDs even for repeated names. Exactly n+1 dated directed legs from @origin to @return. The first leg sets departure on day zero. The deadline is on the final date. Each planned departure falls between adjacent commitments. Duration ranges use integer minutes (0–1440, minimum 1 for visits). Explicit dates are bounded, while calculated arrivals can overrun and must remain visible to a future auditor.
@@ -794,4 +794,10 @@ Insert each fixed stay before the next scheduled event. Check arrival against it
 
 **Complexity.** For N visits, L = N + 1 legs, D days, H = D − 1 nights and S stays, C = N + L + S + D charges include daily extras. Let U count undated charges. With bounded fields and expected constant-time map access, contract validation takes O((N+L+H)D + H(N+L)) for date and overlap scans. Evaluation takes O((N+L+H+C)D + UD²) including daily scans and up to D possible dates per undated charge per day. Space including output is O(N+L+H+D+CD). Both are linear in visits at D ≤ 3.
 
-[Tests](../packages/engine/test/multi-day.test.ts) include two seeded 100-case accounting properties. The evaluator assumes submitted data and checks a fixed plan. No routing, alternate schedules, API, UI or overnight booking.
+[Tests](../packages/engine/test/multi-day.test.ts) include two seeded 100-case accounting properties. The evaluator assumes submitted data and checks a fixed plan. No routing, alternate schedules, UI or overnight booking.
+
+### Multi-day guest audit boundary
+
+10.8A · The [controller](../apps/api/src/audits/controller.ts) parses and freezes the request before admission. The [adapter](../apps/api/src/audits/multi-day.ts) runs auditMultiDay and validates a public projection before serialization. Epoch minutes preserve overruns outside the calendar. Omit names, private evidence objects and duplicate per-scope findings. Validate directed occurrence order, dated scopes, overnight references and unique charge paths. See the [API](API.md#multi-day-guest-audit).
+
+For compact UTF-8 JSON, allow 700 bytes per fully populated visit (100 UTF-16 name units, 64 ASCII ID characters), 330 per leg, 210 per stay and 600 for days and envelope. This totals 11,650 bytes within 16 KiB. Extra whitespace and escaping consume the same limit. At most 10 visits, 11 legs, 2 nights and 26 charges enter one fixed-order evaluation. No search. Shared admission limits concurrent unfinished work. Disconnects and elapsed deadlines suppress results before or after synchronous work. Running JavaScript cannot be interrupted mid-evaluation.

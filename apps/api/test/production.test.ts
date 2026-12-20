@@ -1,3 +1,4 @@
+import { path as multiDayPath, trip } from "./multi-day.fixture.js";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -205,4 +206,13 @@ it("protects sequencing behind the same ingress, authentication and global admis
     await http.post(path).set(edge).set("CF-Connecting-IP",ip).set("X-Forwarded-For",ip)
       .send(data).expect(i===10 ? 429 : 200);
   }
+});
+
+it("protects multi-day audits with the preview credentials, origin and proxy policy", async () => {
+  const http = request(createApp({ingress,ready,log}));
+  const post = () => http.post(multiDayPath).set(edge);
+  await post().unset("Authorization").send(trip).expect(401);
+  await post().set("Origin","https://evil.example").send(trip).expect(400);
+  await post().unset("CF-Connecting-IP").send(trip).expect(400);
+  await post().set("Origin",env.RENDER_EXTERNAL_URL).send(trip).expect(200).expect("Cache-Control","private, no-store");
 });

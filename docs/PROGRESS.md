@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**21 December 2026 · 10.7 complete · 10.8A ready for review**
+
+D153. Started clean at 4bf44bc. Added the [multi-day guest audit](API.md#multi-day-guest-audit) using the shared audit quota and admission pool. Database-independent evaluation, strict public output and sanitized failures. No changes to single-day schemas or the evaluator.
+
+Workspace TypeScript and 163 distinct tests passed (50 contracts, 37 calendar and multi-day engine, 76 API including local ingress and single-day compatibility). Maximum fixture 10,566 bytes, padded 16,384 accepted and 16,385 rejected. No full release run, hosted operations, UI or optimization changes. Hosted sequencing acceptance remains pending. Await owner approval before any further 10.8 checkpoint.
+
+### Previous checkpoint
+
 **21 December 2026 · 10.7B approved · 10.7C ready for review**
 
 D152. Started at 2931189. Three failing regressions exposed two lost lower-bound checks for overnight departures and dated visit limits. Fixed both in the [multi-day evaluator](LLD.md#deterministic-multi-day-audit). Added 13 cases including correlated admission and fare dates, calendar rollovers, duplicate nights, exact limits and 26 maximum charges. Corrected complexity bounds.

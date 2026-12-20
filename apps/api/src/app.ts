@@ -117,7 +117,9 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   const optimizationPath = "/api/v1/guest-optimizations";
   const repairPath = "/api/v1/guest-repairs";
   const guestPath = "/api/v1/guest-audits";
-  const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
+  const multiDayPath = "/api/v1/guest-multi-day-audits";
+  const auditPaths = [guestPath, multiDayPath];
+  if (audit) auditPaths.push(auditPath);
   app.post(auditPaths, rateGuard("audit", now));
 
   // Share the pre-parser client allowance across both optimization modes.
@@ -184,6 +186,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   const handlers = createAuditHandlers(audit, guestClock);
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);
+  app.post(multiDayPath, handlers.multiDay);
   app.post(sequencePath, sequenceHandler(guestClock, now));
   app.post(optimizationPath, optimizationHandler(guestClock, now));
   app.post(repairPath, repairHandler(guestClock, now));

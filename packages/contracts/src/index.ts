@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { catalogueId, connection, guestStop, leg, localTime, money, range, stop, times } from "./itinerary-fields.js";
 export { catalogueId } from "./itinerary-fields.js";
-export { multiDayItinerary, type MultiDayItinerary } from "./multi-day.js";
+export { multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary, type MultiDayAuditResponse } from "./multi-day.js";
 
 export const catalogueQuery = z.strictObject({ version: catalogueId.optional() });
 export type CatalogueQuery = z.infer<typeof catalogueQuery>;

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { auditRequest, guestAuditRequest, multiDayItinerary } from "../src/index.js";
+import { auditRequest, guestAuditRequest, multiDayAuditResponse, multiDayItinerary } from "../src/index.js";
 import { example } from "./example.js";
 
 const dates=["2028-02-28","2028-02-29","2028-03-01","2028-03-02"];
@@ -99,4 +99,30 @@ it("rejects reusing one fare-bearing leg for two nights and overlapping consecut
   const later={...three,stops:[first,{...second,start:at(2,"07:00")}],legs:[outbound,crossing,{...back,depart:at(2,"08:00")}]};
   expect(accepts({...later,overnights:[one,{...two,start:one.end}]})).toBe(true);
   expect(accepts({...later,overnights:[one,two]})).toBe(false);
+});
+
+it("validates response versions, directed projections, night references and unique accounting paths",()=>{
+  const verdict="meets_checked";
+  const scope={verdict,capPaise:0,knownCostPaise:[0,0],costComplete:true,unassigned:[]};
+  const deadline=Date.parse(at(1,"00:00"))/60000;
+  const span=(t:number)=>[t,t];
+  const visits=[{id:"a",start:span(deadline-30),completion:span(deadline-20)}];
+  const journeys=[{from:"@origin",to:"a",departure:span(deadline-30),arrival:span(deadline-30)},
+    {from:"a",to:"@return",departure:span(deadline-20),arrival:span(deadline)}];
+  const schedule={unit:"epoch-minute",verdict,visits,journeys,deadline,returnAt:span(deadline)};
+  const daily=dates.slice(0,2).map((date,i)=>({...scope,date,knownExpenseCount:i===0?4:1}));
+  const charges=["@origin>a","a","a>@return","extras:"+dates[0],"extras:"+dates[1]].map((path,i)=>{
+    const date=dates[i===4?1:0];
+    return {path,date,possibleDates:[date],quotedPaise:[0,0],supportedPaise:[0,0]};
+  });
+  const budget={daily,charges,cumulative:{...scope,date:null,knownExpenseCount:5}};
+  const response={version:"multi-day-audit-1",inputVersion:trip.version,zone:trip.zone,verdict,schedule,
+    budget,findings:[],overnights:[{...night,to:"@return"}]};
+  expect(multiDayAuditResponse.parse(response)).toEqual(response);
+  for(const patch of [{version:"unknown"},{snapshot:{}},{overnights:[night]},{schedule:{...schedule,journeys:[]}},
+    {schedule:{...schedule,returnAt:[deadline,deadline-1]}},{budget:{...budget,charges:[...charges,charges[0]]}},
+    {budget:{...budget,charges:[{...charges[0],supportedPaise:[1,1]},...charges.slice(1)]}},
+    {budget:{...budget,daily:daily.slice(0,1)}}]) {
+    expect(multiDayAuditResponse.safeParse({...response,...patch}).success).toBe(false);
+  }
 });
