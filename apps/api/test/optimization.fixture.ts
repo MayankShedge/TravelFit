@@ -1,4 +1,4 @@
-import type { GuestOptimizationRequest } from "@travelfit/contracts";
+import { sequenceConnections, type GuestOptimizationRequest, type GuestSequenceRequest } from "@travelfit/contracts";
 import { example, at } from "./repair.fixture.js";
 
 export function selection(n=3, dense=true):GuestOptimizationRequest {
@@ -50,4 +50,15 @@ export function wideSelection(character:string) {
     Object.assign(e,leg);
   }
   return wide;
+}
+
+export function sequencing(n=2):GuestSequenceRequest {
+  const {itinerary,originalDepartures}=selection(n,false);
+  for (const stop of itinerary.stops) if (stop.hours && !stop.hours.closed) stop.hours.open=at(0);
+  const ids=itinerary.stops.map(s=>s.id);
+  const permissions=ids.flatMap(a=>ids.filter(b=>a!==b).map((b):[string,string]=>[a,b]));
+  const alternatives=sequenceConnections(ids,permissions).map(({from,to})=>({
+    from,to,departures:originalDepartures[0]!,...itinerary.legs[0]!,
+  }));
+  return {itinerary,originalDepartures,permissions,alternatives};
 }

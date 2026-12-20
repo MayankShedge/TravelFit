@@ -736,3 +736,31 @@ Reproduce from the root. Node may report module detection for the emitted benchm
 nvm use
 node_modules/.bin/tsc -p packages/engine/tsconfig.test.json --rootDir packages/engine --noEmit false --noEmitOnError --outDir dist/sequence105 && node dist/sequence105/test/sequence.benchmark.js
 ```
+
+### Guest sequencing integration
+
+[Contract](../packages/contracts/src/index.ts) · POST `/api/v1/guest-sequences` accepts a guest itinerary with 1–8 mandatory occurrences, `permissions` (directed pairs of occurrence ID and original slot owner ID), `originalDepartures` and `alternatives`. Staying is implicit. For example `[["A","B"],["B","A"]]` permits exchanging A and B only. Reject repeated, unknown or self grants, irrelevant edges, optional preferences and client budgets. Existing selection requests retain their own route and schema.
+
+[Coverage](../packages/contracts/src/index.ts) walks reachable prefixes, memoizing used mask and last occurrence. Record an edge only if some completing suffix exists. Include changed first/last legs and exclude original pairs. Up to 56 grants, 63 alternatives. O(n² · 2ⁿ) transitions and O(n · 2ⁿ) states. This identifies structural requirements before evidence checks. Missing legs allow preview. Blank duration or fare stays unknown. A supplied interval must cover actual departure after breaks.
+
+[Service](../apps/api/src/audits/optimization.ts) binds sequence-v1 SHA-256 to canonical parsed input, sorted grants and alternatives, sequence-1, guest-1, audit version and the fixed 2048-node policy. Preserve original slot and leg order. Return the four bounded outcomes, search counts, encountered missing pairs, unknown input inventory, departure-window uncertainty and any checked recommendation. No per-trial audits on the wire. Proof applies only within granted fixed slots under supplied evidence.
+
+[UI](../apps/web/src/Optimization.tsx) · Check a custom itinerary, open Optimize my trip and choose Reorder visits. Start locked. Expand visits to grant moves, confirm original windows and add applicable estimates. Preview compares both orders and expense and return bounds. Partial original totals cannot establish savings. Selection and sequencing keep separate alternative drafts. Sequence permissions reset on itinerary revision. Before display and acceptance, check slot grants, occurrence IDs, legs, windows and fixed starts. Bind the preview to local revision, generation and exact submitted body. Only a matching fresh guest audit (apart from asOf) can replace the draft. No combined selection, flexible slots, routing or overnight handling.
+
+#### Local HTTP measurements
+
+20 December 2026 · Node 24.24.0 · Apple M4 macOS arm64. [Benchmark](../apps/api/test/optimization-http.benchmark.ts) uses synthetic same-process loopback, fresh sockets, active quotas, one warmup per payload then ten sequential requests per row across two simulated peers. Median / maximum through body receipt. Timer gap includes client and runtime work.
+
+| Fixture | Nodes | Orders examined / audited | Median / max ms | Largest 1 ms timer gap |
+|---|---:|---:|---:|---:|
+| 4 unrestricted | 65 | 24 / 24 | 1.57 / 2.61 | 1.83 ms |
+| 8 unrestricted | 2048 | 751 / 751 | 23.12 / 26.23 | 25.67 ms |
+| 8 original legs only | 2048 | 751 / 1 | 2.81 / 3.42 | 3.35 ms |
+
+Both eight-visit runs left 39,569 orders unchecked. Six audits mixed with six dense searches at concurrency six returned HTTP 200 with audit median 60.59 ms and sequencing median 69.15 ms. Keep 2048 as a local cap. Synchronous work can delay unrelated requests. Verify contention on hosted CPU before public release. Node may report module detection for the emitted benchmark.
+
+```sh
+nvm use
+npm run build -w @travelfit/contracts
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/sequence106 && node dist/sequence106/apps/api/test/optimization-http.benchmark.js --sequence
+```

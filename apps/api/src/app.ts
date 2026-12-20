@@ -1,7 +1,7 @@
 import { referenceHandler, type Lookup } from "./references/controller.js";
 import { extractionHandler } from "./extraction/controller.js";
 import type { Provider } from "./extraction/extract.js";
-import { optimizationHandler } from "./audits/optimization-controller.js";
+import { optimizationHandler, sequenceHandler } from "./audits/optimization-controller.js";
 import { repairHandler } from "./audits/repair-controller.js";
 import { createAuditHandlers } from "./audits/controller.js";
 import type { AuditService } from "./audits/service.js";
@@ -15,11 +15,12 @@ import type { CatalogueService } from "./catalogue/service.js";
 export const REQUEST_MS = 3000;
 const extractionPath = "/api/v1/extractions";
 const MAX_BODY = 16 * 1024;
+const SEQUENCE_BODY = 40 * 1024;
 const OPTIMIZATION_BODY = 24 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "extraction" | "other";
+  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "sequence" | "extraction" | "other";
   status: number;
   elapsedMs: number;
 }
@@ -112,24 +113,29 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
   const auditPath = "/api/v1/audits";
+  const sequencePath = "/api/v1/guest-sequences";
   const optimizationPath = "/api/v1/guest-optimizations";
   const repairPath = "/api/v1/guest-repairs";
   const guestPath = "/api/v1/guest-audits";
   const auditPaths = audit ? [auditPath, guestPath] : [guestPath];
   app.post(auditPaths, rateGuard("audit", now));
 
-  app.post(optimizationPath, rateGuard("optimization", now));
+  // Share the pre-parser client allowance across both optimization modes.
+  app.post([optimizationPath,sequencePath], rateGuard("optimization", now));
+  app.post(sequencePath, (_req,res,next)=>{res.locals.operation="sequence"; next();});
   app.post(repairPath, rateGuard("repair", now));
   app.post(extractionPath, rateGuard("extraction", now));
 
   const standardJson = express.json({ limit: MAX_BODY, inflate: false });
+  const sequenceJson = express.json({ limit: SEQUENCE_BODY, inflate: false });
   const optimizationJson = express.json({ limit: OPTIMIZATION_BODY, inflate: false });
   app.use((req, res, next) => {
     const length = Number(req.get("Content-Length") ?? 0);
     // Only the matched POST guard sets this server-owned operation.
     const optimization = res.locals.operation === "optimization";
-    const json = optimization ? optimizationJson : standardJson;
-    if (length > (optimization ? OPTIMIZATION_BODY : MAX_BODY)) {
+    const sequencing = res.locals.operation === "sequence";
+    const json = sequencing ? sequenceJson : optimization ? optimizationJson : standardJson;
+    if (length > (sequencing ? SEQUENCE_BODY : optimization ? OPTIMIZATION_BODY : MAX_BODY)) {
       res.set("Connection", "close");
       return fail(res, "BODY_TOO_LARGE");
     }
@@ -147,7 +153,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (references) readPaths.push(referencePath);
   if (catalogue) readPaths.push(cataloguePath);
-  app.options([...auditPaths, repairPath, optimizationPath, extractionPath], (req, res, next) => {
+  app.options([...auditPaths, repairPath, optimizationPath, sequencePath, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -178,6 +184,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   const handlers = createAuditHandlers(audit, guestClock);
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);
+  app.post(sequencePath, sequenceHandler(guestClock, now));
   app.post(optimizationPath, optimizationHandler(guestClock, now));
   app.post(repairPath, repairHandler(guestClock, now));
   if (references) app.get(referencePath, referenceHandler(references));

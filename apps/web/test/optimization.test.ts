@@ -1,11 +1,11 @@
 import { expect,it } from "vitest";
 import { guestAuditRequest } from "@travelfit/contracts";
-import { previewGuestOptimization } from "../../api/src/audits/optimization";
+import { previewGuestOptimization, previewValidatedSequence } from "../../api/src/audits/optimization";
 import { auditGuest } from "../../api/src/audits/guest";
 import { asOf } from "../../api/test/repair.fixture";
 import { add, estimate, guestExample, move, route } from "../src/draft";
 import { editorReducer,start } from "../src/editorState";
-import { reconstruct,revised,submission,uncovered,type Options } from "../src/optimizationState";
+import { reconstruct,revised,submission,sequenceSubmission,uncovered,type Options } from "../src/optimizationState";
 import { validate } from "../src/validate";
 
 function fixture() {
@@ -182,4 +182,19 @@ it("recomputes shortcut direction by occurrence after a route change",()=>{
   const result=submission(trip,next,options);
   expect(result.missing).toEqual([{from:"v3",to:"v4",skippedCount:1,status:"missing"}]);
   expect(result.byPair.has("v1>v3")).toBe(false);
+});
+
+it("rejects a checked sequence after movement permission is revoked",()=>{
+  const draft=guestExample();
+  draft.visits[1]!.guest!.limits.ticketCutoff={mode:"none",time:""};
+  const trip=guestAuditRequest.parse(validate(draft).request);
+  const window:[string,string]=["06:30","19:00"];
+  const options:Options={priorities:{},windows:Object.fromEntries(draft.journeys.map(j=>[j.key,window])),
+    shortcuts:[["@origin","v2"],["v2","v1"],["v1","v3"]].map(([from,to])=>({
+      from:from!,to:to!,minutes:estimate("0"),fare:estimate("0"),window,
+    }))};
+  const input=sequenceSubmission(trip,draft,options,[["v1","v2"],["v2","v1"]]).request!;
+  const result=previewValidatedSequence(structuredClone(input),asOf);
+  expect(reconstruct(draft,input,result)?.request.stops.map(s=>s.id)).toEqual(["v2","v1","v3","v4"]);
+  expect(()=>reconstruct(draft,{...input,permissions:[]},result)).toThrow("Unauthorized movement");
 });

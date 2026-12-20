@@ -1,6 +1,6 @@
 import { test,expect,type Page } from "@playwright/test";
 import { guestAuditRequest, guestAuditResponse, guestOptimizationResponse } from "@travelfit/contracts";
-import { previewGuestOptimization } from "../../api/src/audits/optimization";
+import { previewGuestOptimization, previewValidatedSequence } from "../../api/src/audits/optimization";
 import { auditGuest } from "../../api/src/audits/guest";
 import { asOf } from "../../api/test/repair.fixture";
 
@@ -409,4 +409,116 @@ for (const width of [320,1280]) test("@coverage real partial evidence to accepte
     await expect(field(p,"v"+i+".name")).toHaveValue(name);
   }
   expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+});
+
+async function sequenceSetup(p:Page) {
+  await p.goto("/");
+  await button(p,"Custom itinerary").click();
+  await button(p,"Load illustrative example").click();
+  await p.locator(".visit").nth(1).locator("summary").first().click();
+  await field(p,"v1.ticketCutoff").selectOption("none");
+  await button(p,"Check my trip").click();
+  await p.locator(".optimizer > summary").press("Enter");
+  await button(p,"Reorder visits").click();
+  await expect(p.locator(".movement summary").filter({hasText:"Locked"})).toHaveCount(4);
+  await p.getByLabel("Shared from").fill("06:30");
+  await p.getByLabel("Shared until").fill("19:00");
+  await button(p,"Confirm for all journeys").click();
+  for (const i of [0,1]) {
+    const row=p.locator(".movement").nth(i);
+    await row.locator("summary").press("Enter");
+    await row.getByRole("checkbox").first().press("Space");
+    if (!i) await expect(p.locator(".opt-coverage")).toHaveCount(0);
+  }
+  await expect(p.locator(".coverage-counts")).toContainText("3 missing");
+}
+
+for (const width of [320,1280]) test("@sequence real permission, evidence and accepted order at "+width,async({page:p})=>{
+  await p.setViewportSize({width,height:850});
+  await sequenceSetup(p);
+  await preview(p).click();
+  await expect(p.getByText("No option confirmed yet")).toBeVisible();
+  await expect(p.getByText(/Some orders lack usable estimates/)).toBeVisible();
+  await expect(accept(p)).toHaveCount(0);
+  await button(p,"Edit preferences").click();
+  for (const [i,pair] of ["Origin → 2. Cave walk","1. Hill garden → 3. Local museum","2. Cave walk → 1. Hill garden"].entries()) {
+    await button(p,"Add journey "+pair).click();
+    const leg=p.locator(".opt-shortcut").nth(i);
+    await leg.getByLabel("Travel time (min)").fill(["120","15","0"][i]!);
+    if (i===1) {
+      await leg.getByRole("button",{name:"Add range for Travel time"}).click();
+      await leg.getByLabel(/Travel time · Maximum/).fill("25");
+    }
+    await leg.getByLabel("Fare (₹)").fill("0");
+    await leg.getByLabel(/estimate \d from/).fill("06:30");
+    await leg.getByLabel(/estimate \d until/).fill("19:00");
+  }
+  await expect(p.locator(".coverage-counts")).toContainText("3 supplied");
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  const sent=p.waitForRequest(r=>r.url().endsWith("/guest-sequences") && r.method()==="POST");
+  await preview(p).press("Enter");
+  expect((await sent).postDataJSON().permissions).toEqual([["v1","v2"],["v2","v1"]]);
+  await expect(p.getByText("Best order under your estimates")).toBeVisible();
+  await expect(p.locator(".opt-compare section").last().locator("li").first()).toContainText("Cave walk");
+  await expect(p.getByText(/Maximum expense ·/)).toContainText("₹600 less");
+  await expect(field(p,"v0.name")).toHaveValue("Hill garden");
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  const pending=p.waitForResponse(r=>r.url().endsWith("/guest-audits") && r.request().method()==="POST");
+  await accept(p).press("Enter");
+  const res=await pending;
+  const replay=guestAuditRequest.parse(res.request().postDataJSON());
+  expect(replay.stops.map(s=>s.id)).toEqual(["v2","v1","v3","v4"]);
+  expect(replay.stops.map(s=>s.start.slice(11,16))).toEqual(["09:00","11:00","13:30","15:30"]);
+  expect(replay.legs[1]).toEqual({duration:[0,0],costPaise:[0,0]});
+  expect(replay.legs[2]?.duration).toEqual([15,25]);
+  expect(guestAuditResponse.parse(await res.json()).verdict).toBe("meets_checked");
+  await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
+  await expect(field(p,"v0.name")).toHaveValue("Cave walk");
+});
+
+test("@sequence editing the itinerary while a preview is pending keeps the latest draft",async({page:p})=>{
+  await sequenceSetup(p);
+  const started=barrier(),release=barrier(),done=barrier();
+  await p.route("**/guest-sequences",async route=>{
+    const json=previewValidatedSequence(route.request().postDataJSON(),asOf);
+    started.resolve();
+    await release.promise;
+    await route.fulfill({json});
+    done.resolve();
+  });
+  await preview(p).click();
+  await started.promise;
+  await field(p,"budget").fill("5555");
+  release.resolve();
+  await done.promise;
+  await expect(accept(p)).toHaveCount(0);
+  await expect(field(p,"budget")).toHaveValue("5555");
+});
+
+test("@sequence eight visits explain the real search cap and missing evidence separately",async({page:p})=>{
+  await p.goto("/");
+  await button(p,"Custom itinerary").click();
+  await button(p,"Load illustrative example").click();
+  for (let i=4;i<8;i++) {
+    await button(p,"+ Add visit").click();
+    await field(p,"v"+i+".name").fill("Repeated stop");
+    await field(p,"v"+i+".start").fill((12+i)+":00");
+  }
+  await button(p,"Check my trip").click();
+  await p.locator(".optimizer > summary").press("Enter");
+  await button(p,"Reorder visits").click();
+  for (const row of await p.locator(".movement").all()) {
+    await row.locator("summary").press("Enter");
+    for (const box of await row.getByRole("checkbox").all()) await box.press("Space");
+  }
+  await expect(p.locator(".coverage-counts")).toContainText("63 missing");
+  await p.getByLabel("Shared from").fill("06:30");
+  await p.getByLabel("Shared until").fill("19:00");
+  await button(p,"Confirm for all journeys").click();
+  await preview(p).click();
+  await expect(p.getByText(/751 of 40320 permitted orders checked/)).toBeVisible();
+  await expect(p.getByText(/The search limit/)).toBeVisible();
+  await expect(p.getByText(/Some orders lack usable estimates/)).toBeVisible();
+  await expect(p.getByText("No option confirmed yet")).toBeVisible();
+  await expect(accept(p)).toHaveCount(0);
 });

@@ -5,9 +5,9 @@ import { fail } from "../errors.js";
 import { rollingLimiter } from "../rate-limit.js";
 
 export function previewHandler<T>(schema: ZodType<T>, evaluate: (input:T, asOf:string) => unknown,
-  clock = () => new Date().toISOString(), now?: () => number): RequestHandler {
+  clock = () => new Date().toISOString(), now?: () => number, globalLimit=30): RequestHandler {
   // One rolling bucket per route per app, independent of the pre-parser socket address guard.
-  const retryAfter = rollingLimiter(now, 30);
+  const retryAfter = rollingLimiter(now, globalLimit);
   return (req, res) => {
     if (req.originalUrl.includes("?")) return fail(res, "MALFORMED_REQUEST");
     if (!req.is("application/json")) return fail(res, "UNSUPPORTED_MEDIA");

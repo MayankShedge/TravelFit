@@ -363,3 +363,106 @@ export const guestOptimizationResponse = z.discriminatedUnion("status", [
 }, "Inconsistent optimization preview");
 export type GuestOptimizationResponse = z.infer<typeof guestOptimizationResponse>;
 export * from "./references.js";
+
+// Fixed slots are identified by their original occurrence. A grant is directional.
+const grant = z.tuple([catalogueId,catalogueId]);
+export type Movement = z.infer<typeof grant>;
+
+// A prefix needs only its used set and last occurrence to enumerate possible next edges.
+// Record a connection only when its suffix can also be completed.
+export function sequenceConnections(ids:string[], permissions:Movement[]) {
+  if (!ids.length || ids.length>8 || permissions.length>56) throw new RangeError("Unsupported sequence size");
+  const grants=new Set(permissions.map(([id,slot])=>id+">"+slot));
+  const path=["@origin",...ids,"@return"];
+  const original=new Set(path.slice(1).map((to,i)=>path[i]+">"+to));
+  const edges=new Map<string,{from:string;to:string}>();
+  const memo=new Map<number,boolean>();
+  function record(from:string,to:string) {
+    const key=from+">"+to;
+    if (!original.has(key)) edges.set(key,{from,to});
+  }
+  function walk(mask:number,last:number,slot:number):boolean {
+    const key=mask*9+last+1;
+    const cached=memo.get(key);
+    if (cached!==undefined) return cached;
+    const from=path[last+1]!;
+    let possible=slot===ids.length;
+    if (possible) record(from,"@return");
+    else for (const [i,id] of ids.entries()) {
+      if ((mask & (1<<i)) || (i!==slot && !grants.has(id+">"+ids[slot]))) continue;
+      if (walk(mask | (1<<i),i,slot+1)) {
+        possible=true;
+        record(from,id);
+      }
+    }
+    memo.set(key,possible);
+    return possible;
+  }
+  walk(0,-1,0);
+  return [...edges.values()].sort((a,b)=>path.indexOf(a.from)-path.indexOf(b.from) || path.indexOf(a.to)-path.indexOf(b.to));
+}
+
+export const guestSequenceRequest=z.strictObject({
+  itinerary:guestOptimizationRequest.shape.itinerary,
+  permissions:z.array(grant).max(56),
+  originalDepartures:guestOptimizationRequest.shape.originalDepartures,
+  alternatives:z.array(directed).max(63),
+}).superRefine(({itinerary,permissions,originalDepartures,alternatives},ctx)=>{
+  const ids=itinerary.stops.map(s=>s.id);
+  if (ids.length>8 || !ids.length || permissions.length>56 || alternatives.length>63) return;
+  const seen=new Set<string>();
+  permissions.forEach(([id,slot],i)=>{
+    const key=id+">"+slot;
+    if (!ids.includes(id) || !ids.includes(slot) || id===slot || seen.has(key)) {
+      ctx.addIssue({code:"custom",path:["permissions",i],message:"Invalid or repeated movement"});
+    }
+    seen.add(key);
+  });
+  const sameDay=(w:string[])=>w.every(t=>t.slice(0,10)===itinerary.date);
+  if (originalDepartures.length!==itinerary.legs.length || !originalDepartures.every(sameDay)) {
+    ctx.addIssue({code:"custom",path:["originalDepartures"],message:"Confirm each original departure"});
+  }
+  const possible=new Set(sequenceConnections(ids,permissions).map(e=>e.from+">"+e.to));
+  alternatives.forEach(({from,to,departures},i)=>{
+    if (!possible.delete(from+">"+to) || !sameDay(departures)) {
+      ctx.addIssue({code:"custom",path:["alternatives",i],message:"Invalid or repeated alternative journey"});
+    }
+  });
+});
+export type GuestSequenceRequest=z.infer<typeof guestSequenceRequest>;
+
+const orderCount=z.int().min(0).max(40320);
+const sequenceSearch=z.strictObject({
+  nodeLimit:z.literal(2048),visited:z.int().min(1).max(2048),prunedBranches:orderCount,
+  eligible:z.int().min(1).max(40320),evaluated:orderCount,unvisited:orderCount,audits:orderCount,
+  missing:orderCount,uncertain:orderCount,invalid:orderCount,feasible:orderCount,infeasible:orderCount,
+  applicabilityUncertain:orderCount,complete:z.boolean(),evidenceLimited:z.boolean(),
+}).refine(s=>s.evaluated+s.unvisited===s.eligible && s.evaluated+s.prunedBranches<=s.visited &&
+  s.evaluated===s.missing+s.audits && s.audits===s.uncertain+s.invalid+s.feasible+s.infeasible &&
+  s.complete===(s.unvisited===0) && (s.complete || s.visited===s.nodeLimit) &&
+  s.applicabilityUncertain<=s.uncertain && s.evidenceLimited===(s.missing+s.uncertain>0));
+const sequencePreview={
+  optimizationVersion:z.literal("sequence-1"),revision:z.string().regex(/^sequence-v1:[a-f0-9]{64}$/),
+  mandatory:occurrenceList,search:sequenceSearch,encounteredMissing:z.array(connection).max(63),
+  suppliedUnknown:optimizationPreview.suppliedUnknown.max(72),
+};
+export const guestSequenceResponse=z.discriminatedUnion("status",[
+  z.strictObject({...sequencePreview,status:z.enum(["proven_optimum","best_known"]),recommendation}),
+  z.strictObject({...sequencePreview,status:z.enum(["none_found","proven_infeasible"]),recommendation:z.null()}),
+]).refine(({mandatory,search:s,encounteredMissing, recommendation:r,status})=>{
+  const n=mandatory.length;
+  if (new Set(mandatory).size!==n || s.eligible>mandatory.reduce((a,_,i)=>a*(i+1),1) ||
+    (s.missing>0)!==(encounteredMissing.length>0) ||
+    new Set(encounteredMissing.map(j=>j.from+">"+j.to)).size!==encounteredMissing.length ||
+    (!!r)!==(s.feasible>0) || status.startsWith("proven_")!==(s.complete && !s.evidenceLimited && !s.invalid)) return false;
+  if (!r) return true;
+  const {selected,journeys,audit}=r;
+  const path=["@origin",...selected,"@return"];
+  return !r.omitted.length && r.priority===0 && selected.length===n && mandatory.every(id=>selected.includes(id)) &&
+    journeys.length===n+1 && journeys.every((j,i)=>j.from===path[i] && j.to===path[i+1] &&
+      j.departures.every(t=>t.slice(0,10)===audit.date)) &&
+    audit.schedule.stops.length===n && audit.schedule.stops.every((v,i)=>v.id===selected[i]) &&
+    audit.verdict==="meets_checked" && audit.costComplete && audit.knownCostPaise[1]===r.upperCostPaise &&
+    audit.returnAt?.[1]===r.upperReturn;
+},"Inconsistent sequence preview");
+export type GuestSequenceResponse=z.infer<typeof guestSequenceResponse>;

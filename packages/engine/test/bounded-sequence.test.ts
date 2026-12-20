@@ -103,3 +103,11 @@ it("rejects invalid budgets, oversized or optional shortlists and unknown grants
   expect(()=>boundedSequence(shortlist(2).input,snapshot,[],full)).toThrow(/mandatory/);
   expect(()=>boundedSequence(input,snapshot,[["A","unknown"]],full)).toThrow(/permission/);
 });
+
+it("reports only encountered missing directions and uncovered departures",()=>{
+  const {input,snapshot,permissions}=fixture();
+  const trip=without(change(input,"anchor","A",{departures:span(at(1),at(2))}),"A","anchor");
+  expect(boundedSequence(trip,snapshot,permissions,full)).toMatchObject({
+    missingEdges:["A>anchor"],applicabilityUncertain:1,status:"none_found"});
+  expect(boundedSequence(trip,snapshot,permissions,{nodeLimit:3}).missingEdges).toEqual([]);
+});

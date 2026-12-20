@@ -6,7 +6,7 @@ import { createApp } from "../src/app.js";
 import { listen } from "../src/server.js";
 import { asOf, example } from "./repair.fixture.js";
 
-import { selection, shortcut, wideSelection } from "./optimization.fixture.js";
+import { selection, sequencing, shortcut, wideSelection } from "./optimization.fixture.js";
 import { at } from "./repair.fixture.js";
 
 const tie=selection(8);
@@ -17,7 +17,10 @@ const partial=structuredClone(tie);
 partial.alternatives.shift();
 const impossible=selection(8);
 impossible.itinerary.deadline=at(19);
+const sparse=sequencing(8);
+sparse.alternatives=[];
 const payloads = {
+  seq4:JSON.stringify(sequencing(4)),seq8:JSON.stringify(sequencing(8)),seqSparse:JSON.stringify(sparse),
   audit: JSON.stringify(shortcut().itinerary),
   repair: JSON.stringify(example(4,5)),
   one: JSON.stringify(selection(1)),
@@ -47,7 +50,7 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
     const start = performance.now();
     const body = payloads[kind];
     const res = await new Promise<import("node:http").IncomingMessage>((resolve,reject) => {
-      const path = "/api/v1/" + (kind === "audit" ? "guest-audits" : kind === "repair" ? "guest-repairs" : "guest-optimizations");
+      const path = "/api/v1/" + (kind.startsWith("seq") ? "guest-sequences" : kind === "audit" ? "guest-audits" : kind === "repair" ? "guest-repairs" : "guest-optimizations");
       request({host:"127.0.0.1",port,path,method:"POST",agent:false,
         headers:{"Content-Type":"application/json","Content-Length":Buffer.byteLength(body)}},resolve)
         .on("error",reject).end(body);
@@ -57,7 +60,7 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
     const ms = performance.now()-start;
     const status = res.statusCode!;
     const data = JSON.parse(text);
-    if (status !== 429 && (status !== 200 || (kind !== "audit" && !data.search?.complete))) {
+    if (status !== 429 && (status !== 200 || (kind.startsWith("seq") ? data.search?.complete!==(kind==="seq4") : kind !== "audit" && !data.search?.complete))) {
       throw Error("Unexpected response " + status);
     }
     rows.push({kind,status,ms,nodes:data.search?.visited ?? 0,candidates:data.search?.audits ?? data.search?.audited ?? 0,bytes:Buffer.byteLength(text)});
@@ -98,7 +101,13 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
 
 console.log(process.version,process.platform,process.arch,cpus()[0]?.model);
 const repeat = (kind: Kind, n: number) => Array<Kind>(n).fill(kind);
-const kinds=Object.keys(payloads) as Kind[];
+const kinds=Object.keys(payloads).filter(k=>!k.startsWith("seq")) as Kind[];
+if (process.argv.includes("--sequence")) {
+  console.log("kind status count nodes audits requestBytes responseBytes median/p95/max ms");
+  await scenario("warmup",["seq4","seq8","seqSparse"],1,1);
+  for (const kind of ["seq4","seq8","seqSparse"] as const) await scenario(kind,repeat(kind,10),1,2);
+  await scenario("mixed burst",Array.from({length:6},()=>["audit","seq8"] as Kind[]).flat(),6,6);
+} else {
 console.log("kind status count nodes audits requestBytes responseBytes median/p95/max ms");
 await scenario("warmup",kinds,1,7);
 for (const kind of kinds) await scenario(kind,repeat(kind,30),1,6);
@@ -108,3 +117,4 @@ for (const mix of [["audit","tie"],["audit","repair","tie"]] as const) {
 }
 await scenario("single peer burst",repeat("tie",12),12,1);
 await scenario("global burst",repeat("tie",40),10,8);
+}

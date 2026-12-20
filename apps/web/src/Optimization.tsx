@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { SequenceSettings, SequenceDifference } from "./SequenceSettings";
+import { sequenceConnections, type Movement, type GuestSequenceRequest, type GuestSequenceResponse } from "@travelfit/contracts";
 import type { GuestAuditResponse, GuestOptimizationRequest, GuestOptimizationResponse } from "@travelfit/contracts";
 import { ApiFailure, type createClient } from "./client";
 import { estimate } from "./draft";
 import type { EditorState } from "./editorState";
 import { EstimateFields, Field } from "./Fields";
-import { pairKey, points, reconstruct, relevant, submission, uncovered,
+import { pairKey, points, reconstruct, relevant, submission, sequenceSubmission, uncovered,
   type Pair, type Options, type Window } from "./optimizationState";
 import { bounds, clock, labels, money } from "./presentation";
 import { Button, Icon } from "./ui";
@@ -17,7 +19,7 @@ type Props=Pick<EditorState,"draft"|"revision"> & {
   change:(options:Options)=>void;
   commit:(candidate:NonNullable<ReturnType<typeof reconstruct>>,audit:GuestAuditResponse)=>void;
 };
-type Preview={result:GuestOptimizationResponse; body:string; revision:number; generation:number};
+type Preview={result:GuestOptimizationResponse|GuestSequenceResponse; body:string; revision:number; generation:number};
 const blank:Window=["",""];
 const valid=([lo,hi]:Window)=>!!lo && !!hi && lo<=hi;
 
@@ -41,8 +43,12 @@ function failure(error:unknown) {
   return "We couldn’t verify this trip. Check your details and try again.";
 }
 
-export function Optimization({api,audit,draft,revision,options,change,commit}:Props) {
+export function Optimization({api,audit,draft,revision,options:selection,change,commit}:Props) {
   const {request:trip,result:original}=audit;
+  const [sequencing,setSequencing]=useState(false);
+  const [permissions,setPermissions]=useState<Movement[]>([]);
+  const [connections,setConnections]=useState<Options["shortcuts"]>([]);
+  const options=sequencing ? {priorities:{},windows:selection.windows,shortcuts:connections} : selection;
   const [shared,setShared]=useState<Window>(blank);
   const [preview,setPreview]=useState<Preview>();
   const [busy,setBusy]=useState<"preview"|"audit">();
@@ -75,7 +81,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   };
   const pair=({from,to}:Pair)=>name(from)+" → "+name(to);
   const {priorities,windows,shortcuts}=options;
-  const {errors,request,missing,byPair,supplied,incomplete}=submission(trip,draft,options);
+  const {errors,request,missing,byPair,supplied,incomplete}=sequencing
+    ? sequenceSubmission(trip,draft,options,permissions) : submission(trip,draft,options);
+  const alternative=sequencing ? "journey" : "shortcut";
+  const heading=sequencing ? "Journey estimate" : "Shortcut";
   const confirmed=draft.journeys.filter(j=>valid(windows[j.key]??blank)).length;
   function invalidate() {
     cancel();
@@ -85,7 +94,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   }
   function edit(next:Options) {
     invalidate();
-    change(next);
+    if (sequencing) {
+      setConnections(next.shortcuts);
+      change({...selection,windows:next.windows});
+    } else change(next);
   }
   function prioritize(id:string,value:string|undefined) {
     const next={...priorities};
@@ -97,7 +109,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
     invalidate();
     requestAnimationFrame(()=>settings.current?.focus());
   }
-  async function run(input:GuestOptimizationRequest, ticket?:Preview) {
+  async function run(input:GuestOptimizationRequest|GuestSequenceRequest, ticket?:Preview) {
     if (active.current) return;
     const body=JSON.stringify(input);
     if (ticket && (ticket.revision!==revision || ticket.generation!==generation.current ||
@@ -111,9 +123,9 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
     setPreview(undefined);
     try {
       if (!ticket) {
-        const {data}=await api.optimize(input,signal);
+        const {data}="permissions" in input ? await api.sequence(input,signal) : await api.optimize(input,signal);
         if (signal.aborted || generation.current!==serial) return;
-        if (data.encounteredMissing.some(edge=>!relevant(path,priorities,edge))) throw Error();
+        if (data.encounteredMissing.some(edge=>sequencing ? !byPair.has(pairKey(edge)) : !relevant(path,priorities,edge))) throw Error();
         const proposed=reconstruct(draft,input,data);
         if (proposed && uncovered(proposed.draft,proposed.request,data.recommendation!.audit).length) {
           setError("Reconfirm the journey windows. The proposed departure times are not fully covered.");
@@ -160,12 +172,12 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   function suggestions(rows:Pair[]) {
     const row=(g:Pair)=><div key={pairKey(g)} className="opt-leg">
       <div><strong>{pair(g)}</strong><p className="hint">Missing estimate</p></div>
-      <button type="button" className="outline-action" aria-label={"Add shortcut "+pair(g)}
-        onClick={()=>addShortcut(g)}>Add shortcut</button>
+      <button type="button" className="outline-action" aria-label={"Add "+alternative+" "+pair(g)}
+        onClick={()=>addShortcut(g)}>Add {alternative}</button>
     </div>;
     return <>
       {rows.slice(0,3).map(row)}
-      {rows.length>3 && <details><summary>More missing shortcuts ({rows.length-3})</summary>
+      {rows.length>3 && <details><summary>More missing {alternative}s ({rows.length-3})</summary>
         {rows.slice(3).map(row)}
       </details>}
     </>;
@@ -179,6 +191,16 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
     }}><span><Icon name="filter"/>Optimize my trip</span></summary>
     <div className="opt-body">
       {!preview && !busy && <div ref={settings} tabIndex={-1} className="opt-settings">
+        {trip.stops.length>1 && <div className="opt-modes" role="group" aria-label="Optimization mode">
+          {["Select visits","Reorder visits"].map((label,i)=><button key={label} type="button" className="outline-action"
+            aria-pressed={sequencing===(i===1)} onClick={()=>{invalidate();setChecked(false);setSequencing(i===1);}}>{label}</button>)}
+        </div>}
+        {sequencing ? <SequenceSettings trip={trip} name={name} permissions={permissions} canMove={byPair.size>0}
+          onChange={next=>{
+            const allowed=new Set(sequenceConnections(trip.stops.map(s=>s.id),next).map(pairKey));
+            edit({...options,shortcuts:shortcuts.filter(s=>allowed.has(pairKey(s)))});
+            setPermissions(next);
+          }}/> : <>
         <h3>Which visits matter most?</h3>
         <p>Mandatory visits stay in your trip. Optional visits can be left out. Give each optional visit 1–100 points. We aim to keep the highest total.</p>
         <div className="opt-visits">{trip.stops.map(({id,start})=>{
@@ -197,6 +219,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
           </div>;
         })}</div>
         {errors.required && <p role="alert" className="conflict">{errors.required}</p>}
+        </>}
         <div className="opt-windows">
           <h4>When do your journey estimates apply?</h4>
           <p>Enter the times you can <strong>leave</strong> on {trip.date} (IST) and still rely on each fare and travel time. A trip can finish after this window. Confirm for all only if every estimate applies throughout. Otherwise use Individual windows.</p>
@@ -219,7 +242,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         {byPair.size>0 ? <section className="opt-coverage" tabIndex={-1} aria-label="Alternative journeys">
           <h4>Alternative journeys</h4>
           <p role="status" className="coverage-counts">{missing.length} missing · {incomplete} incomplete · {supplied} supplied</p>
-          <p>These shortcuts let you skip optional visits. You can preview without every estimate.
+          <p>{sequencing ? "Changing order may require new journeys in either direction." : "These shortcuts let you skip optional visits."} You can preview without every estimate.
             Missing journeys or unknown values may leave some options unconfirmed.</p>
           <p className="hint">Supplied estimates still need to cover the actual departure time.</p>
         </section> : Object.keys(priorities).length>0 && !errors.required &&
@@ -227,24 +250,24 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         {shortcuts.map((s,i)=>{
           const row=byPair.get(pairKey(s));
           const status=!valid(s.window) ? "Incomplete · Confirm departure window" :
-            !row ? "Check priorities and original windows" :
+            !row || (row.status==="incomplete" && row.duration!==null && row.costPaise!==null) ? "Check estimates and windows" :
             row.status==="missing" ? "Incomplete · Check estimates" :
             row.status==="supplied" ? "Supplied" :
               "Incomplete · Unknown "+[row.duration===null?"travel time":"",row.costPaise===null?"fare":""].filter(Boolean).join(" and ");
           const update=(patch:Partial<typeof s>)=>edit({...options,shortcuts:shortcuts.with(i,{...s,window:blank,...patch})});
           return <fieldset className="opt-shortcut" key={pairKey(s)}>
-            <legend>Shortcut · {pair(s)}</legend>
+            <legend>{heading} · {pair(s)}</legend>
             <p className={row?.status==="supplied"?"checked":"hint"}>{status}</p>
             <p>Leave unknown estimates blank. Enter ₹0 for free travel. Changing an estimate clears its departure window.</p>
             <EstimateFields label="Travel time" unit="min" prefix={"alt"+i+".time"} value={s.minutes}
               errors={checked?errors:{}} onChange={minutes=>update({minutes})}/>
             <EstimateFields label="Fare" unit="₹" prefix={"alt"+i+".fare"} value={s.fare}
               errors={checked?errors:{}} onChange={fare=>update({fare})}/>
-            <WindowFields name={"Shortcut "+(i+1)} value={s.window} onChange={window=>update({window})}/>
-            <button type="button" className="outline-action" aria-label={"Remove shortcut "+pair(s)} onClick={()=>{
+            <WindowFields name={heading+" "+(i+1)} value={s.window} onChange={window=>update({window})}/>
+            <button type="button" className="outline-action" aria-label={"Remove "+alternative+" "+pair(s)} onClick={()=>{
               edit({...options,shortcuts:shortcuts.toSpliced(i,1)});
               requestAnimationFrame(()=>settings.current?.querySelector<HTMLElement>(".opt-coverage")?.focus());
-            }}>Remove shortcut</button>
+            }}>Remove {alternative}</button>
           </fieldset>;
         })}
         {missing.length>0 && <div className="opt-suggestions">{suggestions(missing)}</div>}
@@ -255,8 +278,13 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
         {error && <div className="opt-warning" role="alert">{error} Your original itinerary is unchanged.</div>}
         {result && <>
           <p className="caption">Trip preview · {trip.date} · IST</p>
-          <h3 role="status">{titles[result.status]}</h3>
-          <p>We keep the visit order and start times, then try to retain the most priority points within your limits. Results depend on your estimates.</p>
+          <h3 role="status">{sequencing && result.status==="proven_optimum" ? "Best order under your estimates" :
+            sequencing && result.status==="proven_infeasible" ? "No permitted order meets your requirements" : titles[result.status]}</h3>
+          {result.optimizationVersion==="sequence-1" ? <>
+            <p>All visits kept at fixed slots. We prefer lower maximum expense, then earlier latest return, then original order. Numbers identify original visits.</p>
+            <p>{result.search.evaluated} of {result.search.eligible} permitted orders checked · {result.search.unvisited} unchecked</p>
+            {result.search.evidenceLimited && <p>Some orders lack usable estimates. A better order may still be possible.</p>}
+          </> : <p>We keep the visit order and start times, then try to retain the most priority points within your limits. Results depend on your estimates.</p>}
           {r && <>
             <div className="opt-compare">{[original,r.audit].map((a,i)=><section key={i}>
               <h4>{i?"Recommended":"Original"} · {a.schedule.stops.length} visits</h4>
@@ -266,12 +294,12 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
               <ol>{a.schedule.stops.map(s=><li key={s.id}>{name(s.id)} <span>{time(s.plannedStart)}</span></li>)}</ol>
             </section>)}</div>
             <p><strong>Mandatory visits kept</strong> · {result.mandatory.map(name).join(", ")}</p>
-            <p><strong>Left out</strong> · {r.omitted.map(name).join(", ")||"None"} · {r.priority} optional points retained</p>
+            {sequencing ? <SequenceDifference before={original} after={r.audit}/> : <p><strong>Left out</strong> · {r.omitted.map(name).join(", ")||"None"} · {r.priority} optional points retained</p>}
             {r.priority>0 && <p><strong>Optional visits kept</strong> · {r.selected.filter(id=>priorities[id]).map(id=>name(id)+" ("+priorities[id]+")").join(", ")}</p>}
             {conflicts.length>0 && <p><strong>Conflicts addressed</strong> · {conflicts.join(", ")}</p>}
             <details><summary>Selected journeys and departure windows</summary>
               {r.journeys.map(j=><div key={pairKey(j)} className="opt-leg">
-                <strong>{pair(j)} · {j.source==="original"?"Original":"Shortcut"}</strong>
+                <strong>{pair(j)} · {j.source==="original"?"Original":heading}</strong>
                 <p>{bounds(j.duration,n=>n+" min")} · {bounds(j.costPaise,money)} · Depart {bounds(j.departures,time)}</p>
               </div>)}
             </details>
@@ -282,14 +310,16 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
           {!result.search.complete && <p>The search limit left some options unchecked.</p>}
           <details><summary>How we compared options</summary>
             <p>{result.status} · {result.search.audits} options audited. {result.search.missing} lacked connections.
-              {" "}{result.search.prunedSubsets} lower-priority options skipped without auditing. Ties favour lower maximum cost, earlier return, then original order.</p>
+              {" "}{result.optimizationVersion==="sequence-1" ?
+                result.search.visited+" of "+result.search.nodeLimit+" search nodes used. "+result.search.prunedBranches+" branches could not fill the remaining slots." :
+                result.search.prunedSubsets+" lower-priority options skipped without auditing. Ties favour lower maximum cost, earlier return, then original order."}</p>
             {result.suppliedUnknown.map(j=><p key={pairKey(j)}>{pair(j)} · Unknown {[j.durationUnknown?"duration":"",j.costUnknown?"fare":""].filter(Boolean).join(" and ")}</p>)}
           </details>
         </>}
       </div>}
       {result && result.encounteredMissing.length>0 && <section className="opt-warning">
         <h4>Can you travel directly between these stops?</h4>
-        <p>Skipping visits changes the route. Add estimates to check more options.</p>
+        <p>{sequencing ? "Reordering changes the route." : "Skipping visits changes the route."} Add estimates to check more options.</p>
         {suggestions(result.encounteredMissing)}
       </section>}
       {!busy && <div className="actions">
@@ -304,7 +334,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
             setError(shared.some(Boolean)?"Confirm or clear the shared interval first.":
               errors.required ?? (firstInvalid ? "Enter 1–100 priority points for "+name(firstInvalid.id)+"." :
                 confirmed<draft.journeys.length ? "Confirm the departure times for every journey using a shared or individual window." :
-                "Check each shortcut’s departure times, duration and fare."));
+                "Check each "+alternative+"’s departure times, duration and fare."));
             return;
           }
           void run(request);

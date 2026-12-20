@@ -1,11 +1,13 @@
+import type { Request, Response } from "express";
+import { sequenceHandler } from "../src/audits/optimization-controller.js";
 import { createServer } from "node:http";
 import request from "supertest";
 import { afterEach, expect, it, vi } from "vitest";
-import { apiError, guestOptimizationRequest, guestOptimizationResponse } from "@travelfit/contracts";
+import { apiError, guestSequenceResponse, guestOptimizationRequest, guestOptimizationResponse } from "@travelfit/contracts";
 import { createApp, REQUEST_MS } from "../src/app.js";
 import * as service from "../src/audits/optimization.js";
 import { rollingLimiter } from "../src/rate-limit.js";
-import { selection, shortcut, wideSelection } from "./optimization.fixture.js";
+import { sequencing, selection, shortcut, wideSelection } from "./optimization.fixture.js";
 import { asOf, at, example } from "./repair.fixture.js";
 
 const path="/api/v1/guest-optimizations";
@@ -207,4 +209,90 @@ it.each(["before","after"])("suppresses overdue responses %s synchronous work",a
   if (phase==="before") guestClock.mockImplementation(()=>{elapsed=REQUEST_MS;return asOf;});
   await http.post(path).send(selection()).expect(503).expect(r=>{expect(r.body.code).toBe("REQUEST_TIMEOUT");});
   expect(spy).toHaveBeenCalledTimes(phase==="before" ? 0 : 1);
+});
+
+const sequences="/api/v1/guest-sequences";
+
+it("reorders repeated visits at fixed slots and replays the same directed audit",async()=>{
+  const {http}=setup();
+  const data=sequencing();
+  data.itinerary.legs[1]!.costPaise=[30,50];
+  const run=async()=>guestSequenceResponse.parse((await http.post(sequences).send(data).expect(200)
+    .expect("Cache-Control","no-store")).body);
+  const result=await run();
+  const r=result.recommendation!;
+  expect(result.status).toBe("proven_optimum");
+  expect(r.selected).toEqual(["stop-1","stop-0"]);
+  expect(r.journeys[1]).toMatchObject({from:"stop-1",to:"stop-0",costPaise:[0,0]});
+  const replay={...data.itinerary,stops:data.itinerary.stops.map((s,i)=>({...data.itinerary.stops[1-i],start:s.start})),
+    legs:r.journeys.map(({costPaise,duration})=>({costPaise,duration}))};
+  expect((await http.post(audit).send(replay).expect(200)).body).toEqual(r.audit);
+  data.permissions.reverse();
+  data.alternatives.reverse();
+  expect(await run()).toEqual(result);
+  data.alternatives[0]!.duration=[1,2];
+  expect((await run()).revision).not.toBe(result.revision);
+  expect(guestSequenceResponse.safeParse({...result,search:{...result.search,complete:false}}).success).toBe(false);
+});
+
+it("distinguishes insufficient evidence, confirmed conflicts and a locked order",async()=>{
+  const {http}=setup();
+  const data=sequencing();
+  data.itinerary.legs[1]!.duration=[50,60];
+  data.alternatives=[];
+  const run=async()=>guestSequenceResponse.parse((await http.post(sequences).send(data).expect(200)).body);
+  expect(await run()).toMatchObject({status:"none_found",search:{missing:1,complete:true,evidenceLimited:true}});
+  data.permissions=[];
+  expect(await run()).toMatchObject({status:"proven_infeasible",search:{eligible:1}});
+  data.itinerary.legs[1]!.duration=[0,0];
+  expect(await run()).toMatchObject({status:"proven_optimum",recommendation:{selected:["stop-0","stop-1"]}});
+});
+
+it("enforces the server budget and never proves a truncated result",async()=>{
+  const {http}=setup();
+  const data=sequencing(8);
+  const run=async()=>guestSequenceResponse.parse((await http.post(sequences).send(data).expect(200)).body);
+  const result=await run();
+  expect(result).toMatchObject({status:"best_known",search:{nodeLimit:2048,visited:2048,
+    eligible:40320,evaluated:751,complete:false,evidenceLimited:false}});
+  expect(guestSequenceResponse.safeParse({...result,status:"proven_optimum"}).success).toBe(false);
+  data.itinerary.deadline=at(1);
+  expect(await run()).toMatchObject({status:"none_found",search:{complete:false}});
+});
+
+it("applies strict input, parser and shared peer limits to sequencing",async()=>{
+  const {http}=setup();
+  const data=sequencing();
+  await http.options(sequences).set("Origin",origin).set("Access-Control-Request-Method","POST").expect(204);
+  for (const patch of [{optional:[]},{nodeLimit:100000},{itinerary:example(9).itinerary}]) {
+    await http.post(sequences).send({...data,...patch}).expect(422);
+  }
+  await http.post(sequences).send({body:"a".repeat(40960)}).expect(413);
+  await http.post(path).send(selection()).expect(200);
+  await http.post(sequences).send(data).expect(429).expect("Retry-After","60");
+});
+
+it("suppresses expired sequencing work and releases admission for a subsequent request",async()=>{
+  const {http,guestClock}=setup();
+  let time=0;
+  vi.spyOn(performance,"now").mockImplementation(()=>time);
+  guestClock.mockImplementationOnce(()=>{time=REQUEST_MS;return asOf;});
+  await http.post(sequences).send(sequencing()).expect(503).expect(r=>{expect(r.body.code).toBe("REQUEST_TIMEOUT");});
+  await http.post(sequences).send(sequencing()).expect(200);
+});
+
+it("rejects overlapping dispatch without queueing and skips a cancelled reservation",async()=>{
+  const clock=vi.fn(()=>asOf);
+  const handle=sequenceHandler(clock);
+  const next=vi.fn();
+  const pending={locals:{expired:()=>true}} as unknown as Response;
+  const rejected={locals:{requestId:"df556dc0-728b-4871-8351-c0d51c06b9ab"},
+    set:vi.fn(),status:vi.fn().mockReturnThis(),json:vi.fn()};
+  const first=handle({} as Request,pending,next);
+  await handle({} as Request,rejected as unknown as Response,next);
+  expect(rejected.status).toHaveBeenCalledWith(429);
+  expect(rejected.set).toHaveBeenCalledWith("Retry-After","1");
+  await first;
+  expect(clock).not.toHaveBeenCalled();
+  expect(next).not.toHaveBeenCalled();
 });

@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.5 approved · 10.6 ready for review**
+
+D148. Started clean at 7efeace. [Guest sequencing](LLD.md#guest-sequencing-integration) implemented locally. Reorder visits uses explicit fixed-slot permissions, proactive directed evidence, a bounded server preview and fresh acceptance audit. Workspace typecheck, production build and 397 targeted cases passed (41 contracts, 206 engine, 72 API, 60 web, 18 Chrome). Verified 320/1280 px, eight-visit truncation, stale edits, revoked grants, auth, admission and existing selection. [HTTP benchmark](LLD.md#local-http-measurements) measured 23.12 ms median for 751 dense audits and a 25.67 ms timer gap. No full release, DB or hosted operations. Public release gated. Await review before 10.7.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.4 approved · 10.5 ready for review**
 
 D147. Clean start at af67d20. Owner reports 10.3 manually deployed. No hosted checks this task. [Bounded sequencing and measurements](LLD.md#bounded-visit-sequencing) cover 1–8 mandatory occurrences. All 205 engine tests passed including 11 new cases and differential checks over every three-visit permission graph. Workspace TypeScript passed. Synthetic eight-visit unrestricted median 708.493 ms for all 40320 orders versus 13.979 ms for 751 audits at 2048 nodes (incomplete). Node emitted a module detection warning for benchmark output. No API, browser, database or full release reruns. Public release remains gated. Await review before 10.6.

@@ -1,9 +1,9 @@
 import {
   guestOptimizationRequest, guestOptimizationResponse, type GuestOptimizationRequest,
-  type GuestOptimizationResponse,
+  type GuestOptimizationResponse, guestSequenceResponse, type GuestSequenceRequest,
 } from "@travelfit/contracts";
 import {
-  optimize, RULES_VERSION, span, type Journey, type Leg, type Occurrence, type Shortlist,
+  boundedSequence, optimize, RULES_VERSION, span, type Journey, type Leg, type Occurrence, type Shortlist,
 } from "../../../../packages/engine/src/index.js";
 import { prepareGuest, projectGuest } from "./guest.js";
 import { fingerprint } from "./revision.js";
@@ -70,8 +70,20 @@ export function searchOptimization({shortlist,snapshot}: Prepared) {
   return optimize(shortlist,snapshot,policy.algorithm,{nodeLimit:policy.nodeLimit});
 }
 
+function projectChoice({snapshot,source}:Prepared, r:ReturnType<typeof searchOptimization>["recommendation"]) {
+  let recommendation = null;
+  if (r) {
+    const audit = projectGuest({trip:r.trip,snapshot},r.audit);
+    recommendation = {
+      selected:r.selected, omitted:r.omitted, priority:r.priority, upperCostPaise:r.upperCost,
+      upperReturn:audit.returnAt?.[1], journeys:r.trip.legs.map(source), audit,
+    };
+  }
+  return recommendation;
+}
+
 export function projectOptimization(prepared:Prepared, result:ReturnType<typeof searchOptimization>):GuestOptimizationResponse {
-  const {snapshot,revision,external,source} = prepared;
+  const {revision,external} = prepared;
   const {recommendation:r,tree,search} = result;
   const missing = new Set<string>();
   let applicabilityUncertain = 0;
@@ -84,14 +96,7 @@ export function projectOptimization(prepared:Prepared, result:ReturnType<typeof 
     const [from,to] = pair.split(">");
     return {from:external(from!),to:external(to!)};
   });
-  let recommendation = null;
-  if (r) {
-    const audit = projectGuest({trip:r.trip,snapshot},r.audit);
-    recommendation = {
-      selected:r.selected, omitted:r.omitted, priority:r.priority, upperCostPaise:r.upperCost,
-      upperReturn:audit.returnAt?.[1], journeys:r.trip.legs.map(source), audit,
-    };
-  }
+  const recommendation=projectChoice(prepared,r);
   const {constructed,...counts} = search;
   return guestOptimizationResponse.parse({
     optimizationVersion:result.version, revision, status:result.status, mandatory:result.mandatory,
@@ -108,4 +113,28 @@ export function previewGuestOptimization(raw:unknown, asOf:string):GuestOptimiza
 export function previewValidatedGuestOptimization(input:GuestOptimizationRequest, asOf:string):GuestOptimizationResponse {
   const prepared = prepareOptimization(bindValidated(input),asOf);
   return projectOptimization(prepared,searchOptimization(prepared));
+}
+
+const sequencePolicy={algorithm:"bounded",nodeLimit:2048,optimizationVersion:"sequence-1",
+  auditVersion:RULES_VERSION,inputVersion:"guest-1"} as const;
+
+// Only the strict sequence schema may supply this input. All visits remain mandatory.
+export function previewValidatedSequence(input:GuestSequenceRequest,asOf:string) {
+  const {itinerary,originalDepartures,permissions,alternatives}=input;
+  const ids=itinerary.stops.map(s=>s.id);
+  const rank=(id:string)=>ids.indexOf(id);
+  permissions.sort(([a,b],[c,d])=>rank(a)-rank(c) || rank(b)-rank(d));
+  alternatives.sort((a,b)=>rank(a.from)-rank(b.from) || rank(a.to)-rank(b.to));
+  const revision="sequence-v1:"+fingerprint({input,policy:sequencePolicy});
+  const prepared=prepareOptimization({input:{itinerary,originalDepartures,alternatives,optional:[]},revision},asOf);
+  const result=boundedSequence(prepared.shortlist,prepared.snapshot,permissions,{nodeLimit:sequencePolicy.nodeLimit});
+  return guestSequenceResponse.parse({
+    optimizationVersion:sequencePolicy.optimizationVersion,revision,status:result.status,mandatory:ids,
+    search:{...result.search,applicabilityUncertain:result.applicabilityUncertain},
+    encounteredMissing:result.missingEdges.map(key=>{
+      const [from,to]=key.split(">");
+      return {from:prepared.external(from!),to:prepared.external(to!)};
+    }),
+    suppliedUnknown:prepared.suppliedUnknown,recommendation:projectChoice(prepared,result.recommendation),
+  });
 }

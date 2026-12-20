@@ -27,7 +27,8 @@ export function fail(res: Response, code: Code, field?: string) {
   if (res.destroyed || res.writableEnded) return;
   if (res.headersSent) { res.destroy(); return; }
   const [status, defaultMessage] = errors[code];
-  const message = code === "BODY_TOO_LARGE" && res.locals.operation === "optimization"
+  const message = code === "BODY_TOO_LARGE" && res.locals.operation === "sequence"
+    ? "Request body exceeds 40 KiB." : code === "BODY_TOO_LARGE" && res.locals.operation === "optimization"
     ? "Request body exceeds 24 KiB." : defaultMessage;
   const path = field ? { path: field } : code === "INVALID_VERSION" ? { path: "version" } : {};
   res.status(status).json(apiError.parse({ code, message, requestId: res.locals.requestId, ...path }));

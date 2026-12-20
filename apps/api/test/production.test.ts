@@ -9,7 +9,7 @@ import { createApp } from "../src/app.js";
 import { poolSettings, preflight } from "../src/catalogue/hosted.js";
 import { address, ingressGuard, productionConfig, webAssets } from "../src/production.js";
 import { asOf, example } from "./repair.fixture.js";
-import { selection } from "./optimization.fixture.js";
+import { selection, sequencing } from "./optimization.fixture.js";
 
 const env = {
   NODE_ENV:"production", PORT:"12345", RENDER_EXTERNAL_URL:"https://preview.example",
@@ -192,4 +192,17 @@ it("keeps guest startup available on SQLSTATE 53000 without retrying or disclosi
     expect(end).not.toHaveBeenCalled();
     expect(warning).toHaveBeenCalledExactlyOnceWith("Database temporarily unavailable [capacity]. Guest tools only.");
   } finally { warning.mockRestore(); }
+});
+
+it("protects sequencing behind the same ingress, authentication and global admission",async()=>{
+  const http=request(createApp({ingress,ready,log,guestClock:()=>asOf}));
+  const path="/api/v1/guest-sequences";
+  const data=sequencing();
+  await http.post(path).set(edge).unset("Authorization").send(data).expect(401);
+  await http.post(path).set(edge).set("Origin","https://evil.example").send(data).expect(400);
+  for (let i=0;i<=10;i++) {
+    const ip="192.0.2."+(i+1);
+    await http.post(path).set(edge).set("CF-Connecting-IP",ip).set("X-Forwarded-For",ip)
+      .send(data).expect(i===10 ? 429 : 200);
+  }
 });

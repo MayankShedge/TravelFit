@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { journeyCoverage, type GuestOptimizationRequest } from "../src/index.js";
+import { guestSequenceRequest, sequenceConnections, type Movement, journeyCoverage, type GuestOptimizationRequest } from "../src/index.js";
 import { example } from "./example.js";
 
 const {version, ...base} = example;
@@ -88,4 +88,31 @@ it("matches all eight-stop mandatory/optional patterns and never exceeds 28 shor
     maximum = Math.max(maximum, rows.length);
   }
   expect(maximum).toBe(28);
+});
+
+it("requires a complete assignment before suggesting a directed sequencing leg",()=>{
+  const ids=["A","B","C","D"];
+  const moves:Movement[]=[["B","A"]];
+  expect(sequenceConnections(ids,moves)).toEqual([]);
+  moves.push(["A","B"]);
+  expect(sequenceConnections(ids,moves)).toEqual([
+    {from:"@origin",to:"B"},{from:"A",to:"C"},{from:"B",to:"A"}]);
+  moves.push(["C","B"]);
+  expect(sequenceConnections(ids,moves)).toHaveLength(3);
+});
+
+it("rejects ungranted edges, duplicates, optional selection and resource overrides",()=>{
+  const {optional,...base}=request([]);
+  const data={...base,permissions:[["A","B"],["B","A"]]};
+  const leg={from:"B",to:"A",departures:window,duration:[0,0],costPaise:null};
+  expect(guestSequenceRequest.parse({...data,alternatives:[leg]}).alternatives[0]).toEqual(leg);
+  for (const patch of [{optional},{nodeLimit:999},{permissions:[["A","A"]]},{permissions:[["A","X"]]},
+    {permissions:[["A","B"],["A","B"]]},{alternatives:[leg,leg]},
+    {alternatives:[{...leg,from:"C"}]},{alternatives:[{...leg,from:"A",to:"B"}]},
+    {originalDepartures:[]}]) expect(guestSequenceRequest.safeParse({...data,...patch}).success).toBe(false);
+});
+
+it("finds all 63 new directed connections at eight unlocked visits",()=>{
+  const ids=Array.from("ABCDEFGH");
+  expect(sequenceConnections(ids,ids.flatMap(a=>ids.filter(b=>b!==a).map((b):Movement=>[a,b])))).toHaveLength(63);
 });

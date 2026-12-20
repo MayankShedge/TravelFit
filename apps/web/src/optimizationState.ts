@@ -1,4 +1,5 @@
-import { guestOptimizationRequest, journeyCoverage, type GuestAuditRequest, type GuestAuditResponse,
+import { guestSequenceRequest, sequenceConnections, type Movement, type GuestSequenceRequest, type GuestSequenceResponse,
+  guestOptimizationRequest, journeyCoverage, type GuestAuditRequest, type GuestAuditResponse,
   type GuestOptimizationRequest, type GuestOptimizationResponse } from "@travelfit/contracts";
 import { estimate, route, type Draft, type Estimate } from "./draft";
 import { estimateReaders, validate, type Errors } from "./validate";
@@ -39,10 +40,38 @@ export function retainedOptions(options:Options, before:Draft, next:Draft):Optio
   return { priorities:revised(options,before,next).priorities, windows, shortcuts:[] };
 }
 
-export function submission(itinerary:GuestAuditRequest,draft:Draft,options:Options) {
+function readEstimates(itinerary:GuestAuditRequest,draft:Draft,options:Options) {
   const errors:Errors={};
   const {range}=estimateReaders(errors);
   const dated=(w?:Window)=>w?.map(t=>itinerary.date+"T"+t+"+05:30");
+  const originalDepartures=draft.journeys.map(j=>dated(options.windows[j.key]));
+  const alternatives=options.shortcuts.map(({from,to,window,minutes,fare},i)=>({
+    from,to,departures:dated(window),duration:range("alt"+i+".time",minutes,"min"),
+    costPaise:range("alt"+i+".fare",fare,"₹"),
+  }));
+  return {originalDepartures,alternatives,errors};
+}
+
+export function sequenceSubmission(itinerary:GuestAuditRequest,draft:Draft,options:Options,permissions:Movement[]) {
+  const {originalDepartures,alternatives,errors}=readEstimates(itinerary,draft,options);
+  const parsed=guestSequenceRequest.safeParse({itinerary,permissions,originalDepartures,alternatives});
+  const request=parsed.success && !Object.keys(errors).length ? parsed.data : undefined;
+  const pairs=sequenceConnections(itinerary.stops.map(s=>s.id),permissions);
+  const byPair=new Map(pairs.map(pair=>{
+    const i=alternatives.findIndex(a=>pairKey(a)===pairKey(pair));
+    const item=alternatives[i];
+    const valid=item?.departures?.every(Boolean) && item.departures[0]!<=item.departures[1]! &&
+      options.shortcuts[i]!.window.every(Boolean) && !Object.keys(errors).some(k=>k.startsWith("alt"+i+"."));
+    const status:"missing"|"supplied"|"incomplete"=!item ? "missing" : valid && item.duration && item.costPaise ? "supplied" : "incomplete";
+    return [pairKey(pair),{...pair,status,duration:item?.duration,costPaise:item?.costPaise}];
+  }));
+  const missing=pairs.filter(pair=>byPair.get(pairKey(pair))?.status==="missing");
+  const supplied=[...byPair.values()].filter(row=>row.status==="supplied").length;
+  return {errors,request,missing,byPair,supplied,incomplete:pairs.length-missing.length-supplied};
+}
+
+export function submission(itinerary:GuestAuditRequest,draft:Draft,options:Options) {
+  const {originalDepartures,alternatives,errors}=readEstimates(itinerary,draft,options);
   const optional=itinerary.stops.flatMap(({id})=>{
     const priority=options.priorities[id];
     if (priority===undefined) return [];
@@ -50,11 +79,6 @@ export function submission(itinerary:GuestAuditRequest,draft:Draft,options:Optio
     return [{id,priority:Number(priority)}];
   });
   if (optional.length===itinerary.stops.length) errors.required="Keep at least one mandatory visit.";
-  const originalDepartures=draft.journeys.map(j=>dated(options.windows[j.key]));
-  const alternatives=options.shortcuts.map(({from,to,window,minutes,fare},i)=>({
-    from,to,departures:dated(window),duration:range("alt"+i+".time",minutes,"min"),
-    costPaise:range("alt"+i+".fare",fare,"₹"),
-  }));
   const input={itinerary,optional,originalDepartures,alternatives};
   const parsed=guestOptimizationRequest.safeParse(input);
   const request=parsed.success && !Object.keys(errors).length ? parsed.data : undefined;
@@ -84,14 +108,23 @@ const display=(pair:[number,number],scale=1)=>estimate(String(pair[0]/scale),
   pair[0]===pair[1] ? "" : String(pair[1]/scale));
 
 // Check the server selection against this exact submission before rendering or applying it.
-export function reconstruct(draft:Draft,input:GuestOptimizationRequest,result:GuestOptimizationResponse) {
-  const {itinerary,optional,alternatives,originalDepartures}=input;
+export function reconstruct(draft:Draft,input:GuestOptimizationRequest|GuestSequenceRequest,result:GuestOptimizationResponse|GuestSequenceResponse) {
+  const {itinerary,alternatives,originalDepartures}=input;
+  const sequencing="permissions" in input;
+  if (sequencing!==(result.optimizationVersion==="sequence-1")) throw Error("Mode mismatch");
+  const optional=sequencing ? [] : input.optional;
   const path=points(itinerary);
   const mandatory=itinerary.stops.filter(s=>!optional.some(p=>p.id===s.id)).map(s=>s.id);
   if (!same(validate(draft).request,itinerary) || !same(mandatory,result.mandatory)) throw Error("Draft mismatch");
   const r=result.recommendation;
   if (!r) return;
-  const visits=draft.visits.filter(v=>r.selected.includes(v.id));
+  const indexes=r.selected.map(id=>draft.visits.findIndex(v=>v.id===id));
+  if (sequencing && (indexes.length!==draft.visits.length || indexes.some((i,slot)=>
+    i<0 || (i!==slot && !input.permissions.some(([id,to])=>id===r.selected[slot] && to===itinerary.stops[slot]!.id))))) {
+    throw Error("Unauthorized movement");
+  }
+  const visits=sequencing ? indexes.map((i,slot)=>({...draft.visits[i]!,start:draft.visits[slot]!.start}))
+    : draft.visits.filter(v=>r.selected.includes(v.id));
   const omitted=draft.visits.filter(v=>!r.selected.includes(v.id)).map(v=>v.id);
   const score=optional.reduce((sum,p)=>sum+(r.selected.includes(p.id)?p.priority:0),0);
   if (!same(visits.map(v=>v.id),r.selected) || !same(omitted,r.omitted) || score!==r.priority ||
@@ -103,12 +136,14 @@ export function reconstruct(draft:Draft,input:GuestOptimizationRequest,result:Gu
     const original=path[index+1]===to;
     const edge=original ? {...itinerary.legs[index],departures:originalDepartures[index]} :
       alternatives.find(e=>e.from===from && e.to===to);
-    if (!edge || source!==(original?"original":"alternative") || !same(edge.departures,departures) ||
+    if (!edge || !("duration" in edge) || source!==(original?"original":"alternative") || !same(edge.departures,departures) ||
       !same(edge.duration,duration) || !same(edge.costPaise,costPaise)) throw Error("Journey mismatch");
     return {key:next.journeys[i]!.key,minutes:display(duration),fare:display(costPaise,100),confirmed:{source,departures}};
   });
   const request=validate(next).request;
-  if (!request || !("mode" in request) || !same(request.stops,itinerary.stops.filter(s=>r.selected.includes(s.id))) ||
+  const expected=sequencing ? indexes.map((i,slot)=>({...itinerary.stops[i]!,start:itinerary.stops[slot]!.start}))
+    : itinerary.stops.filter(s=>r.selected.includes(s.id));
+  if (!request || !("mode" in request) || !same(request.stops,expected) ||
     !same(request.legs,r.journeys.map(({duration,costPaise})=>({duration,costPaise}))) ||
     r.audit.date!==request.date || r.audit.budget.capPaise!==request.capPaise ||
     r.audit.schedule.deadline!==request.deadline ||
