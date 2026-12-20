@@ -1,5 +1,5 @@
 import { test,expect,type Page } from "@playwright/test";
-import { guestAuditRequest, guestOptimizationResponse } from "@travelfit/contracts";
+import { guestAuditRequest, guestAuditResponse, guestOptimizationResponse } from "@travelfit/contracts";
 import { previewGuestOptimization } from "../../api/src/audits/optimization";
 import { auditGuest } from "../../api/src/audits/guest";
 import { asOf } from "../../api/test/repair.fixture";
@@ -13,10 +13,19 @@ const audit="**/guest-audits";
 async function capture(p:Page,file:string,selector=".optimizer") {
   if (process.env.TRAVELFIT_REVIEW) await p.locator(selector).screenshot({path:process.env.TRAVELFIT_REVIEW+"/"+file+".png"});
 }
-async function setup(p:Page, exactOutbound=false) {
+async function setup(p:Page, exactOutbound=false, repeat=false) {
   await p.goto("/");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
+  if (repeat) {
+    await p.locator(".visit").nth(2).locator("summary").first().click();
+    await field(p,"v2.name").fill("Hill garden");
+    for (const i of [2,3]) {
+      const leg=p.locator(".travel fieldset").nth(i);
+      await leg.getByLabel("Travel time (min)").fill("20");
+      await leg.getByLabel("Fare (₹)").fill("100");
+    }
+  }
   if (exactOutbound) {
     await p.locator(".travel fieldset").first().getByRole("button",{name:"Use single for Travel time"}).click();
     await p.locator(".travel fieldset").first().getByLabel("Travel time (min)").fill("150");
@@ -258,12 +267,14 @@ test("superseded preview, unavailable API and inconsistent shortcuts leave the d
   await setup(p);
   await mock(p);
   await shortcut(p);
-  for (const failure of ["offline","invalid","inconsistent"]) {
+  for (const failure of ["offline","invalid","inconsistent","reversed"]) {
     await p.route(opt,r=>{
       if (failure==="offline") return r.abort();
       if (failure==="invalid") return r.fulfill({json:{status:"proven_optimum"}});
       const json=previewGuestOptimization(r.request().postDataJSON(),asOf);
-      json.recommendation!.journeys[1]!.costPaise=[1,1];
+      const edge=json.recommendation!.journeys[1]!;
+      if (failure==="reversed") [edge.from,edge.to]=[edge.to,edge.from];
+      else edge.costPaise=[1,1];
       return r.fulfill({json});
     },{times:1});
     await preview(p).click();
@@ -297,14 +308,14 @@ test("superseded preview, unavailable API and inconsistent shortcuts leave the d
   await expect(p.locator(".visit")).toHaveCount(4);
 });
 
-for (const width of [320,1280]) test("proactive coverage and editable unknown fare at "+width,async({page:p})=>{
+async function partialShortcut(p:Page,width:number,repeat=false) {
   await p.setViewportSize({width,height:850});
   let requests=0;
   p.on("request",r=>{if(r.url().endsWith("/guest-optimizations") && r.method()==="POST") requests++;});
-  await setup(p);
+  await setup(p,false,repeat);
   const counts=p.getByRole("region",{name:"Alternative journeys"}).getByRole("status");
   await expect(counts).toHaveText("1 missing · 0 incomplete · 0 supplied");
-  await p.getByRole("button",{name:"Add shortcut 1. Hill garden → 3. Local museum"}).press("Enter");
+  await p.getByRole("button",{name:"Add shortcut 1. Hill garden → 3. "+(repeat?"Hill garden":"Local museum")}).press("Enter");
   const shortcut=p.locator(".opt-shortcut");
   const minutes=shortcut.getByLabel("Travel time (min)");
   await expect(minutes).toBeFocused();
@@ -320,6 +331,11 @@ for (const width of [320,1280]) test("proactive coverage and editable unknown fa
   await expect(shortcut).toContainText("Unknown fare");
   expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   expect(requests).toBe(0);
+  return {counts,shortcut,confirm};
+}
+
+for (const width of [320,1280]) test("proactive coverage and editable unknown fare at "+width,async({page:p})=>{
+  const {counts,shortcut,confirm}=await partialShortcut(p,width);
   await mock(p);
   const sent=p.waitForRequest(r=>r.url().endsWith("/guest-optimizations") && r.method()==="POST");
   await preview(p).click();
@@ -347,4 +363,50 @@ test("limits initial suggestions and exposes remaining directed pairs on demand"
   await add.last().click();
   await p.getByRole("button",{name:/Remove shortcut/}).click();
   await expect(p.getByRole("region",{name:"Alternative journeys"})).toBeFocused();
+});
+
+// Separate server group keeps the real per-client optimization quota intact.
+for (const width of [320,1280]) test("@coverage real partial evidence to accepted repeat visit at "+width,async({page:p})=>{
+  const {counts,shortcut,confirm}=await partialShortcut(p,width,true);
+  const post=(path:string)=>p.waitForResponse(r=>r.url().endsWith(path) && r.request().method()==="POST");
+  const compare=async()=>{
+    const pending=post("/guest-optimizations");
+    await preview(p).click();
+    const response=await pending;
+    expect(response.status()).toBe(200);
+    return guestOptimizationResponse.parse(await response.json());
+  };
+  const partial=await compare();
+  expect(partial).toMatchObject({status:"none_found",search:{complete:true,evidenceLimited:true},
+    suppliedUnknown:[{from:"v1",to:"v3",costUnknown:true,durationUnknown:false}]});
+  await expect(p.getByText("No option confirmed yet")).toBeVisible();
+  await expect(p.getByText(/Some times, costs or restrictions/)).toBeVisible();
+  await expect(p.getByText(/The search limit/)).toHaveCount(0);
+  await expect(accept(p)).toHaveCount(0);
+  await button(p,"Edit preferences").click();
+  await shortcut.getByLabel("Fare (₹)").fill("0");
+  await expect(p.getByLabel("Shortcut 1 until")).toHaveValue("");
+  await confirm();
+  await expect(counts).toHaveText("0 missing · 0 incomplete · 1 supplied");
+  const result=await compare();
+  expect(result.status).toBe("proven_optimum");
+  const proposal=result.recommendation!;
+  expect(proposal.selected).toEqual(["v1","v3","v4"]);
+  expect(proposal.journeys[1]).toMatchObject({from:"v1",to:"v3",duration:[20,30],costPaise:[0,0]});
+  await expect(p.locator(".visit")).toHaveCount(4);
+  const pending=post("/guest-audits");
+  await accept(p).press("Enter");
+  const response=await pending;
+  expect(response.status()).toBe(200);
+  const sent=guestAuditRequest.parse(response.request().postDataJSON());
+  expect(sent.stops.map(s=>s.id)).toEqual(proposal.selected);
+  expect(sent.legs[1]).toEqual({duration:[20,30],costPaise:[0,0]});
+  const fresh=guestAuditResponse.parse(await response.json());
+  expect(fresh).toEqual({...proposal.audit,asOf:fresh.asOf});
+  await expect(p.getByText(/Fresh audit complete/)).toBeVisible();
+  await expect(p.locator(".visit")).toHaveCount(3);
+  for (const [i,name] of ["Hill garden","Hill garden","Lake viewpoint"].entries()) {
+    await expect(field(p,"v"+i+".name")).toHaveValue(name);
+  }
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });

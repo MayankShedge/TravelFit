@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.2 approved · 10.3 ready for review**
+
+D145. Started clean at afba3f1. [Chrome integration](../apps/web/test/optimization.spec.ts) at 320 and 1280 px verified missing → incomplete → supplied, separate IDs for identical names, a 20–30 minute shortcut with unknown then ₹0 fare, explicit acceptance and matching fresh audit. The initial test confused row position with visit ID after removal. Corrected the assertion. Reverse responses, mandatory changes, stale edits and departure-window checks passed. No production defect found.
+
+Six repair outcomes share one correct relative same-origin expectation. Added explicit origin omission and redirect/header checks. Removed harness authorization injection. One consolidated run passed TypeScript, production build, 723 cases (38 contracts, 180 engine, 339 API including production security, 59 web, 54 DB, 53 Chrome), plus four repeated compiled Chrome cases with browser authentication. Three checksums matched in each local DB, runtime restrictions passed and dev stayed empty. No hosted operations. [9.8A security gates](DEPLOYMENT.md#restricted-deployment--20-december-2026) remain open. Await 10.3 review before any stretch work.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.1 approved · 10.2 ready for review**
 
 D144. Clean start at 3c697b0. [Proactive shortcut estimates](LLD.md#proactive-shortcut-estimates) implemented locally. Workspace typecheck, 38 contract tests, 57 web tests and 12 local Chrome optimizer cases passed, including 320/1280 px proactive entry. Six repair cases initially expected the old relative credential policy. Corrected the shared test assertion to same-origin without changing the client. Retried browser launcher with workspace Vite on PATH. No deployed changes or security sign-off. Public release gated. Await owner review before Task 10.3.

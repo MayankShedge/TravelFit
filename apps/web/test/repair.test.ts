@@ -109,3 +109,15 @@ it("prevents invalid or cancelled dispatch and sanitizes network failure",async 
   await expect(api.repair(input,signal)).rejects.toMatchObject({kind:"network",message:"network"});
   expect(fetch).toHaveBeenCalledOnce();
 });
+
+it.each([["","same-origin"],["http://127.0.0.1:14318","omit"]])(
+  "scopes repair credentials for origin '%s' and refuses redirects",async (origin,credentials)=>{
+    const fetch=vi.fn().mockResolvedValue(Response.json(result));
+    vi.stubGlobal("fetch",fetch);
+    await createClient(origin).repair(input,signal);
+    expect(fetch).toHaveBeenCalledWith(origin+"/api/v1/guest-repairs",
+      expect.objectContaining({credentials,redirect:"error",cache:"no-store"}));
+    const headers=new Headers(fetch.mock.calls[0]![1].headers);
+    expect(headers.has("authorization")).toBe(false);
+    expect(headers.has("cookie")).toBe(false);
+  });

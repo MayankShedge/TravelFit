@@ -21,6 +21,5 @@ await startPreview(catalogue, {host,port}, assets, (req,res,next) => {
   req.headers["x-forwarded-proto"] = "https";
   req.headers["x-forwarded-for"] = "192.0.2.1";
   req.headers["cf-connecting-ip"] = "192.0.2.1";
-  req.headers.authorization = "Basic " + Buffer.from("preview:local-only").toString("base64");
   guard(req,res,next);
 });
