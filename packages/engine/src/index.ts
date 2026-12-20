@@ -19,3 +19,5 @@ export { sequence, type SequenceResult, type SlotPermission } from "./sequence.j
 export { boundedSequence, type BoundedSequenceResult } from "./bounded-sequence.js";
 export { tripCalendar, type DayOffset } from "./domain/calendar.js";
 export { advance } from "./domain/time.js";
+export { auditMultiDay, type MultiDayFinding } from "./multi-day.js";
+export type { MultiDayPlan } from "./multi-day-input.js";

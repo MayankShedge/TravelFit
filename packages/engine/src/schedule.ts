@@ -43,25 +43,25 @@ export interface ScheduleResult {
 }
 
 // After a gap the lower bound can still prove lateness, but cannot predict an arrival.
-interface Time {
+export interface Time {
   readonly earliest: EpochMinute;
   readonly range: Range | null;
 }
 
-function after(time: Time, duration: Span<Minutes> | null): Time {
+export function after(time: Time, duration: Span<Minutes> | null): Time {
   if (duration === null) return { earliest: time.earliest, range: null };
   if (time.range === null) return { earliest: addMinutes(time.earliest, duration[0]), range: null };
   const range = advance(time.range, duration);
   return { earliest: range[0], range };
 }
 
-function finishVisit(start: Time, duration: Span<Minutes> | null): Time {
+export function finishVisit(start: Time, duration: Span<Minutes> | null): Time {
   // A visit occupies at least one minute, even when its actual length is missing.
   if (duration === null) return { earliest: addMinutes(start.earliest, minutes(1)), range: null };
   return after(start, duration);
 }
 
-function waitUntil(arrival: Time, planned: EpochMinute, opening?: EpochMinute): Time {
+export function waitUntil(arrival: Time, planned: EpochMinute, opening?: EpochMinute): Time {
   const limit = Math.max(planned, opening ?? planned);
   const earliest = epochMinute(Math.max(arrival.earliest, limit));
   const range = arrival.range && span(earliest, epochMinute(Math.max(arrival.range[1], limit)));

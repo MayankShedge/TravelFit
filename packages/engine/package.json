@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretypecheck": "npm run build -w @travelfit/contracts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "pretest": "npm run build -w @travelfit/contracts",
     "test": "vitest run"
   },
   "devDependencies": {

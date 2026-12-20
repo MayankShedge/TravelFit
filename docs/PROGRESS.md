@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.7A approved · 10.7B ready for review**
+
+D151. Clean start at e9bd082. [Deterministic multi-day auditor](LLD.md#deterministic-multi-day-audit) checks dated visits, directed legs, overnight commitments, daily and cumulative costs and final return. Engine-only structural input keeps schema dependencies out of production engine code. Parse through the immutable contract before evaluation. Workspace typecheck and 329 distinct cases passed (231 engine including 20 new, 48 contract, 50 existing guest/repair/optimization service tests). The 20 new tests also passed under America/Los_Angeles. No release suite, database, API exposure, UI or hosted operations. Hosted sequencing acceptance pending. Await owner review before 10.8.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.7A ready for review**
 
 D150. Clean start at c268015. Owner reports sequencing deployed. Hosted functional and security verification pending. [Temporal foundation](LLD.md#multi-day-temporal-foundation) adds a deterministic Kolkata calendar and immutable multi-day-1 contract. No evaluator, routes, UI, DB or deployment changes. Workspace TypeScript and 299 distinct tests passed (211 engine, 48 contracts, 24 guest/optimization service, 16 audit HTTP). Sandbox denied the initial loopback listener. HTTP tests passed with loopback access. Five calendar tests also passed under America/Los_Angeles. No full release run. Await 10.7A review and approval of 10.7B including day-of-charge rules.

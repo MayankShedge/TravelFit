@@ -65,8 +65,12 @@ export function readBounds({ path, cost }: Expense): Span<Paise> | undefined {
 }
 
 export function evaluateBudget(input: BudgetInput): BudgetResult {
+  return evaluateScope(input,paise(input.capPaise));
+}
+
+// The single-day entry point still requires a cap. Multi-day ledgers can lack one.
+export function evaluateScope<T extends Paise | null>(input: Omit<BudgetInput,"capPaise">, capPaise:T) {
   const { expenses, collectionComplete } = input;
-  const capPaise = paise(input.capPaise);
   if (!Array.isArray(expenses) || typeof collectionComplete !== "boolean") {
     throw new TypeError("Expected an expense array and explicit collection completeness");
   }
@@ -119,7 +123,9 @@ export function evaluateBudget(input: BudgetInput): BudgetResult {
   const costComplete = listed && knownExpenseCount === expenses.length;
   let verdict: BudgetResult["verdict"] = costComplete ? "meets_checked" : "needs_confirmation";
   // All expenses are non-negative, so missing prices cannot undo an overrun.
-  if (min > capPaise) {
+  if (capPaise === null) {
+    verdict = "needs_confirmation";
+  } else if (min > capPaise) {
     verdict = "conflict";
     const overrunPaise = paise(min - capPaise);
     record({
