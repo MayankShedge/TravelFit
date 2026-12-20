@@ -1,8 +1,12 @@
 # TravelFit session handoff
 
-**20 December 2026 · Restricted deployment complete · hosted acceptance pending**
+**20 December 2026 · 9.8A owner functional acceptance · 10.1 ready for review**
 
-D141. Owner reports 407fa3e deployed, Docker build, Neon startup, liveness and frontend access successful. [Pending checks](DEPLOYMENT.md#restricted-deployment--20-december-2026). [Phase 10 proposal](ROADMAP.md#proposed-phase-10--approval-pending) awaits approval. Source and documentation review only. No hosted requests, setup or test reruns. Public launch blocked.
+D142–D143. Started clean at 2788550. [Coverage helper](LLD.md#directed-journey-coverage) and five new tests. Workspace typecheck and 77 tests passed (38 contracts, 24 engine optimization, 8 API service, 7 web optimization). No HTTP, DB, browser or hosted reruns. Independent [security and case checks](DEPLOYMENT.md#restricted-deployment--20-december-2026) remain open. Public release gated. Await review before 10.2 UI integration.
+
+### Previous checkpoint
+
+D141. Owner reports 407fa3e deployed, Docker build, Neon startup, liveness and frontend access successful. [Pending checks](DEPLOYMENT.md#restricted-deployment--20-december-2026). Phase 10 subsequently approved. Source and documentation review only. No hosted requests, setup or test reruns. Public launch blocked.
 
 ### Earlier Render preparation
 

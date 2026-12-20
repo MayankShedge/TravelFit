@@ -266,6 +266,47 @@ export const guestOptimizationRequest = z.strictObject({
 });
 export type GuestOptimizationRequest = z.infer<typeof guestOptimizationRequest>;
 
+type Shortcut = GuestOptimizationRequest["alternatives"][number];
+export type JourneyCoverage = Readonly<z.infer<typeof connection> & { skippedCount: number } & (
+  | { status: "missing" }
+  | (Pick<Shortcut, "departures"> & (
+    | { status: "incomplete"; duration: Shortcut["duration"]; costPaise: Shortcut["costPaise"] }
+    | { status: "supplied"; duration: NonNullable<Shortcut["duration"]>; costPaise: NonNullable<Shortcut["costPaise"]> }
+  ))
+)>;
+
+// Structural coverage only. The optimizer checks actual departure intervals after audit.
+// Each shortcut has a witness: omit exactly the intervening optional occurrences.
+export function journeyCoverage(raw: unknown): readonly JourneyCoverage[] {
+  const { itinerary, optional, alternatives } = guestOptimizationRequest.parse(raw);
+  const path = ["@origin", ...itinerary.stops.map(stop => stop.id), "@return"];
+  const removable = new Set(optional.map(item => item.id));
+  // The occurrence ID grammar excludes ">" and the two reserved anchors.
+  const evidence = new Map(alternatives.map(item => [item.from + ">" + item.to, item]));
+  const result: JourneyCoverage[] = [];
+  for (let i = 0; i + 2 < path.length; i++) {
+    const from = path[i]!;
+    for (let j = i + 2; j < path.length; j++) {
+      // A mandatory destination is allowed, but nothing may jump over it.
+      if (!removable.has(path[j - 1]!)) break;
+      const to = path[j]!;
+      const pair = { from, to, skippedCount: j - i - 1 };
+      const item = evidence.get(from + ">" + to);
+      if (!item) {
+        result.push({ ...pair, status: "missing" });
+        continue;
+      }
+      const { departures, duration, costPaise } = item;
+      if (duration === null || costPaise === null) {
+        result.push({ ...pair, status: "incomplete", departures, duration, costPaise });
+      } else {
+        result.push({ ...pair, status: "supplied", departures, duration, costPaise });
+      }
+    }
+  }
+  return result;
+}
+
 const subsetCount = z.int().min(0).max(128);
 const optimizationSearch = z.strictObject({
   nodeLimit: z.literal(255), visited: z.int().min(1).max(255),

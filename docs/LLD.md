@@ -682,3 +682,11 @@ Counts include visible input, select and button elements. Optional range buttons
 
 20 December 2026 · SQLSTATE 53000 joins the temporary startup allowlist. No immediate retry. Database access still requires session validation. [PG18 first-install review](../db/preview/README.md).
 Console migration uses neondb_owner session and NOLOGIN migrator current role. Embedded SHA-256 checked again inside PostgreSQL. Runtime TLS unchanged.
+
+### Directed journey coverage
+
+Task 10.1 · [journeyCoverage](../packages/contracts/src/index.ts) parses the existing guest optimization request and returns a detached inventory of potential shortcuts in path order. For each origin or stop, advance over consecutive optional occurrences. Emit the next endpoint after each omission and stop at a mandatory barrier. Each emitted pair can occur by omitting exactly that run. Every eligible shortcut must omit such a run. Original adjacent legs are already present in the request.
+
+Missing means no directed record. Incomplete means null duration or fare. Supplied means both ranges are present, including zero. Preserve exact dated intervals. A supplied shortcut can still be inapplicable after projecting departure and break bounds. The engine alone decides feasibility and proof status. No wire changes.
+
+For n stops, m submitted shortcuts and k returned pairs, the scan with ID and edge maps takes expected O(n+m+k) time and space, k ≤ 28. Existing validation can additionally scan n stops per submitted shortcut. [Tests](../packages/contracts/test/coverage.test.ts) compare against retained subsets across all valid eight-stop masks.
