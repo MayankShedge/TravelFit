@@ -198,3 +198,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D143 | Owner confirms authenticated hosted functional use. No independent ingress, quota isolation or security acceptance implied. Public access stays gated. |
 | D144 | Owner approved 10.1 at 3c697b0 and authorized 10.2 frontend coverage only. No routing, reordering, multi-day work or deployment. |
 | D145 | Owner approved 10.2 at afba3f1 and authorized local 10.3 integration verification. No 10.4, deployment or public release approval. |
+| D146 | Owner approved 10.3 at 8976969, closing the local Christmas milestone. Authorized 10.4 engine-only exhaustive fixed-slot sequencing for up to four mandatory occurrences. 10.5 and public exposure remain out of scope. |

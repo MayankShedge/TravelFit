@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.3 approved · 10.4 ready for review**
+
+D146. Clean start at 8976969. [Engine-only sequencing](LLD.md#fixed-slot-sequencing-baseline) enumerates authorized assignments to fixed starts and reuses the ordered evaluator and comparator. All 194 engine tests passed including 14 new cases and all 24 fully permitted four-visit orders. Workspace TypeScript passed. No API, browser, DB, full release or hosted reruns. Public release remains gated. Await owner review before 10.5.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.2 approved · 10.3 ready for review**
 
 D145. Started clean at afba3f1. [Chrome integration](../apps/web/test/optimization.spec.ts) at 320 and 1280 px verified missing → incomplete → supplied, separate IDs for identical names, a 20–30 minute shortcut with unknown then ₹0 fare, explicit acceptance and matching fresh audit. The initial test confused row position with visit ID after removal. Corrected the assertion. Reverse responses, mandatory changes, stale edits and departure-window checks passed. No production defect found.

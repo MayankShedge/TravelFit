@@ -18,7 +18,7 @@ export interface Selection {
   readonly ordinals: readonly number[];
 }
 
-type Trial = { readonly selected: readonly string[] } & (
+export type Trial = { readonly selected: readonly string[] } & (
   | { readonly status: "missing"; readonly edges: readonly string[] }
   | { readonly status: "uncertain"; readonly reason: "audit" | "applicability" | "objective" }
   | { readonly status: "invalid" | "infeasible" }
@@ -41,7 +41,7 @@ export type OptimizationResult = Decision & {
   | { readonly algorithm: "bounded"; readonly tree: TreeStats }
 );
 
-function better(a: Selection, b: Selection) {
+export function better(a: Selection, b: Selection) {
   if (a.priority !== b.priority) return a.priority > b.priority;
   if (a.upperCost !== b.upperCost) return a.upperCost < b.upperCost;
   if (a.upperReturn !== b.upperReturn) return a.upperReturn < b.upperReturn;
@@ -61,7 +61,7 @@ function applicable(edge: Journey, i: number, trip: Trip, result: AuditResult) {
   return end !== null && lo <= addMinutes(end[0],pause) && addMinutes(end[1],pause) <= hi;
 }
 
-function evaluate(input: Shortlist, snapshot: Snapshot, edges: ReadonlyMap<string,Journey>,
+export function evaluate(input: Shortlist, snapshot: Snapshot, edges: ReadonlyMap<string,Journey>,
   ordinals: readonly number[]): Trial {
   const rows = ordinals.map(i => input.visits[i]!);
   const selected = Object.freeze(rows.map(row => row.key));
