@@ -807,3 +807,32 @@ For compact UTF-8 JSON, allow 700 bytes per fully populated visit (100 UTF-16 na
 10.8B · [Weekend](../apps/web/src/Weekend.tsx) retains a separate in-memory draft across mode switches. [Draft conversion](../apps/web/src/weekendDraft.ts) derives consecutive local dates using UTC calendar arithmetic, combines them with IST times and validates the frozen multi-day contract. Visits have increasing occurrence IDs independent of array position. Structural edits keep only still-adjacent directed estimates and clear detached night references. Removing day three asks for confirmation.
 
 Reuse single-day estimate readers, rupee conversion, fields and operating controls. Window ends and applicable closing or entry cutoffs can explicitly cross midnight. Request identity and abort signals discard stale responses on edits. The common client validates results and checks dates, caps, ordered IDs, nights and deadline. Same-origin credentials only. [Report](../apps/web/src/WeekendReport.tsx) formats epoch minutes in IST, displays the API cumulative scope directly and links findings to inputs inside disclosures. No local re-audit. See [walkthrough](API.md#multi-day-editor-walkthrough).
+
+### Weekend sequencing
+
+10.8C · [Engine](../packages/engine/src/weekend-sequence.ts) reuses the bounded permission traversal and comparator. Each position keeps its start and each leg its planned departure. Occurrences retain fees, duration, break and dated hours. Stay intervals, charges, trip dates, caps and deadline remain unchanged. Pin both visit endpoints of each overnight journey. A missing night remains unresolved.
+
+The coverage walk memoizes used mask and last occurrence, collecting only directed pairs with a completable suffix. Reuse existing applicable windows. For changed positions needing a new quote, the editor requests one estimate covering the listed earliest through latest departures per pair. The original slot retains its original evidence. The auditor checks projected window coverage again. No reverse inference. No charge added for overnight travel.
+
+Count eligible permutations by used mask. Depth-first traversal in original ordinal order prunes only impossible assignments. Missing journeys skip the leaf. Each connected leaf runs the whole multi-day audit. Any unknown finding conservatively prevents proof even alongside a conflict. Rank fully checked plans by lowest upper trip cost, earliest upper return and lexicographic original ordinals. Original order is first. A complete search means all eligible leaves examined, including missing ones. The server reconstructs and re-audits the winner for the public DTO.
+
+For n ≤ 8, D ≤ 3, E supplied edges, B = 512 visited nodes and A audited leaves, order count is at most the product of daily factorials. Coverage is O(n³ 2ⁿ) time with linear edge lookups per transition and O(n 2ⁿ + n³) space including collected slot times. Engine time O(E + n 2ⁿ + Bn + A × audit cost), space O(E + n² + 2ⁿ + one audit). See the multi-day ledger bounds above. No audit cache by mask.
+
+[Editor](../apps/web/src/WeekendSequence.tsx) binds preview to the exact submitted input and current request. The server fingerprints canonical options, plan and policy. Any edit invalidates preview or aborts pending acceptance. [Reconstruction](../apps/web/src/weekendOrder.ts) rechecks permissions and evidence, round-trips through draft validation and compares the fresh audit before replacement. The server revision is diagnostic, not an authorization token.
+
+**Local measurements · 21 December 2026.** Apple M4 arm64, Node 24.24.0, synthetic loopback, ten sequential HTTP calls per case after warmup. Median / p95 ms (p95 is the maximum at n=10).
+
+| Case | Audited orders | HTTP ms | Max 1 ms timer gap |
+|---|---:|---:|---:|
+| Ordinary 8-visit audit | — | 0.77 / 1.69 | 1.61 |
+| 4 dense | 24 | 1.60 / 2.27 | 1.93 |
+| 8 dense | 186 | 13.18 / 14.08 | 13.99 |
+| 8 missing alternatives | 1 | 1.99 / 2.62 | 2.57 |
+
+Seven dense engine runs per budget gave medians of 11.31 ms at 512 nodes and 43.95 ms at 2,048 (751 audits). Choose 512 to reduce synchronous blocking. Both truncate 40,320 eligible orders. Mixed concurrency six, six audits plus six dense previews, all 200, median 33.81 / 39.62 ms respectively, maximum timer interval 13.59 ms. Cancellation can prevent dispatch and suppress late responses but cannot interrupt running JavaScript. Measurements are local, with no hosted throughput guarantee.
+
+```sh
+npm run build -w @travelfit/contracts
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/weekend
+node dist/weekend/apps/api/test/optimization-http.benchmark.js --weekend
+```

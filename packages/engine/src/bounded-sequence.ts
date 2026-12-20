@@ -30,6 +30,31 @@ export function boundedSequence(input: Shortlist, snapshot: Snapshot,
   const {n,mandatory,allowed,attempt}=prepareSequence(input,snapshot,permissions,MAX_OCCURRENCES);
   const candidates=mandatory.map(slot=>mandatory.map((_,i)=>i).filter(i=>allowed[i]!.has(slot)));
 
+  const outcomes={missing:0,invalid:0,uncertain:0,infeasible:0,feasible:0};
+  const missingEdges=new Set<string>();
+  let applicabilityUncertain=0;
+  const winner:{best:Selection|null}={best:null};
+  const {eligible,visited,prunedBranches,evaluated}=walkSlots(candidates,limit,order=>{
+    const trial=attempt(order);
+    if (trial.status==="missing") for (const pair of trial.edges) missingEdges.add(pair);
+    if (trial.status==="uncertain" && trial.reason==="applicability") applicabilityUncertain++;
+    outcomes[trial.status]++;
+    if (trial.status==="feasible" && (!winner.best || better(trial.choice,winner.best))) winner.best=trial.choice;
+  });
+  const {best}=winner;
+  const complete=evaluated===eligible;
+  const evidenceLimited=outcomes.missing+outcomes.uncertain>0;
+  const proof=complete && !evidenceLimited && !outcomes.invalid;
+  const search=Object.freeze({...outcomes,nodeLimit:limit,eligible,visited,prunedBranches,evaluated,
+    audits:evaluated-outcomes.missing,unvisited:eligible-evaluated,complete,evidenceLimited});
+  const summary={search,missingEdges:Object.freeze([...missingEdges]),applicabilityUncertain};
+  if (best) return Object.freeze({...summary,status:proof?"proven_optimum":"best_known",recommendation:best});
+  return Object.freeze({...summary,status:proof?"proven_infeasible":"none_found",recommendation:null});
+}
+
+// Shared bounded traversal. The callback must copy the working order if retained.
+export function walkSlots(candidates:readonly number[][], limit:number, evaluate:(order:readonly number[])=>void) {
+  const n=candidates.length;
   // Slot depth equals the number of set bits. Only permission feasibility is
   // independent of prefix order. Never cache route evidence or audits by mask.
   const counts=new Map<number,number>();
@@ -46,12 +71,8 @@ export function boundedSequence(input: Shortlist, snapshot: Snapshot,
   }
 
   const eligible=completions(0,0);
-  const outcomes={missing:0,invalid:0,uncertain:0,infeasible:0,feasible:0};
-  const missingEdges=new Set<string>();
-  let applicabilityUncertain=0;
   const order:number[]=[];
   let visited=0, prunedBranches=0, evaluated=0;
-  let best:Selection|null=null;
   function visit(mask:number) {
     visited++;
     const slot=order.length;
@@ -60,12 +81,8 @@ export function boundedSequence(input: Shortlist, snapshot: Snapshot,
       return;
     }
     if (slot===n) {
-      const trial=attempt(order);
-      if (trial.status==="missing") for (const pair of trial.edges) missingEdges.add(pair);
-      if (trial.status==="uncertain" && trial.reason==="applicability") applicabilityUncertain++;
-      outcomes[trial.status]++;
+      evaluate(order);
       evaluated++;
-      if (trial.status==="feasible" && (!best || better(trial.choice,best))) best=trial.choice;
       return;
     }
     for (const i of candidates[slot]!) {
@@ -77,12 +94,5 @@ export function boundedSequence(input: Shortlist, snapshot: Snapshot,
     }
   }
   visit(0);
-  const complete=evaluated===eligible;
-  const evidenceLimited=outcomes.missing+outcomes.uncertain>0;
-  const proof=complete && !evidenceLimited && !outcomes.invalid;
-  const search=Object.freeze({...outcomes,nodeLimit:limit,eligible,visited,prunedBranches,evaluated,
-    audits:evaluated-outcomes.missing,unvisited:eligible-evaluated,complete,evidenceLimited});
-  const summary={search,missingEdges:Object.freeze([...missingEdges]),applicabilityUncertain};
-  if (best) return Object.freeze({...summary,status:proof?"proven_optimum":"best_known",recommendation:best});
-  return Object.freeze({...summary,status:proof?"proven_infeasible":"none_found",recommendation:null});
+  return {eligible,visited,prunedBranches,evaluated};
 }

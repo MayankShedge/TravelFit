@@ -401,3 +401,15 @@ Choose **2–3 days** and **Load synthetic weekend example**. The fictional 2–
 For a manual trip, set the first date and length, then add visits in chronological order. Enter each journey at its destination or in Return journey. Expand travel details to confirm estimate applicability. For overnight travel set departure to the earlier day, then select that journey on the corresponding night. A stay uses separate start and end times and a single cost. Unknown arrangements are allowed. Blank estimates mean unknown. Enter zero for confirmed free items.
 
 Use Review links to open affected fields. Expand schedule and expense details for projected times and excluded quotes. Edits clear the report. Switching modes preserves drafts in memory until reload. After changing dates, review all dated assumptions. This workflow checks the entered order only.
+
+## Weekend sequencing preview
+
+`POST /api/v1/guest-multi-day-sequences` · [Request and response contracts](../packages/contracts/src/index.ts) · [Synthetic request builder](../packages/contracts/test/weekend.fixture.ts)
+
+Send a strict JSON object containing the audited multi-day `itinerary` (1–8 mandatory visits), `permissions` (up to 56 unique [occurrence ID, original slot occupant ID] pairs) and `alternatives` (up to 72 unique directed estimates with from, to, inclusive dated departures, duration and costPaise). Original positions are implicit. A swap needs two grants. Cross-day and committed overnight journey endpoint grants are invalid. Omit unknown connections or use null for unknown amounts or durations. No query parameters or client search settings.
+
+Preview ingress and credentials match other guest routes. Uncompressed 40 KiB including whitespace, five attempts per client per rolling minute shared with selection and single-day sequencing, ten admitted weekend previews per process per minute. Both sequencing modes share one in-flight reservation without queueing. Same three-second deadline and sanitized errors. 413 means reduce request size, 422 indicates invalid input, 429 includes Retry-After. No database calls.
+
+HTTP 200 returns version `weekend-sequence-1`, revision, status, search counters and recommendation (validated multi-day audit or null). Read the proposed order from recommendation.schedule.visits. Only complete, fully evidenced searches can report proven_optimum or proven_infeasible. best_known and none_found are qualified results. Missing counts orders without usable connections, uncertain counts audits with unresolved evidence. Check complete separately from evidenceLimited.
+
+After a multi-day audit, open **Reorder within days**, expand eligible visits, grant moves and fill alternative estimates only for windows you can support. Compare dated slots, arrivals, finishes, daily and trip costs and return estimates. **Accept order and recheck** submits the reconstructed plan to the ordinary multi-day audit. Only a matching successful response replaces the in-memory draft. No server-side acceptance or persistence.

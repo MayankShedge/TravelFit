@@ -1,3 +1,4 @@
+import { WeekendSequence } from "./WeekendSequence";
 import { useEffect, useRef, useState } from "react";
 import type { MultiDayAuditResponse } from "@travelfit/contracts";
 import { ApiFailure, type createClient } from "./client";
@@ -193,6 +194,9 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
     </div>}
     <Button disabled={busy} onClick={submit}>{busy?"Checking…":"Check multi-day trip"}</Button>
     {failure && <p role="alert" className="feedback conflict">{failure}</p>}
-    {result && <div tabIndex={-1} ref={report}><WeekendReport draft={d} result={result} focus={focus}/></div>}
+    {result && <div tabIndex={-1} ref={report}>
+      <WeekendReport draft={d} result={result} focus={focus}/>
+      <WeekendSequence draft={d} original={result} api={api} apply={(next,audit)=>{edit(next);show(audit);}}/>
+    </div>}
   </div>;
 }

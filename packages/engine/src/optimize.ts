@@ -41,7 +41,8 @@ export type OptimizationResult = Decision & {
   | { readonly algorithm: "bounded"; readonly tree: TreeStats }
 );
 
-export function better(a: Selection, b: Selection) {
+type Rank = Pick<Selection,"priority"|"upperCost"|"upperReturn"|"ordinals">;
+export function better(a: Rank, b: Rank) {
   if (a.priority !== b.priority) return a.priority > b.priority;
   if (a.upperCost !== b.upperCost) return a.upperCost < b.upperCost;
   if (a.upperReturn !== b.upperReturn) return a.upperReturn < b.upperReturn;

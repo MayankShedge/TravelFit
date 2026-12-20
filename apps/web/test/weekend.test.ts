@@ -65,3 +65,13 @@ it.each([["","same-origin"],["https://example.test","omit"]])("preserves credent
   expect(fetch).toHaveBeenCalledWith(origin+"/api/v1/guest-multi-day-audits",
     expect.objectContaining({method:"POST",credentials,redirect:"error",cache:"no-store"}));
 });
+
+it.each([["","same-origin"],["https://example.test","omit"]])("protects weekend sequencing against invalid previews for %s",async(origin,credentials)=>{
+  const fetch=vi.fn().mockResolvedValue(Response.json({status:"proven_optimum"}));
+  vi.stubGlobal("fetch",fetch);
+  const itinerary=validateWeekend(weekendExample()).request!;
+  await expect(createClient(origin).sequenceWeekend({itinerary,permissions:[],alternatives:[]},new AbortController().signal))
+    .rejects.toMatchObject({kind:"invalid"});
+  expect(fetch).toHaveBeenCalledWith(origin+"/api/v1/guest-multi-day-sequences",
+    expect.objectContaining({method:"POST",credentials,redirect:"error",cache:"no-store"}));
+});

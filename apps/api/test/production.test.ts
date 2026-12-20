@@ -216,3 +216,11 @@ it("protects multi-day audits with the preview credentials, origin and proxy pol
   await post().unset("CF-Connecting-IP").send(trip).expect(400);
   await post().set("Origin",env.RENDER_EXTERNAL_URL).send(trip).expect(200).expect("Cache-Control","private, no-store");
 });
+
+it("protects the weekend sequence route before parsing",async()=>{
+  const http=request(createApp({ingress,ready,log}));
+  const path="/api/v1/guest-multi-day-sequences";
+  await http.post(path).set(edge).unset("Authorization").send({}).expect(401);
+  await http.post(path).set(edge).set("Origin","https://evil.example").send({}).expect(400);
+  await http.post(path).set(edge).send({}).expect(422);
+});

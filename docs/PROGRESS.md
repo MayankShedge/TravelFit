@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**21 December 2026 · 10.8B approved · 10.8C ready for review**
+
+D155. Started clean at 2e95398. [Weekend sequencing](API.md#weekend-sequencing-preview) supports up to eight mandatory visits, fixed same-day slots, protected preview and explicit re-audit. [Benchmarks and limitations](LLD.md#weekend-sequencing) support the 512-node cap. Dense eight-visit search checked 186 of 40,320 orders.
+
+Workspace TypeScript, production preview build and 288 distinct targeted cases passed (104 engine, 53 contracts, 53 API, 69 web, 9 Chrome). Single-day sequencing ran separately from weekend tests. Keep isolated browser groups in 10.8D because the 10.8B combined selection/sequence run encountered shared 429s. No quota changes. Await 10.8C approval before consolidated release verification. No hosted operations. Hosted sequencing acceptance pending.
+
+### Previous checkpoint
+
 **21 December 2026 · 10.8A approved · 10.8B ready for review**
 
 D154. Started clean at b8c2578. [Multi-day guest editor and audit](API.md#multi-day-editor-walkthrough) supports two or three days, synthetic example, directed estimates, overnight choices, daily and trip totals, correction navigation, edit invalidation and 413 recovery. Drafts remain in memory. Fixed-order checks only.

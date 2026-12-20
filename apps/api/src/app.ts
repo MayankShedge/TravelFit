@@ -113,6 +113,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   if (catalogue) app.get(cataloguePath, rateGuard("catalogue", now));
 
   const auditPath = "/api/v1/audits";
+  const weekendPath = "/api/v1/guest-multi-day-sequences";
   const sequencePath = "/api/v1/guest-sequences";
   const optimizationPath = "/api/v1/guest-optimizations";
   const repairPath = "/api/v1/guest-repairs";
@@ -122,9 +123,10 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   if (audit) auditPaths.push(auditPath);
   app.post(auditPaths, rateGuard("audit", now));
 
-  // Share the pre-parser client allowance across both optimization modes.
-  app.post([optimizationPath,sequencePath], rateGuard("optimization", now));
-  app.post(sequencePath, (_req,res,next)=>{res.locals.operation="sequence"; next();});
+  // Share the pre-parser client allowance across all optimization modes.
+  app.post([optimizationPath,sequencePath,weekendPath], rateGuard("optimization", now));
+  app.post(weekendPath, (_req,res,next)=>{res.locals.weekend=true; next();});
+  app.post([sequencePath,weekendPath], (_req,res,next)=>{res.locals.operation="sequence"; next();});
   app.post(repairPath, rateGuard("repair", now));
   app.post(extractionPath, rateGuard("extraction", now));
 
@@ -155,7 +157,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   const readPaths = ["/api/v1/health/live", "/api/v1/health/ready"];
   if (references) readPaths.push(referencePath);
   if (catalogue) readPaths.push(cataloguePath);
-  app.options([...auditPaths, repairPath, optimizationPath, sequencePath, extractionPath], (req, res, next) => {
+  app.options([...auditPaths, repairPath, optimizationPath, sequencePath, weekendPath, extractionPath], (req, res, next) => {
     if (!res.hasHeader("Access-Control-Allow-Origin") || req.get("Access-Control-Request-Method") !== "POST") return next();
     res.set("Access-Control-Allow-Methods", "POST");
     res.set("Access-Control-Allow-Headers", "Content-Type");
@@ -187,7 +189,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   if (handlers.catalogue) app.post(auditPath, handlers.catalogue);
   app.post(guestPath, handlers.guest);
   app.post(multiDayPath, handlers.multiDay);
-  app.post(sequencePath, sequenceHandler(guestClock, now));
+  app.post([sequencePath,weekendPath], sequenceHandler(guestClock, now));
   app.post(optimizationPath, optimizationHandler(guestClock, now));
   app.post(repairPath, repairHandler(guestClock, now));
   if (references) app.get(referencePath, referenceHandler(references));

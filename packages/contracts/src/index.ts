@@ -1,3 +1,4 @@
+import { multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary } from "./multi-day.js";
 import { z } from "zod";
 import { catalogueId, connection, guestStop, leg, localTime, money, range, stop, times } from "./itinerary-fields.js";
 export { catalogueId } from "./itinerary-fields.js";
@@ -345,30 +346,35 @@ export function sequenceConnections(ids:string[], permissions:Movement[]) {
   const path=["@origin",...ids,"@return"];
   const original=new Set(path.slice(1).map((to,i)=>path[i]+">"+to));
   const edges=new Map<string,{from:string;to:string}>();
-  const memo=new Map<number,boolean>();
   function record(from:string,to:string) {
     const key=from+">"+to;
     if (!original.has(key)) edges.set(key,{from,to});
   }
+  visitConnections(ids,grants,record);
+  return [...edges.values()].sort((a,b)=>path.indexOf(a.from)-path.indexOf(b.from) || path.indexOf(a.to)-path.indexOf(b.to));
+}
+
+function visitConnections(ids:string[],grants:Set<string>,record:(from:string,to:string,slot:number)=>void) {
+  const path=["@origin",...ids,"@return"];
+  const memo=new Map<number,boolean>();
   function walk(mask:number,last:number,slot:number):boolean {
     const key=mask*9+last+1;
     const cached=memo.get(key);
     if (cached!==undefined) return cached;
     const from=path[last+1]!;
     let possible=slot===ids.length;
-    if (possible) record(from,"@return");
+    if (possible) record(from,"@return",slot);
     else for (const [i,id] of ids.entries()) {
       if ((mask & (1<<i)) || (i!==slot && !grants.has(id+">"+ids[slot]))) continue;
       if (walk(mask | (1<<i),i,slot+1)) {
         possible=true;
-        record(from,id);
+        record(from,id,slot);
       }
     }
     memo.set(key,possible);
     return possible;
   }
   walk(0,-1,0);
-  return [...edges.values()].sort((a,b)=>path.indexOf(a.from)-path.indexOf(b.from) || path.indexOf(a.to)-path.indexOf(b.to));
 }
 
 export const guestSequenceRequest=z.strictObject({
@@ -435,3 +441,90 @@ export const guestSequenceResponse=z.discriminatedUnion("status",[
     audit.returnAt?.[1]===r.upperReturn;
 },"Inconsistent sequence preview");
 export type GuestSequenceResponse=z.infer<typeof guestSequenceResponse>;
+
+// A committed overnight journey pins both endpoints to their original slots.
+export function weekendMoves(t:MultiDayItinerary):Movement[] {
+  if(t.stops.length>8) throw new RangeError("Weekend sequencing supports at most eight visits");
+  const pinned=new Set(t.overnights.flatMap(n=>n?.kind==="journey"?[n.from,n.to]:[]));
+  const free=t.stops.filter(s=>!pinned.has(s.id));
+  return free.flatMap(s=>free.filter(v=>s.id!==v.id && s.start.slice(0,10)===v.start.slice(0,10))
+    .map((v):Movement=>[s.id,v.id]));
+}
+
+export function weekendConnections(t:MultiDayItinerary,permissions:Movement[]) {
+  const allowed=new Set(weekendMoves(t).map(p=>p.join(">")));
+  const grants=new Set(permissions.map(p=>p.join(">")));
+  if(grants.size!==permissions.length || [...grants].some(k=>!allowed.has(k))) throw new RangeError("Invalid movement");
+  const required=new Map<string,{from:string;to:string;times:string[]}>();
+  visitConnections(t.stops.map(s=>s.id),grants,(from,to,i)=>{
+    const slot=t.legs[i]!;
+    const original=t.legs.find(l=>l.from===from && l.to===to);
+    const window=original?.departures;
+    if(slot===original || (window && window[0]<=slot.depart && slot.depart<=window[1])) return;
+    const key=from+">"+to;
+    const row=required.get(key) ?? {from,to,times:[] as string[]};
+    if(!row.times.includes(slot.depart)) row.times.push(slot.depart);
+    required.set(key,row);
+  });
+  return [...required.values()].map(row=>({...row,times:row.times.sort()}));
+}
+
+export const weekendSequenceRequest=z.strictObject({
+  itinerary:multiDayItinerary.refine(t=>t.stops.length<=8),permissions:z.array(grant).max(56),
+  alternatives:z.array(directed).max(72),
+}).refine(({itinerary:t,permissions,alternatives})=>{
+  if(t.stops.length>8 || permissions.length>56 || alternatives.length>72) return false;
+  const allowed=new Set(weekendMoves(t).map(p=>p.join(">")));
+  if(permissions.some(p=>!allowed.delete(p.join(">")))) return false;
+  const needed=new Map(weekendConnections(t,permissions).map(c=>[c.from+">"+c.to,c.times]));
+  return alternatives.every(({from,to,departures:[a,b]})=>{
+    const k=from+">"+to;
+    const dates=t.days.map(d=>d.date);
+    const first=dates.indexOf(a.slice(0,10)), last=dates.indexOf(b.slice(0,10));
+    return first>=0 && last>=first && last-first<=1 && needed.get(k)?.some(time=>a<=time && time<=b) && needed.delete(k);
+  });
+},"Invalid weekend permissions or journey evidence");
+export type WeekendSequenceRequest=z.infer<typeof weekendSequenceRequest>;
+
+// Replay from parsed guest input. The server sends only the winning order in
+// the audit, never authority to change any other commitment.
+export function weekendOrder(input:WeekendSequenceRequest,ids:string[]) {
+  const {itinerary:t,permissions,alternatives}=input;
+  if(ids.length!==t.stops.length || new Set(ids).size!==ids.length) throw new RangeError("Invalid order");
+  const stops=t.stops.map((slot,i)=>{
+    const row=t.stops.find(v=>v.id===ids[i]);
+    if(!row || (row!==slot && !permissions.some(([a,b])=>a===row.id && b===slot.id))) throw new RangeError("Locked slot");
+    return {...row,start:slot.start};
+  });
+  const route=["@origin",...ids,"@return"];
+  const legs=t.legs.map((slot,i)=>{
+    const match=(l:{from:string;to:string})=>l.from===route[i] && l.to===route[i+1];
+    const original=t.legs.find(match);
+    if(slot===original) return slot;
+    const covers=(w:readonly string[]|null)=>w && w[0]!<=slot.depart && slot.depart<=w[1]!;
+    const source=original && covers(original.departures) ? original : alternatives.find(match);
+    if(!source || !covers(source.departures)) throw new RangeError("Missing connection");
+    return {...source,depart:slot.depart};
+  });
+  return multiDayItinerary.parse({...t,stops,legs});
+}
+
+const weekendSearch=z.strictObject({
+  nodeLimit:z.literal(512),visited:z.int().min(1).max(512),eligible:z.int().min(1).max(40320),
+  evaluated:orderCount,unvisited:orderCount,prunedBranches:orderCount,audits:orderCount,missing:orderCount,
+  uncertain:orderCount,feasible:orderCount,infeasible:orderCount,complete:z.boolean(),evidenceLimited:z.boolean(),
+}).refine(s=>s.visited>=s.evaluated+s.prunedBranches && s.evaluated+s.unvisited===s.eligible &&
+  s.evaluated===s.missing+s.audits && s.audits===s.feasible+s.uncertain+s.infeasible &&
+  s.complete===(s.unvisited===0) && (s.complete || s.visited===s.nodeLimit) &&
+  s.evidenceLimited===(s.missing+s.uncertain>0));
+
+export const weekendSequenceResponse=z.strictObject({
+  version:z.literal("weekend-sequence-1"),revision:z.string().regex(/^weekend-v1:[a-f0-9]{64}$/),
+  status:z.enum(["proven_optimum","best_known","proven_infeasible","none_found"]),
+  search:weekendSearch,recommendation:multiDayAuditResponse.nullable(),
+}).refine(({search:s,status,recommendation:r})=>status.startsWith("proven_")===(s.complete && !s.evidenceLimited) &&
+  (!!r)===(s.feasible>0) && (!!r)===(status==="best_known" || status==="proven_optimum") &&
+  (!r || (r.verdict==="meets_checked" && r.schedule.verdict==="meets_checked" && r.budget.cumulative.verdict==="meets_checked" &&
+    r.budget.cumulative.costComplete && !!r.schedule.returnAt && r.schedule.returnAt[1]<=r.schedule.deadline &&
+    !r.findings.length && r.schedule.visits.length<=8 && r.budget.daily.every(d=>d.costComplete && d.verdict==="meets_checked"))));
+export type WeekendSequenceResponse=z.infer<typeof weekendSequenceResponse>;

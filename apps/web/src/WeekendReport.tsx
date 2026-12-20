@@ -34,7 +34,7 @@ function target(d:WeekendDraft,{path,code}:Finding) {
 }
 
 // Format projected epoch minutes even when a late return exceeds the selected dates.
-const time=(minute:number)=>new Date((minute+330)*60000).toISOString().replace("T"," ").split(".")[0]!.slice(0,-3);
+export const time=(minute:number)=>new Date((minute+330)*60000).toISOString().replace("T"," ").split(".")[0]!.slice(0,-3);
 
 export function WeekendReport({draft:d,result:r,focus}:{draft:WeekendDraft;result:MultiDayAuditResponse;focus:(key:string)=>void}) {
   const summary=verdicts[r.verdict];

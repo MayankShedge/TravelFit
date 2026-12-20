@@ -1,3 +1,5 @@
+import { weekendFixture } from "../../../packages/contracts/test/weekend.fixture.js";
+import { sequenceWeekend } from "../../../packages/engine/src/index.js";
 // Local only. Each scenario has fresh rolling windows, with production limits intact.
 import { cpus } from "node:os";
 import { request } from "node:http";
@@ -19,7 +21,10 @@ const impossible=selection(8);
 impossible.itinerary.deadline=at(19);
 const sparse=sequencing(8);
 sparse.alternatives=[];
+const weekend=weekendFixture(8);
 const payloads = {
+  wk4:JSON.stringify(weekendFixture(4)),wk8:JSON.stringify(weekend),
+  wkSparse:JSON.stringify({...weekend,alternatives:[]}),dayAudit:JSON.stringify(weekend.itinerary),
   seq4:JSON.stringify(sequencing(4)),seq8:JSON.stringify(sequencing(8)),seqSparse:JSON.stringify(sparse),
   audit: JSON.stringify(shortcut().itinerary),
   repair: JSON.stringify(example(4,5)),
@@ -50,7 +55,7 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
     const start = performance.now();
     const body = payloads[kind];
     const res = await new Promise<import("node:http").IncomingMessage>((resolve,reject) => {
-      const path = "/api/v1/" + (kind.startsWith("seq") ? "guest-sequences" : kind === "audit" ? "guest-audits" : kind === "repair" ? "guest-repairs" : "guest-optimizations");
+      const path = "/api/v1/" + (kind.startsWith("wk") ? "guest-multi-day-sequences" : kind==="dayAudit" ? "guest-multi-day-audits" : kind.startsWith("seq") ? "guest-sequences" : kind === "audit" ? "guest-audits" : kind === "repair" ? "guest-repairs" : "guest-optimizations");
       request({host:"127.0.0.1",port,path,method:"POST",agent:false,
         headers:{"Content-Type":"application/json","Content-Length":Buffer.byteLength(body)}},resolve)
         .on("error",reject).end(body);
@@ -60,7 +65,7 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
     const ms = performance.now()-start;
     const status = res.statusCode!;
     const data = JSON.parse(text);
-    if (status !== 429 && (status !== 200 || (kind.startsWith("seq") ? data.search?.complete!==(kind==="seq4") : kind !== "audit" && !data.search?.complete))) {
+    if (status !== 429 && (status !== 200 || (kind==="dayAudit" ? !data.budget : kind.startsWith("wk") ? data.search?.complete!==(kind==="wk4") : kind.startsWith("seq") ? data.search?.complete!==(kind==="seq4") : kind !== "audit" && !data.search?.complete))) {
       throw Error("Unexpected response " + status);
     }
     rows.push({kind,status,ms,nodes:data.search?.visited ?? 0,candidates:data.search?.audits ?? data.search?.audited ?? 0,bytes:Buffer.byteLength(text)});
@@ -101,8 +106,21 @@ async function scenario(name: string, jobs: Kind[], concurrency: number, clients
 
 console.log(process.version,process.platform,process.arch,cpus()[0]?.model);
 const repeat = (kind: Kind, n: number) => Array<Kind>(n).fill(kind);
-const kinds=Object.keys(payloads).filter(k=>!k.startsWith("seq")) as Kind[];
-if (process.argv.includes("--sequence")) {
+const kinds=Object.keys(payloads).filter(k=>!k.startsWith("seq") && !k.startsWith("wk") && k!=="dayAudit") as Kind[];
+if(process.argv.includes("--weekend")) {
+  console.log("kind status count nodes audits requestBytes responseBytes median/p95/max ms");
+  await scenario("warmup",["wk4","wk8","wkSparse"],1,1);
+  for(const limit of [512,2048]) {
+    const times=Array.from({length:7},()=>{
+      const start=performance.now();
+      const result=sequenceWeekend(weekend.itinerary,weekend.permissions,weekend.alternatives,limit);
+      return {ms:performance.now()-start,audits:result.search.audits};
+    }).sort((a,b)=>a.ms-b.ms);
+    console.log("engine median",limit,times[3]);
+  }
+  for(const kind of ["dayAudit","wk4","wk8","wkSparse"] as const) await scenario(kind,repeat(kind,10),1,2);
+  await scenario("mixed",Array.from({length:6},()=>["dayAudit","wk8"] as Kind[]).flat(),6,6);
+} else if (process.argv.includes("--sequence")) {
   console.log("kind status count nodes audits requestBytes responseBytes median/p95/max ms");
   await scenario("warmup",["seq4","seq8","seqSparse"],1,1);
   for (const kind of ["seq4","seq8","seqSparse"] as const) await scenario(kind,repeat(kind,10),1,2);

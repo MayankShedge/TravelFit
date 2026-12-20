@@ -1,7 +1,8 @@
 import type { RequestHandler } from "express";
 import { setImmediate as yieldTurn } from "node:timers/promises";
 import { fail } from "../errors.js";
-import { guestOptimizationRequest, guestSequenceRequest } from "@travelfit/contracts";
+import { previewWeekend } from "./weekend.js";
+import { guestOptimizationRequest, weekendSequenceRequest, guestSequenceRequest } from "@travelfit/contracts";
 import { previewHandler } from "./preview-handler.js";
 import { previewValidatedGuestOptimization, previewValidatedSequence } from "./optimization.js";
 
@@ -14,6 +15,7 @@ export function optimizationHandler(clock?: () => string, now?: () => number) {
 // pending close can cancel dispatch. The node budget bounds work after dispatch.
 export function sequenceHandler(clock?:()=>string,now?:()=>number):RequestHandler {
   const run=previewHandler(guestSequenceRequest,previewValidatedSequence,clock,now,10);
+  const weekend=previewHandler(weekendSequenceRequest,previewWeekend,clock,now,10);
   let busy=false;
   return async (req,res,next)=>{
     if (busy) {
@@ -23,7 +25,7 @@ export function sequenceHandler(clock?:()=>string,now?:()=>number):RequestHandle
     busy=true;
     try {
       await yieldTurn();
-      if (!res.locals.expired()) await run(req,res,next);
+      if (!res.locals.expired()) await (res.locals.weekend ? weekend : run)(req,res,next);
     } finally {
       busy=false;
     }

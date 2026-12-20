@@ -23,3 +23,7 @@
   .weekend .estimate { flex-wrap:wrap; }
   .wk-leg, .wk-stop, .weekend .estimate > * { min-width:0; }
 }
+.wk-sequence details { padding:8px 0; border-bottom:1px solid #d9e4dd; }
+.wk-sequence h3, .wk-sequence .button, .wk-comparison { margin-top:16px; }
+.wk-comparison { background:#eff6f1; border-radius:12px; padding:16px; }
+.wk-comparison > * { margin:5px 10px 5px 0; }

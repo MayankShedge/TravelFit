@@ -1,4 +1,5 @@
 import {
+  weekendSequenceRequest, weekendSequenceResponse, type WeekendSequenceRequest,
   multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary,
   referenceResponse, apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
   guestSequenceRequest, guestSequenceResponse, type GuestSequenceRequest,
@@ -34,7 +35,7 @@ function health<T extends "live" | "ready">(status: T): Validator<{ status: T }>
 }
 
 export function createClient(origin: string, timeoutMs = 5000) {
-  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: MultiDayItinerary | AuditRequest | GuestAuditRequest | GuestRepairRequest | GuestOptimizationRequest | GuestSequenceRequest) {
+  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: WeekendSequenceRequest | MultiDayItinerary | AuditRequest | GuestAuditRequest | GuestRepairRequest | GuestOptimizationRequest | GuestSequenceRequest) {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = AbortSignal.any([caller, deadline]);
     let requestId: string | undefined;
@@ -79,6 +80,9 @@ export function createClient(origin: string, timeoutMs = 5000) {
         catalogueResponse, signal);
       if (version && response.data.version !== version) throw new ApiFailure("invalid", response.requestId);
       return response;
+    },
+    async sequenceWeekend(draft: WeekendSequenceRequest, signal: AbortSignal) {
+      return request("guest-multi-day-sequences", weekendSequenceResponse, signal, weekendSequenceRequest.parse(draft));
     },
     async multiDay(draft: MultiDayItinerary, signal: AbortSignal) {
       const input = multiDayItinerary.parse(draft);
