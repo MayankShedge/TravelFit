@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**20 December 2026 · 9.8A owner functional acceptance · 10.1 ready for review**
+**20 December 2026 · 10.1 approved · 10.2 ready for review**
+
+D144. Clean start at 3c697b0. [Proactive shortcut estimates](LLD.md#proactive-shortcut-estimates) implemented locally. Workspace typecheck, 38 contract tests, 57 web tests and 12 local Chrome optimizer cases passed, including 320/1280 px proactive entry. Six repair cases initially expected the old relative credential policy. Corrected the shared test assertion to same-origin without changing the client. Retried browser launcher with workspace Vite on PATH. No deployed changes or security sign-off. Public release gated. Await owner review before Task 10.3.
+
+### Previous checkpoint
 
 D142–D143. Started clean at 2788550. [Coverage helper](LLD.md#directed-journey-coverage) and five new tests. Workspace typecheck and 77 tests passed (38 contracts, 24 engine optimization, 8 API service, 7 web optimization). No HTTP, DB, browser or hosted reruns. Independent [security and case checks](DEPLOYMENT.md#restricted-deployment--20-december-2026) remain open. Public release gated. Await review before 10.2 UI integration.
 

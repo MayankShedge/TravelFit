@@ -149,3 +149,37 @@ it("replays repeated places with distinct outward, shortcut and return costs thr
   options.shortcuts[1]!.minutes=estimate("46");
   expect(pick()).toEqual(["v1","v2"]);
 });
+
+it("shows single skips first and keeps incomplete drafts out of the submitted request",()=>{
+  const {trip,draft,settings}=fixture();
+  settings.priorities.v3="2";
+  settings.shortcuts=[];
+  const coverage=()=>submission(trip,draft,settings);
+  expect(coverage().missing.map(m=>[m.from,m.to])).toEqual([["v1","v3"],["v2","v4"],["v1","v4"]]);
+  expect(coverage().request?.alternatives).toEqual([]);
+  settings.shortcuts.push({from:"v1",to:"v3",minutes:estimate("0","30"),fare:estimate("0"),window:["09:00","10:00"]},
+    {from:"v2",to:"v4",minutes:estimate(),fare:estimate(),window:["",""]});
+  const pending=coverage();
+  expect(pending.request).toBeUndefined();
+  expect(pending.missing.map(m=>m.to)).toEqual(["v4"]);
+  expect(pending).toMatchObject({incomplete:1,supplied:1});
+  expect(pending.byPair.get("v1>v3")).toMatchObject({status:"supplied",duration:[0,30],costPaise:[0,0]});
+  settings.shortcuts[1]!.window=["11:00","11:00"];
+  expect(coverage().request?.alternatives[1]).toMatchObject({duration:null,costPaise:null});
+  expect(coverage().byPair.get("v2>v4")?.status).toBe("incomplete");
+  settings.shortcuts[1]!.fare=estimate("3","1");
+  expect(coverage().request).toBeUndefined();
+  expect(coverage()).toMatchObject({supplied:1,incomplete:1});
+});
+
+it("recomputes shortcut direction by occurrence after a route change",()=>{
+  const {draft,settings}=fixture();
+  const next=move(draft,1,1);
+  const options=revised(settings,draft,next);
+  const trip=guestAuditRequest.parse(validate(next).request);
+  expect(submission(trip,next,options).byPair.size).toBe(0);
+  options.windows=Object.fromEntries(next.journeys.map(j=>[j.key,["06:30","19:00"]]));
+  const result=submission(trip,next,options);
+  expect(result.missing).toEqual([{from:"v3",to:"v4",skippedCount:1,status:"missing"}]);
+  expect(result.byPair.has("v1>v3")).toBe(false);
+});

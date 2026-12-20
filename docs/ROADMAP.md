@@ -142,7 +142,7 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 ## Phase 10 · approved
 
-9.8A owner functional acceptance recorded. [Independent checks](DEPLOYMENT.md#restricted-deployment--20-december-2026) remain open. [10.1 coverage](LLD.md#directed-journey-coverage) implemented for review. 10.2 and 10.3 committed, 10.4 stretch. No subsequent implementation started.
+9.8A owner functional acceptance recorded. [Independent checks](DEPLOYMENT.md#restricted-deployment--20-december-2026) remain open. [10.1 coverage](LLD.md#directed-journey-coverage) approved at 3c697b0. [10.2 frontend](LLD.md#proactive-shortcut-estimates) ready for review. 10.3 pending, 10.4 stretch.
 
 20 December review. [Ordered search](../packages/engine/src/optimize.ts) already supports greedy, exhaustive and bounded selection. [Guest service](../apps/api/src/audits/optimization.ts) uses 255 nodes, at most eight visits, mandatory retention, optional points, then lower upper cost, earlier upper return and stable order. Missing or uncertain journeys limit proofs. Budget, visit timing, opening restrictions, breaks and return are audited. Single-visit delay repair is separate. [Contract](../packages/contracts/src/index.ts) permits only same-day forward shortcuts over optional stops. [UI](../apps/web/src/Optimization.tsx) surfaces encountered gaps after preview, compares, requires acceptance and rechecks. No order search, joint retiming, per-person group caps or overnight allocation. PostGIS reference separation is not journey time. No live routing or timetables.
 

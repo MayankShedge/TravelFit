@@ -1,4 +1,4 @@
-import { guestOptimizationRequest, type GuestAuditRequest, type GuestAuditResponse,
+import { guestOptimizationRequest, journeyCoverage, type GuestAuditRequest, type GuestAuditResponse,
   type GuestOptimizationRequest, type GuestOptimizationResponse } from "@travelfit/contracts";
 import { estimate, route, type Draft, type Estimate } from "./draft";
 import { estimateReaders, validate, type Errors } from "./validate";
@@ -55,9 +55,28 @@ export function submission(itinerary:GuestAuditRequest,draft:Draft,options:Optio
     from,to,departures:dated(window),duration:range("alt"+i+".time",minutes,"min"),
     costPaise:range("alt"+i+".fare",fare,"₹"),
   }));
-  const parsed=guestOptimizationRequest.safeParse({itinerary,optional,originalDepartures,alternatives});
-  if (!parsed.success || Object.keys(errors).length) return {errors};
-  return {errors,request:parsed.data};
+  const input={itinerary,optional,originalDepartures,alternatives};
+  const parsed=guestOptimizationRequest.safeParse(input);
+  const request=parsed.success && !Object.keys(errors).length ? parsed.data : undefined;
+
+  // A partially edited row must not hide other connections or become a submitted estimate.
+  // Only the full request above can be sent or accepted.
+  const unfinished=new Set<number>();
+  if (!parsed.success) {
+    for (const {path} of parsed.error.issues) {
+      if (path[0]==="alternatives" && typeof path[1]==="number") unfinished.add(path[1]);
+    }
+  }
+  const inventory=unfinished.size ? guestOptimizationRequest.safeParse({
+    ...input,alternatives:alternatives.filter((_,i)=>!unfinished.has(i)),
+  }) : parsed;
+  const coverage=inventory.success ? journeyCoverage(inventory.data) : [];
+  const byPair=new Map(coverage.map(row=>[pairKey(row),row]));
+  const editing=new Set(options.shortcuts.map(pairKey));
+  const missing=coverage.filter(row=>row.status==="missing" && !editing.has(pairKey(row)))
+    .sort((a,b)=>a.skippedCount-b.skippedCount);
+  const supplied=coverage.filter(row=>row.status==="supplied").length;
+  return {errors,request,missing,byPair,supplied,incomplete:coverage.length-missing.length-supplied};
 }
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);

@@ -196,3 +196,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D141 | Owner confirmed restricted deployment 407fa3e. Keep access gate, ₹0 and existing architecture. Remaining acceptance and Phase 10 proposal are open. |
 | D142 | Owner approved Phase 10 roadmap. Commit to 9.8A–10.3 by Dec 24, 10.4 stretch. Only 10.1 implementation authorized this turn. |
 | D143 | Owner confirms authenticated hosted functional use. No independent ingress, quota isolation or security acceptance implied. Public access stays gated. |
+| D144 | Owner approved 10.1 at 3c697b0 and authorized 10.2 frontend coverage only. No routing, reordering, multi-day work or deployment. |

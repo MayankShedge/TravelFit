@@ -79,7 +79,7 @@ it.each(["meets_checked","partial_conflict","partial_unknown","no_target","locke
     expect((await api.repair(body,signal)).data.outcome).toBe(outcome);
     expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual(body);
     expect(fetch).toHaveBeenCalledWith("/api/v1/guest-repairs",expect.objectContaining({
-      method:"POST",cache:"no-store",credentials:"omit",
+      method:"POST",cache:"no-store",credentials:"same-origin",
     }));
   });
 

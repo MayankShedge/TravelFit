@@ -690,3 +690,9 @@ Task 10.1 · [journeyCoverage](../packages/contracts/src/index.ts) parses the ex
 Missing means no directed record. Incomplete means null duration or fare. Supplied means both ranges are present, including zero. Preserve exact dated intervals. A supplied shortcut can still be inapplicable after projecting departure and break bounds. The engine alone decides feasibility and proof status. No wire changes.
 
 For n stops, m submitted shortcuts and k returned pairs, the scan with ID and edge maps takes expected O(n+m+k) time and space, k ≤ 28. Existing validation can additionally scan n stops per submitted shortcut. [Tests](../packages/contracts/test/coverage.test.ts) compare against retained subsets across all valid eight-stop masks.
+
+### Proactive shortcut estimates
+
+[Submission](../apps/web/src/optimizationState.ts) feeds validated options to journeyCoverage. If a shortcut draft is invalid, leave that row out of the display calculation only and count the open draft as incomplete. Only the original full validation can authorize a request. No substitute timestamps or amounts. Missing journeys and valid windows with unknown fare or duration permit preview. Invalid input requires correction or removing that shortcut.
+
+[Optimizer](../apps/web/src/Optimization.tsx) derives counts on edit, lists three missing connections ordered by fewest skipped visits then path order, and places the rest in a disclosure. Keyboard focus moves to the first estimate on addition and the summary on removal. Existing estimate controls reset departure windows on change. After preview show only server-encountered gaps. Acceptance still checks revision, generation, request body, departure coverage and fresh audit.

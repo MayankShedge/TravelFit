@@ -43,3 +43,10 @@
   .opt-windows,.opt-shortcut { padding:12px; }
   .opt-leg .window-fields { grid-template-columns:1fr; }
 }
+
+.opt-coverage { border-left:3px solid var(--color-forest); padding-left:12px; }
+.opt-coverage p { margin-top:6px; font-size:14px; }
+.opt-coverage .coverage-counts { color:var(--color-forest); font-weight:650; }
+.opt-body .opt-leg > div { min-width:0; }
+.opt-suggestions .opt-leg > div { flex:1 1 210px; }
+.opt-shortcut legend { max-width:100%; }

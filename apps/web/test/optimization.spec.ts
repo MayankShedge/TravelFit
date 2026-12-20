@@ -296,3 +296,55 @@ test("superseded preview, unavailable API and inconsistent shortcuts leave the d
   await expect(field(p,"budget")).toHaveValue("3000");
   await expect(p.locator(".visit")).toHaveCount(4);
 });
+
+for (const width of [320,1280]) test("proactive coverage and editable unknown fare at "+width,async({page:p})=>{
+  await p.setViewportSize({width,height:850});
+  let requests=0;
+  p.on("request",r=>{if(r.url().endsWith("/guest-optimizations") && r.method()==="POST") requests++;});
+  await setup(p);
+  const counts=p.getByRole("region",{name:"Alternative journeys"}).getByRole("status");
+  await expect(counts).toHaveText("1 missing · 0 incomplete · 0 supplied");
+  await p.getByRole("button",{name:"Add shortcut 1. Hill garden → 3. Local museum"}).press("Enter");
+  const shortcut=p.locator(".opt-shortcut");
+  const minutes=shortcut.getByLabel("Travel time (min)");
+  await expect(minutes).toBeFocused();
+  await minutes.fill("20");
+  await shortcut.getByRole("button",{name:"Add range for Travel time"}).click();
+  await shortcut.getByLabel(/Travel time · Maximum/).fill("30");
+  const confirm=async()=>{
+    await p.getByLabel("Shortcut 1 from").fill("09:00");
+    await p.getByLabel("Shortcut 1 until").fill("10:00");
+  };
+  await confirm();
+  await expect(counts).toHaveText("0 missing · 1 incomplete · 0 supplied");
+  await expect(shortcut).toContainText("Unknown fare");
+  expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  expect(requests).toBe(0);
+  await mock(p);
+  const sent=p.waitForRequest(r=>r.url().endsWith("/guest-optimizations") && r.method()==="POST");
+  await preview(p).click();
+  expect((await sent).postDataJSON().alternatives[0]).toMatchObject({duration:[20,30],costPaise:null});
+  await button(p,"Edit preferences").click();
+  await shortcut.getByLabel("Fare (₹)").fill("0");
+  await expect(p.getByLabel("Shortcut 1 from")).toHaveValue("");
+  await confirm();
+  await expect(counts).toHaveText("0 missing · 0 incomplete · 1 supplied");
+  await p.getByLabel("Preference for 2. Cave walk").selectOption("mandatory");
+  await expect(shortcut).toHaveCount(0);
+  await expect(counts).toHaveCount(0);
+});
+
+test("limits initial suggestions and exposes remaining directed pairs on demand",async({page:p})=>{
+  await setup(p);
+  for(const name of ["1. Hill garden","3. Local museum"]) {
+    await p.getByLabel("Preference for "+name).selectOption("optional");
+    await p.getByLabel("Priority for "+name).fill("5");
+  }
+  const add=p.getByRole("button",{name:/^Add shortcut /});
+  await expect(add).toHaveCount(3);
+  await p.getByText("More missing shortcuts (3)").press("Enter");
+  await expect(add).toHaveCount(6);
+  await add.last().click();
+  await p.getByRole("button",{name:/Remove shortcut/}).click();
+  await expect(p.getByRole("region",{name:"Alternative journeys"})).toBeFocused();
+});

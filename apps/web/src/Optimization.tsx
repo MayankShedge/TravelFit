@@ -45,7 +45,6 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   const {request:trip,result:original}=audit;
   const [shared,setShared]=useState<Window>(blank);
   const [preview,setPreview]=useState<Preview>();
-  const [gaps,setGaps]=useState<Pair[]>([]);
   const [busy,setBusy]=useState<"preview"|"audit">();
   const [error,setError]=useState("");
   const [checked,setChecked]=useState(false);
@@ -76,7 +75,7 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   };
   const pair=({from,to}:Pair)=>name(from)+" → "+name(to);
   const {priorities,windows,shortcuts}=options;
-  const {errors,request}=submission(trip,draft,options);
+  const {errors,request,missing,byPair,supplied,incomplete}=submission(trip,draft,options);
   const confirmed=draft.journeys.filter(j=>valid(windows[j.key]??blank)).length;
   function invalidate() {
     cancel();
@@ -92,12 +91,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
     const next={...priorities};
     if (value===undefined) delete next[id]; else next[id]=value;
     const allowed=(p:Pair)=>relevant(path,next,p);
-    setGaps(gaps.filter(allowed));
     edit({...options,priorities:next,shortcuts:shortcuts.filter(allowed)});
   }
   function dismiss() {
     invalidate();
-    setGaps([]);
     requestAnimationFrame(()=>settings.current?.focus());
   }
   async function run(input:GuestOptimizationRequest, ticket?:Preview) {
@@ -123,7 +120,6 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
           return;
         }
         setPreview({body,result:data,revision,generation:serial});
-        setGaps(data.encounteredMissing);
         return;
       }
       // Stage changes locally. Only a current, checked replay may replace the editor state.
@@ -156,7 +152,24 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
   const r=result?.recommendation;
   const conflicts=[...new Set(original.findings.filter(f=>f.status==="conflict").map(f=>labels[f.code]??f.reason))];
   const time=(t:string)=>clock(t,trip.date);
-  const missing=gaps.filter(g=>!shortcuts.some(s=>pairKey(g)===pairKey(s)));
+  function addShortcut({from,to}:Pair) {
+    edit({...options,shortcuts:[...shortcuts,{from,to,minutes:estimate(),fare:estimate(),window:blank}]});
+    requestAnimationFrame(()=>settings.current?.querySelector<HTMLInputElement>(
+      '[data-field="alt'+shortcuts.length+'.time"]')?.focus());
+  }
+  function suggestions(rows:Pair[]) {
+    const row=(g:Pair)=><div key={pairKey(g)} className="opt-leg">
+      <div><strong>{pair(g)}</strong><p className="hint">Missing estimate</p></div>
+      <button type="button" className="outline-action" aria-label={"Add shortcut "+pair(g)}
+        onClick={()=>addShortcut(g)}>Add shortcut</button>
+    </div>;
+    return <>
+      {rows.slice(0,3).map(row)}
+      {rows.length>3 && <details><summary>More missing shortcuts ({rows.length-3})</summary>
+        {rows.slice(3).map(row)}
+      </details>}
+    </>;
+  }
   return <details className="optimizer report-block" onKeyDown={e=>{
     if (e.key==="Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
   }} onToggle={e=>{if (!e.currentTarget.open) invalidate();}}>
@@ -203,19 +216,38 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
             </div>)}
           </details>
         </div>
+        {byPair.size>0 ? <section className="opt-coverage" tabIndex={-1} aria-label="Alternative journeys">
+          <h4>Alternative journeys</h4>
+          <p role="status" className="coverage-counts">{missing.length} missing · {incomplete} incomplete · {supplied} supplied</p>
+          <p>These shortcuts let you skip optional visits. You can preview without every estimate.
+            Missing journeys or unknown values may leave some options unconfirmed.</p>
+          <p className="hint">Supplied estimates still need to cover the actual departure time.</p>
+        </section> : Object.keys(priorities).length>0 && !errors.required &&
+          <p className="hint">Set priorities and confirm original departure windows to see alternative journeys.</p>}
         {shortcuts.map((s,i)=>{
+          const row=byPair.get(pairKey(s));
+          const status=!valid(s.window) ? "Incomplete · Confirm departure window" :
+            !row ? "Check priorities and original windows" :
+            row.status==="missing" ? "Incomplete · Check estimates" :
+            row.status==="supplied" ? "Supplied" :
+              "Incomplete · Unknown "+[row.duration===null?"travel time":"",row.costPaise===null?"fare":""].filter(Boolean).join(" and ");
           const update=(patch:Partial<typeof s>)=>edit({...options,shortcuts:shortcuts.with(i,{...s,window:blank,...patch})});
           return <fieldset className="opt-shortcut" key={pairKey(s)}>
             <legend>Shortcut · {pair(s)}</legend>
+            <p className={row?.status==="supplied"?"checked":"hint"}>{status}</p>
             <p>Leave unknown estimates blank. Enter ₹0 for free travel. Changing an estimate clears its departure window.</p>
             <EstimateFields label="Travel time" unit="min" prefix={"alt"+i+".time"} value={s.minutes}
               errors={checked?errors:{}} onChange={minutes=>update({minutes})}/>
             <EstimateFields label="Fare" unit="₹" prefix={"alt"+i+".fare"} value={s.fare}
               errors={checked?errors:{}} onChange={fare=>update({fare})}/>
             <WindowFields name={"Shortcut "+(i+1)} value={s.window} onChange={window=>update({window})}/>
-            <button type="button" className="outline-action" onClick={()=>edit({...options,shortcuts:shortcuts.toSpliced(i,1)})}>Remove shortcut</button>
+            <button type="button" className="outline-action" aria-label={"Remove shortcut "+pair(s)} onClick={()=>{
+              edit({...options,shortcuts:shortcuts.toSpliced(i,1)});
+              requestAnimationFrame(()=>settings.current?.querySelector<HTMLElement>(".opt-coverage")?.focus());
+            }}>Remove shortcut</button>
           </fieldset>;
         })}
+        {missing.length>0 && <div className="opt-suggestions">{suggestions(missing)}</div>}
       </div>}
       {busy && <div className="actions"><span role="status">{busy==="audit"?"Checking the proposed trip…":"Comparing options…"}</span>
         <button type="button" className="outline-action" onClick={()=>{invalidate();requestAnimationFrame(()=>settings.current?.focus());}}>Cancel</button></div>}
@@ -255,14 +287,10 @@ export function Optimization({api,audit,draft,revision,options,change,commit}:Pr
           </details>
         </>}
       </div>}
-      {!busy && missing.length>0 && <section className="opt-warning">
+      {result && result.encounteredMissing.length>0 && <section className="opt-warning">
         <h4>Can you travel directly between these stops?</h4>
-        <p>Skipping visits changes the route. We need a separate estimate for each direct journey you want to check.</p>
-        {missing.map(g=><div key={pairKey(g)} className="opt-leg"><strong>{pair(g)}</strong>
-          <button type="button" className="outline-action" aria-label={"Add shortcut "+pair(g)} onClick={()=>{
-            edit({...options,shortcuts:[...shortcuts,{...g,minutes:estimate(),fare:estimate(),window:blank}]});
-            requestAnimationFrame(()=>settings.current?.querySelectorAll("fieldset select[data-field$='.time']")[shortcuts.length]?.closest("select")?.focus());
-          }}>Add shortcut</button></div>)}
+        <p>Skipping visits changes the route. Add estimates to check more options.</p>
+        {suggestions(result.encounteredMissing)}
       </section>}
       {!busy && <div className="actions">
         {preview ? <>
