@@ -4,7 +4,7 @@
 
 **Owner-confirmed** [TravelFit](https://travelfit-preview.onrender.com) at 407fa3e2498f40533417bdf28a6e79273934dc0f. Docker build, Neon startup, liveness and browser opening succeeded. No independent hosted rerun. Public release remains blocked.
 
-**20 December update** · Owner reports manually deploying the 10.3 improvements. Exact live revision and hosted security gates were not independently verified.
+**20 December update** · Owner reports deploying the 10.3 improvements and subsequently the sequencing release. Exact live revision, sequencing functionality and hosted security gates remain independently unverified.
 
 **9.8A functional acceptance** · Owner manually signed in with preview credentials and reports the hosted application works correctly. No independent rerun. Specific cases below remain unverified unless separately observed. Public release stays gated.
 
@@ -20,7 +20,7 @@ Before public release also verify idle suspension, quota behaviour, log privacy 
 
 ### Hosted sequencing acceptance · pending
 
-1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. Deploy reviewed application revision `4ff673bc6bb6d932d76086c4c1119324f86f4748` only after authorization. No migrations. Confirm the deployed SHA and the anonymous and authenticated health checks above.
+1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. No redeployment or migrations required for acceptance. Compare the deployed SHA with reviewed application revision `4ff673bc6bb6d932d76086c4c1119324f86f4748` or its checkpoint descendant and the anonymous and authenticated health checks above.
 2. Use fictional data. Load the custom illustrative example. Set Cave walk ticket cutoff to none, check the trip, then choose Optimize my trip → Reorder visits. Confirm all visits start locked. Grant only Hill garden → Cave walk’s slot and Cave walk → Hill garden’s slot. Confirm 06:30–19:00 for original journeys. Expect three missing estimates and no confirmed order on preview.
 3. Edit preferences. Enter Origin → Cave walk 120 min, Hill garden → Local museum 15–25 min and Cave walk → Hill garden 0 min. Set each fare to ₹0 and confirm each window 06:30–19:00 after editing. Expect ₹600 less maximum expense and unchanged draft until Accept and recheck. Verify a successful fresh audit and Cave walk, Hill garden, Local museum, Lake viewpoint at 09:00, 11:00, 13:30, 15:30.
 4. Reload the example. Add four visits named Repeated stop at 16:00, 17:00, 18:00 and 19:00. Audit, permit every other slot and confirm original windows as above. Leave alternatives missing. Expect 63 gaps, 751 of 40,320 orders examined, separate evidence and search warnings, and no acceptance. This sparse check does not measure dense CPU load.

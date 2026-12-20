@@ -202,3 +202,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D147 | Owner approved 10.4 at af67d20 and reported manually deploying the 10.3 improvements. Authorized 10.5 engine-only bounded sequencing through eight visits. Hosted verification and 10.6 integration remain separate. |
 | D148 | Owner approved 10.5 at 7efeace and authorized 10.6 guest sequencing integration. Keep selection separate, preserve hosted security boundaries and defer 10.7. The measured 2048-node local policy awaits review. |
 | D149 | Owner approved 10.6 at 4ff673b and authorized a local consolidated 10.4–10.6 checkpoint only. Hosted deployment and 10.7 remain outside this approval. |
+| D150 | Owner approved the 10.4–10.6 release checkpoint at c268015 and reports deploying sequencing to Render. Exact hosted revision, functional and security acceptance remain unverified. Authorized 10.7A temporal foundations and contracts only. |

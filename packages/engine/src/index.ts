@@ -17,3 +17,5 @@ export { optimize, type OptimizationResult, type Selection, type SelectionAlgori
 export type { NodeBudget, TreeStats } from "./bounded.js";
 export { sequence, type SequenceResult, type SlotPermission } from "./sequence.js";
 export { boundedSequence, type BoundedSequenceResult } from "./bounded-sequence.js";
+export { tripCalendar, type DayOffset } from "./domain/calendar.js";
+export { advance } from "./domain/time.js";

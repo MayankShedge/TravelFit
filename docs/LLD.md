@@ -764,3 +764,16 @@ nvm use
 npm run build -w @travelfit/contracts
 node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/sequence106 && node dist/sequence106/apps/api/test/optimization-http.benchmark.js --sequence
 ```
+
+### Multi-day temporal foundation
+
+10.7A adds a [trip calendar](../packages/engine/src/domain/calendar.ts) and a separate [multi-day-1 schema](../packages/contracts/src/multi-day.ts). No endpoint consumes it. Existing single-day validation and audit rules stay in force.
+
+- **Calendar.** Two or three consecutive Gregorian dates in Asia/Kolkata. The index in days is the zero-based offset. Derive it from local midnight boundaries, never from elapsed 24-hour blocks after departure. Require YYYY-MM-DDTHH:mm+05:30. Use existing nonnegative epoch minutes for arithmetic, from 1970-01-01T00:00Z through local year 9999. No host zone, implicit clock, inferred rollover or modulo-day duration. Point windows are valid. Reversed spans and instants outside the selected calendar are rejected.
+- **Plan.** One to ten strictly ordered occurrences across the trip, unique IDs even for repeated names. Exactly n+1 dated directed legs from @origin to @return. The first leg sets departure on day zero. The deadline is on the final date. Each planned departure falls between adjacent commitments. Duration ranges use integer minutes (0–1440, minimum 1 for visits). Explicit dates are bounded, while calculated arrivals can overrun and must remain visible to a future auditor.
+- **Evidence.** Parsed records and ranges are detached and recursively frozen. Null preserves unknowns. A zero range is known. Each visit has its own closure and hours. Opening belongs to the visit date, closing may extend into the following trip date. Cutoffs cannot exceed closing. “none” explicitly removes a limit. Leg departure windows are inclusive and cover the planned departure date or straddle one midnight touching that date. Checking actual projected departure bounds and next-day closures is deferred.
+- **Nights and costs.** One entry per midnight in date order. Null means unresolved. A fixed stay spans adjacent dates with a unique ID, a start-inclusive, end-exclusive commitment and one cost range. An overnight journey references the existing directed leg and has no duplicate fare. Unknown duration or a range straddling midnight cannot confirm arrival. Daily caps and extras are keyed by date. The independent whole-trip cap applies to cumulative expenses. Money uses integer paise up to 100,000,000 per input. Zero is binding, null is unknown. Proposed for 10.7B: charge visits and stays on their start date, journeys on departure, extras on the declared date, each once. Do not infer daily caps from the trip cap.
+
+**Examples.** 2026-12-31 23:40 → 2027-01-01 00:20 IST takes 40 minutes. With a 0–40 minute estimate, the arrival spans day offsets 0 and 1. 2028-02-28 00:00 → 2028-03-01 00:00 takes 2,880 minutes. Identical clock times alone cannot identify either interval.
+
+[Calendar tests](../packages/engine/test/calendar.test.ts) and [contract tests](../packages/contracts/test/multi-day.test.ts) cover boundaries and compatibility. A valid plan can still be infeasible. No feasibility verdict, spending calculation, booking, routing, optimization or UI in this checkpoint.

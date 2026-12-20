@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { catalogueId, connection, guestStop, leg, localTime, money, range, stop, times } from "./itinerary-fields.js";
+export { catalogueId } from "./itinerary-fields.js";
+export { multiDayItinerary, type MultiDayItinerary } from "./multi-day.js";
 
-export const catalogueId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 export const catalogueQuery = z.strictObject({ version: catalogueId.optional() });
 export type CatalogueQuery = z.infer<typeof catalogueQuery>;
 
@@ -41,19 +43,6 @@ export const apiError = z.strictObject({
 });
 export type ApiError = z.infer<typeof apiError>;
 
-const money = z.int().min(0).max(100_000_000);
-const minutes = z.int().min(0).max(1440);
-const range = (unit: z.ZodNumber) => z.tuple([unit, unit]).refine(([a, b]) => a <= b);
-const localTime = z.iso.datetime({ offset: true, precision: -1 })
-  .refine(value => value.endsWith("+05:30") && Date.parse(value) >= 0);
-const stop = z.strictObject({
-  id: catalogueId, start: localTime, breakAfter: minutes,
-  duration: z.union([minutes.min(1), z.literal("catalogue")]),
-});
-const leg = z.strictObject({
-  duration: range(minutes).nullable(), costPaise: range(money).nullable(),
-});
-
 const itinerary = {
   date: z.iso.date(), zone: z.literal("Asia/Kolkata"),
   depart: localTime, deadline: localTime, capPaise: money, extrasPaise: range(money).nullable(),
@@ -79,7 +68,6 @@ export const auditRequest = z.strictObject({
 export type AuditRequest = z.infer<typeof auditRequest>;
 
 const verdict = z.enum(["conflict", "needs_confirmation", "meets_checked"]);
-const times = z.tuple([localTime, localTime]).refine(([a, b]) => a <= b).nullable();
 const refs = z.array(label);
 const attribution = z.strictObject({
   path: label, refs, kind: z.enum(["verified", "estimate", "traveller", "unknown", "expired", "conflict", "reported"]),
@@ -110,21 +98,6 @@ export const auditResponse = z.strictObject({
   findings: z.array(finding), evidence: z.array(evidence),
 });
 export type AuditResponse = z.infer<typeof auditResponse>;
-
-// Guest fields are explicit. "none" asserts no limit, null leaves that check unresolved.
-const limit = z.union([localTime, z.literal("none")]).nullable();
-const guestHours = z.union([
-  z.strictObject({ closed: z.literal(true) }),
-  z.strictObject({
-    closed: z.literal(false).nullable(), open: limit, close: limit, ticketCutoff: limit, lastEntry: limit,
-  }),
-]).nullable();
-const guestStop = stop.extend({
-  name: z.string().max(100).regex(/^[^\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069]+$/u).trim().min(1),
-  duration: minutes.min(1).nullable(),
-  feePaise: range(money).nullable(),
-  hours: guestHours,
-});
 
 export const guestAuditRequest = z.strictObject({
   mode: z.literal("guest"), ...itinerary, stops: z.array(guestStop).min(1).max(10),
@@ -225,10 +198,6 @@ export type GuestRepairResponse = z.infer<typeof guestRepairResponse>;
 
 // Optimization adds applicability to the original ordered legs. Anchors cannot be guest IDs.
 const departures = times.unwrap();
-const connection = z.strictObject({
-  from: z.union([z.literal("@origin"), catalogueId]),
-  to: z.union([z.literal("@return"), catalogueId]),
-});
 const directed = connection.extend({ departures, ...leg.shape });
 const preference = z.strictObject({ id: catalogueId, priority: z.int().min(1).max(100) });
 

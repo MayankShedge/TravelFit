@@ -1,5 +1,11 @@
 # TravelFit session handoff
 
+**20 December 2026 · 10.7A ready for review**
+
+D150. Clean start at c268015. Owner reports sequencing deployed. Hosted functional and security verification pending. [Temporal foundation](LLD.md#multi-day-temporal-foundation) adds a deterministic Kolkata calendar and immutable multi-day-1 contract. No evaluator, routes, UI, DB or deployment changes. Workspace TypeScript and 299 distinct tests passed (211 engine, 48 contracts, 24 guest/optimization service, 16 audit HTTP). Sandbox denied the initial loopback listener. HTTP tests passed with loopback access. Five calendar tests also passed under America/Los_Angeles. No full release run. Await 10.7A review and approval of 10.7B including day-of-charge rules.
+
+### Previous checkpoint
+
 **20 December 2026 · 10.6 approved · 10.4–10.6 local release checkpoint passed**
 
 D149. Application 4ff673b. One consolidated run under Node 24.24.0 passed workspace TypeScript, production preview build and 765 distinct tests (41 contracts, 206 engine, 347 API, 60 web, 14 SQL, 40 DB integration, 57 Chrome). Six of the Chrome cases also passed against compiled Express with Basic authentication, including mobile sequencing and eight-visit exhaustion. Both local databases matched three checksums and runtime restrictions. Development catalogue empty. Added exact 40 KiB and one-byte-over fixed and streamed tests. No application changes or blockers. [Restricted deployment and acceptance](DEPLOYMENT.md#hosted-sequencing-acceptance--pending) remain manual and pending. Public release gated. No 10.7 work.
