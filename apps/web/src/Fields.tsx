@@ -111,7 +111,8 @@ export function VisitFields({ draft, visit, index, errors, change, shift, remove
 
 const limitNames = { open: "Opening", close: "Closing", ticketCutoff: "Ticket sales cutoff", lastEntry: "Last admission" };
 
-function GuestFields({ guest, prefix, change, errors }: {
+export function GuestFields({ guest, prefix, change, errors, rollover }: {
+  rollover?: { next: string[]; toggle: (key: string) => void } | undefined;
   guest: GuestDetails; prefix: string; change: (next: GuestDetails) => void; errors: Errors;
 }) {
   const { closure, admission } = guest;
@@ -150,6 +151,9 @@ function GuestFields({ guest, prefix, change, errors }: {
           </label>
           {value.mode === "time" && <Field field={prefix + key + ".time"} type="time" label={limitNames[key] + " time"} value={value.time}
             onChange={time => update({ time })} error={errors[prefix + key]} />}
+          {rollover && key !== "open" && value.mode === "time" &&
+            <label className="roll"><input type="checkbox" checked={rollover.next.includes(key)}
+              onChange={() => rollover.toggle(key)} />{limitNames[key]} next day</label>}
         </div>;
       })}</div>}
     </details>

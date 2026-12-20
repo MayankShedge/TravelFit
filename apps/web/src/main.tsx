@@ -5,6 +5,7 @@ import { initial, reducer, type State } from "./state";
 import { Button, Card, Icon, Status } from "./ui";
 import { Catalogue } from "./Catalogue";
 import "./style.css";
+import { Weekend } from "./Weekend";
 import { Editor } from "./Editor";
 import type { CatalogueResponse } from "@travelfit/contracts";
 
@@ -41,6 +42,7 @@ function Notice({ state }: { state: State }) {
 
 function AuditPage() {
   const [state, dispatch] = useReducer(reducer, initial);
+  const [weekend, setWeekend] = useState(false);
   const [custom, setCustom] = useState(false);
   const [first, setFirst] = useState<CatalogueResponse>();
   const { generation, phase } = state;
@@ -76,12 +78,12 @@ function AuditPage() {
           </svg>TravelFit
         </a>
         <nav aria-label="Main"><a href="#audit" aria-label="Trip Auditor" aria-current="page"><Icon name="audit" /><span>Trip Auditor</span></a></nav>
-        <div className="ml-auto" role="status" aria-label={custom ? "Draft storage" : "Catalogue connection"}>
-          {custom ? <Status tone="checked">In memory</Status> : <Connection phase={phase} />}
+        <div className="ml-auto" role="status" aria-label={custom || weekend ? "Draft storage" : "Catalogue connection"}>
+          {custom || weekend ? <Status tone="checked">In memory</Status> : <Connection phase={phase} />}
         </div>
       </div>
     </header>
-    {!custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
+    {!weekend && !custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
       <strong><Icon name="demo" />Synthetic demo</strong>
       <span>Fictional places · Fixed test time</span>
     </aside>}
@@ -89,21 +91,26 @@ function AuditPage() {
       <div className="hero">
         <div className="wrap">
           <h1>Trip Auditor</h1>
-          <p>Check whether your stops fit your day and your budget.</p>
+          <p>Check whether your stops fit your schedule and budget.</p>
         </div>
       </div>
       <div className="wrap mode-row">
-        <div role="group" aria-label="Itinerary type" className="mode-switch">
+        <div role="group" aria-label="Trip length" className="mode-switch">
+          <button type="button" aria-pressed={!weekend} onClick={() => setWeekend(false)}>Single day</button>
+          <button type="button" aria-pressed={weekend} onClick={() => setWeekend(true)}>2–3 days</button>
+        </div>
+        {!weekend && <div role="group" aria-label="Itinerary type" className="mode-switch">
           <button type="button" aria-pressed={!custom} onClick={() => setCustom(false)}><Icon name="map" />Catalogue</button>
           <button type="button" aria-pressed={custom} onClick={() => setCustom(true)}><Icon name="pin" />Custom itinerary</button>
-        </div>
-        <p>Switch freely. Both drafts stay here until you reload.</p>
+        </div>}
+        <p>Drafts stay here until you reload.</p>
       </div>
-      <Editor api={api} initial={null} visible={custom} />
-      {first && <Editor api={api} initial={first} visible={!custom}
+      <Weekend api={api} visible={weekend} />
+      <Editor api={api} initial={null} visible={!weekend && custom} />
+      {first && <Editor api={api} initial={first} visible={!weekend && !custom}
         latest={phase === "populated" || phase === "empty" ? state.catalogue : undefined}
         refresh={() => dispatch({ type: "refresh" })} />}
-      {!custom && <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
+      {!weekend && !custom && <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="heading">Destination catalogue</h2>
           <Button disabled={phase === "loading"} onClick={() => dispatch({ type: "refresh" })}>

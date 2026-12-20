@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**21 December 2026 · 10.8A approved · 10.8B ready for review**
+
+D154. Started clean at b8c2578. [Multi-day guest editor and audit](API.md#multi-day-editor-walkthrough) supports two or three days, synthetic example, directed estimates, overnight choices, daily and trip totals, correction navigation, edit invalidation and 413 recovery. Drafts remain in memory. Fixed-order checks only.
+
+Workspace typecheck, production preview build, 67 web unit tests and 12 distinct targeted Chrome tests passed (5 new, 7 existing). Combined selection and sequencing initially exhausted the local quota. Both affected sequencing cases passed separately with limits intact. Weekend tests run in their own browser group to protect the shared audit allowance. No full release suite or hosted work. Hosted sequencing acceptance remains pending. Await review before further 10.8 work.
+
+### Previous checkpoint
+
 **21 December 2026 · 10.7 complete · 10.8A ready for review**
 
 D153. Started clean at 4bf44bc. Added the [multi-day guest audit](API.md#multi-day-guest-audit) using the shared audit quota and admission pool. Database-independent evaluation, strict public output and sanitized failures. No changes to single-day schemas or the evaluator.

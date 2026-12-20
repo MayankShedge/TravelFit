@@ -1,4 +1,5 @@
 import {
+  multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary,
   referenceResponse, apiError, auditRequest, auditResponse, catalogueQuery, catalogueResponse,
   guestSequenceRequest, guestSequenceResponse, type GuestSequenceRequest,
   guestOptimizationRequest, guestOptimizationResponse, type GuestOptimizationRequest,
@@ -33,7 +34,7 @@ function health<T extends "live" | "ready">(status: T): Validator<{ status: T }>
 }
 
 export function createClient(origin: string, timeoutMs = 5000) {
-  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: AuditRequest | GuestAuditRequest | GuestRepairRequest | GuestOptimizationRequest | GuestSequenceRequest) {
+  async function request<T>(path: string, schema: Validator<T>, caller: AbortSignal, draft?: MultiDayItinerary | AuditRequest | GuestAuditRequest | GuestRepairRequest | GuestOptimizationRequest | GuestSequenceRequest) {
     const deadline = AbortSignal.timeout(timeoutMs);
     const signal = AbortSignal.any([caller, deadline]);
     let requestId: string | undefined;
@@ -78,6 +79,17 @@ export function createClient(origin: string, timeoutMs = 5000) {
         catalogueResponse, signal);
       if (version && response.data.version !== version) throw new ApiFailure("invalid", response.requestId);
       return response;
+    },
+    async multiDay(draft: MultiDayItinerary, signal: AbortSignal) {
+      const input = multiDayItinerary.parse(draft);
+      const result = await request("guest-multi-day-audits", multiDayAuditResponse, signal, input);
+      const { schedule, budget, overnights } = result.data;
+      if (schedule.deadline !== Date.parse(input.deadline) / 60000 ||
+          schedule.visits.length !== input.stops.length || schedule.visits.some((v,i) => v.id !== input.stops[i]?.id) ||
+          budget.cumulative.capPaise !== input.capPaise || budget.daily.length !== input.days.length ||
+          budget.daily.some((d,i) => d.date !== input.days[i]?.date || d.capPaise !== input.days[i]?.capPaise) ||
+          JSON.stringify(overnights) !== JSON.stringify(input.overnights)) throw new ApiFailure("invalid", result.requestId);
+      return result;
     },
     async guest(draft: GuestAuditRequest, signal: AbortSignal) {
       const input = guestAuditRequest.parse(draft);

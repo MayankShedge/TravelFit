@@ -106,7 +106,7 @@ function limit(time = ""): Limit {
   return { mode: time === "none" ? "none" : time ? "time" : "unknown", time: time === "none" ? "" : time };
 }
 
-function guestDetails(): GuestDetails {
+export function guestDetails(): GuestDetails {
   return { name: "", durationKnown: false, admission: estimate(), closure: "unknown",
     limits: { open: limit(), close: limit(), ticketCutoff: limit(), lastEntry: limit() } };
 }
