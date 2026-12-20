@@ -1,6 +1,18 @@
 # Public preview readiness · 19 December 2026 IST
 
-**NO-GO for public traffic today.** A ₹0 personal demonstration is plausible, conditional on a safe account configuration, technical corrections and explicit authorization. Keep the [local preview](PREVIEW.md) until all gates pass. No provider accounts inspected, no resources or billing settings changed. This is a deterministic guest tool. No AI, maps, routing service, real catalogue or uptime commitment.
+## Restricted deployment · 20 December 2026
+
+**Owner-confirmed** [TravelFit](https://travelfit-preview.onrender.com) at 407fa3e2498f40533417bdf28a6e79273934dc0f. Docker build, Neon startup, liveness and browser opening succeeded. No independent hosted rerun. Public release remains blocked.
+
+**Pending acceptance** · use a fresh private window, fictional data and no shared secrets. Stop on unexpected access or errors.
+
+- [ ] Anonymous root and readiness challenge with 401. Only /api/v1/health/live returns public 200. Sign in and verify /api/v1/health/ready returns 200 ready, empty catalogue and reference lookup works.
+- [ ] Load the illustrative custom trip. Check budget and timing findings. Confirm unknown inputs stay unknown and explicit zero stays zero.
+- [ ] Repair case from apps/web/test/repair.spec.ts. Depart 07:15, single outbound duration, second closing 12:30 and no ticket cutoff. Allow 20 min delay on visit one. Preview 09:15, dismiss unchanged, then accept and verify fresh audit.
+- [ ] Fresh example, mark Cave walk optional. Confirm original windows 06:30–19:00. Preview missing shortcut. Supply Hill garden → Local museum, 30 min, ₹0, 09:00–10:00. Preview, accept, verify three visits and fresh audit.
+- [ ] Verify same-origin API works, foreign Origin blocked, malformed forwarding rejected or sanitized by edge. Confirm spoofed headers cannot change client quota and distinct clients do not share one proxy bucket. Use bounded authorized checks only.
+
+Before public release also verify idle suspension, quota behaviour, log privacy and rollback. Previous setup instructions below are historical.
 
 ## Decision
 

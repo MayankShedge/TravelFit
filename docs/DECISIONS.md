@@ -193,3 +193,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D138 | Owner reports both approved transactions completed via Neon plugin. Preserve this database. Prepare Render acceptance only. No local DNS work, new credentials, service creation or release authorized by this record. |
 | D139 | Owner confirmed isolated Mayank_Workspace Hobby, no card, no services, all allowances remaining. Prepare one Singapore Free web service only. No creation, deployment, credential changes or release performed. |
 | D140 | Restricted Render preparation replaces fixed peer with validated Cloudflare and forwarded IP agreement on Free ingress. Mandatory Basic gate except exact liveness. Docker isolates runtime secrets. No cloud action or release. |
+| D141 | Owner confirmed restricted deployment 407fa3e. Keep access gate, ₹0 and existing architecture. Remaining acceptance and Phase 10 proposal are open. |

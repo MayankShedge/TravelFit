@@ -136,6 +136,31 @@ Owner expanded the prior proposal to include the [API and editor](API.md#south-m
 
 [Neon provisioning and migrations](../db/preview/README.md) complete per owner. Hosted role grants reviewed via plugin. Runtime login, TLS, application probes, idle and recovery checks pending.
 
-## Task 9.8 · Application hosting and public preview acceptance
+## Task 9.8 · Restricted deployment complete
 
-[Render preparation](DEPLOYMENT.md#render-acceptance-sequence) has owner-confirmed financial isolation. Ingress and secret delivery remain open. Service creation, credential activation and public launch remain gated.
+[Owner-confirmed deployment and pending acceptance](DEPLOYMENT.md#restricted-deployment--20-december-2026). No public release.
+
+## Proposed Phase 10 · approval pending
+
+20 December review. [Ordered search](../packages/engine/src/optimize.ts) already supports greedy, exhaustive and bounded selection. [Guest service](../apps/api/src/audits/optimization.ts) uses 255 nodes, at most eight visits, mandatory retention, optional points, then lower upper cost, earlier upper return and stable order. Missing or uncertain journeys limit proofs. Budget, visit timing, opening restrictions, breaks and return are audited. Single-visit delay repair is separate. [Contract](../packages/contracts/src/index.ts) permits only same-day forward shortcuts over optional stops. [UI](../apps/web/src/Optimization.tsx) surfaces encountered gaps after preview, compares, requires acceptance and rechecks. No order search, joint retiming, per-person group caps or overnight allocation. PostGIS reference separation is not journey time. No live routing or timetables.
+
+**December 21–24 IST** · four 2–3 h sessions. Use 8 h core, reserve up to 4 h for fixes or stretch. Same stack and ₹0. No synthetic travel defaults, extra services or dependency changes.
+
+| ID · order | Depends on | Hours | Done when |
+|---|---|---:|---|
+| 9.8A · hosted checks, Dec 21 | 407fa3e | 1 | Record checklist outcomes or specific blockers. Unverified items stay open. |
+| 10.1 · directed journey coverage, Dec 21–22 | 8.7, 9.4 | 2 | Enumerate eligible forward pairs by occurrence including anchors before search. Distinguish absent, incomplete and supplied. Test repeated names, zero, reversed pairs and mandatory barriers. |
+| 10.2 · optimizer UX, Dec 22–23 | 10.1 | 3 | Show optional gaps before preview, prioritize bypassing one optional stop. Reuse shortcut editor. Allow incomplete search. Invalidate stale inputs. No estimate implied valid before actual departure checks. |
+| 10.3 · integration, Dec 24 | 10.2 | 2 | Targeted browser and contract checks cover missing → supplied → preview → explicit acceptance → re-audit, plus stale edits and mobile layout. Release only after 9.8A. |
+| 10.4 · advanced search baseline, stretch | 10.1, core green | 3–4 | Engine-only exhaustive oracle for ≤4 mandatory stops with explicit slot-swap permissions. Test asymmetric edges, locked slots and uncertainty. No UI or new optimum claims. |
+
+**After December 24** · estimates include focused tests. Preserve current ordered mode throughout.
+
+| ID | Depends on | Hours | Done when |
+|---|---|---:|---|
+| 10.5 · bounded sequencing | 10.4 | 6–9 | Fixed slots, opt-in movable visits, explicit directed legs, mandatory retention and fresh audit per candidate. Match oracle on small inputs. Exhaustion or missing evidence never proves infeasibility. |
+| 10.6 · sequencing integration | 10.5, 10.3 | 6–9 | Version request and revision policy, enforce measured budgets, preview changed order and connections, reject stale acceptance and re-audit. |
+| 10.7 · multi-day audit | 10.3, PRD FR12 | 10–15 | Dated legs, overnight gaps, daily and trip caps, next-day hours and final return. Test 23:40–00:20 = 40 min, reject fourth day. |
+| 10.8 · weekend planning and final UX | 10.6, 10.7 | 12–18 | Two/three-day editor, user-assigned days, optimize within days, preserve overnight commitments, recheck whole trip before acceptance. Mobile and regression tests. No global multi-day optimality claim. |
+
+Automatic road or transit estimates remain conditional on cleared access points, directional evidence and an approved zero-cost source. Do not infer missing links from landmark coordinates.

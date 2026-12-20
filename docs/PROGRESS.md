@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**20 December 2026 · Task 9.8 Render preparation**
+**20 December 2026 · Restricted deployment complete · hosted acceptance pending**
+
+D141. Owner reports 407fa3e deployed, Docker build, Neon startup, liveness and frontend access successful. [Pending checks](DEPLOYMENT.md#restricted-deployment--20-december-2026). [Phase 10 proposal](ROADMAP.md#proposed-phase-10--approval-pending) awaits approval. Source and documentation review only. No hosted requests, setup or test reruns. Public launch blocked.
+
+### Earlier Render preparation
 
 Hosted a801b60 rejected session/backend_tls. Check the live pg TLS socket before SQL instead of backend pg_stat_ssl. Retain all ten SQL checks. API compilation and typecheck passed, four focused tests passed. Loopback pg TLS with temporary trusted certificate and stubbed session response succeeded, untrusted certificate rejected. Ten predicates passed separately on local read-only test role. Next redeploy and check protected readiness. Hosted outcome pending.
 
