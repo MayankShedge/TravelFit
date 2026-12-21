@@ -8,6 +8,21 @@ Before any transition require separate approval, 12.8B verification, a restricte
 
 A later reviewed public composition must separate page access from ingress validation, retain independent authorization for readiness, preserve session-bound private operations and default to denial for unclassified paths. No public switch exists in this build. On failure restore the last verified restricted image and settings. Preserve the ledger and data. Historical deployment targets below cover the guest baseline only.
 
+### 12.8C activation order · pending approval
+
+1. Pin the reviewed candidate and record the actual live restricted SHA, image, settings, recovery point and rollback procedure. Confirm free capacity. Keep Basic and protected readiness throughout rehearsal.
+2. Close the provisioning gap. [Provision](../db/preview/provision.sql) and [prepare](../db/preview/prepare.mjs) cover the original catalogue only. **Never replay them.** Review a separate PG18 upgrade against the existing 001–003 ledger. Require an empty accounts schema owned by travelfit_preview_migrator and a separate travelfit_preview_accounts login with CONNECT, NOINHERIT, no memberships, elevated attributes, CREATE, TEMP, catalogue or migration access.
+3. Only after approval, under the migration lock as migrator, apply [004](../db/migrations/004_accounts.sql) and [005](../db/migrations/005_auth_attempts.sql) in order with transactional SHA-256 checks and ledger writes. Revoke temporary SET access. Verify reader/writer separation, forced RLS, attempt grants, rollback and all five digests. Local reference hashes for the additions follow.
+
+```text
+6f0aedb744402dc1b1ba9dac6849b8302171fb22385767e1c8901e85b1636250  db/migrations/004_accounts.sql
+83eb80e02410c53e6e321d931fb580bb7311bac60d10569d40c82dea28367c69  db/migrations/005_auth_attempts.sql
+```
+
+4. Require separately reviewed hosted integration before deploying accounts. The [account pool](../apps/api/src/accounts/database.ts) requires a local socket. Verify isolated secrets, verified TLS hostname and role checks, bounded pools, cleanup, exact link origin and server-only mail configuration. Approve free sender, tracking disabled, retention and independent quota protections before live delivery. Repeat affected checks on the actual candidate.
+5. Rehearse behind Basic. Verify F04 below, secure cookies, CSRF, registration through deletion, token replay, cross-account denial, stale writes, private clearing and fresh audits. Check durable quotas across restart using controlled mocks, resource use and guest survival during outages. Exercise rollback without reverting the ledger.
+6. Stop on any gap. Require separate public approval and a verified fail-closed access policy before changing exposure.
+
 ## Compact MVP handoff
 
 **Restricted deployment target** · `ae189ad05fc1285c205302516ea972b683768a1c` (11.4). Its parent `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` is the approved feature implementation. Only documentation differs between them. The local 11.5 change isolates a browser test group and does not change the deployed application. Use the exact target above, never assume the tip of main or the currently live SHA.
@@ -136,7 +151,7 @@ npm ci --workspace @travelfit/api --omit=dev --ignore-scripts --no-audit
 
 The root build compiles contracts, the production entry's TypeScript graph including the engine, then React with empty API origin. The ordinary web prebuild also refreshes contracts. Preserve workspace links, package manifests, node_modules, packages/contracts/dist, apps/api/dist/preview and apps/web/dist in their original layout. No demo entry, database credentials, migration runner or source maps needed. The frontend serves from memory. Never mount the checkout as a public directory.
 
-For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. The last command repeats eleven Chrome cases in three isolated processes (four existing workflows, two single-day sequencing and five weekend cases) including mobile sequencing and eight-visit exhaustion on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
+For **local verification** use the full development install and existing isolated test setup. Run npm run check, npm run db:test, npm run build:preview, npm run browser -w @travelfit/web and npm run rehearse. Also run `(cd apps/web && ../../node_modules/.bin/playwright test --config dashboard.config.ts --output tmp/dashboard-results)` once after the builds for the five additional compiled local account cases using travelfit_test and mock mail. Dashboard cases consume durable local login quotas. Let the window expire before any retry. The separate `npm run rehearse` command repeats eleven Chrome cases in three isolated processes (four existing workflows, two single-day sequencing and five weekend cases) including mobile sequencing and eight-visit exhaustion on 127.0.0.1 port 15196 against [compiled server composition](../apps/api/src/preview.ts) and local test-role reads. [Test harness](../apps/web/rehearsal.mjs) simulates an overwriting ingress and injects the Unix-socket reader. Chrome answers the Basic challenge using a loopback-only test identity. The harness waits for public liveness and leaves Authorization to the browser. It cannot select a hosted target. Ordinary local API and Vite workflows stay separate.
 
 ### Future manual service settings
 

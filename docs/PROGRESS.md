@@ -1,12 +1,18 @@
 # TravelFit session handoff
 
-**22 December 2026 · 12.7 approved · 12.8A awaiting review**
+**22 December 2026 · 12.8A approved · 12.8B local verification passed, awaiting review**
+
+D171 · `feature/authentication` at `63b0a7e88731a54df1e4b97e48aabeacd5a359dd` on Node 24.24.0. **962 distinct passes** across contracts 61, engine 248, API 383, web 80, SQL 14, database integrations 90, Chrome 81 and separate compiled dashboard 5. All 81 listed browser names matched once. Eleven compiled Basic rehearsals repeated existing cases. Workspace type checks, API and production preview builds, Git checks and npm audit passed (zero reported vulnerabilities). PostgreSQL 17.12 travelfit_test ledger matched all five migration files. Isolation, rollback, durable 5/minute, 20/hour and 50/day mail attempts, credential throttling, lifecycle, private saves, cleanup, evidence and guest regressions passed locally with mock delivery.
+
+No code or harness changes. Corrected the release instructions to include dashboard verification. [12.8C gates](DEPLOYMENT.md#phase-12-activation-gate) remain closed. Hosted provisioning stops at 003, production omits accounts and only restricted access is supported. Await approval. No hosted activity or live mail.
+
+## 12.8A baseline · approved
 
 `feature/authentication` from `e167ff1`. D170. Features frozen. High severity gaps closed locally in [durable email and credential quotas](LLD.md#durable-abuse-controls) and [private state clearing](../apps/web/src/Account.tsx). Chrome reproduced both failed session discovery and a lost logout acknowledgement leaving private fields visible. Both regressions pass. Approval covered 005 only on travelfit_test. Replay returned no pending changes. SHA-256 `83eb80e02410c53e6e321d931fb580bb7311bac60d10569d40c82dea28367c69`.
 
 **166 distinct focused passes** across 46 web/contracts, 44 API, 50 account DB, 14 SQL and 12 Chrome cases. Workspace typecheck, API and preview builds passed. The initial expired-attempt query required UPDATE privileges. Removed the unnecessary row lock without granting UPDATE. Verified independent quota reservations and delivery recovery using mocks. Cleanup stayed bounded per login, with no proof of the original 12.3 anomaly's cause.
 
-**Stop before 12.8B.** No full suite, development migration, hosted work or live provider. [Activation gates](DEPLOYMENT.md#phase-12-activation-gate) remain closed. Preserve ₹0 mandatory cost and 25 December target.
+**At 12.8A close.** No full suite, development migration, hosted work or live provider. [Activation gates](DEPLOYMENT.md#phase-12-activation-gate) remain closed. Preserve ₹0 mandatory cost and 25 December target.
 
 ## 12.7 baseline · approved
 
