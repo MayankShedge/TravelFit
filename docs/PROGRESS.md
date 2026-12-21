@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**22 December 2026 · Restricted manual-code remediation awaiting review**
+**22 December 2026 · Final authentication UI polish awaiting review**
+
+D174 · `feature/authentication` from `8972966`. [Account dialog](../apps/web/src/Account.tsx) and [scoped styles](../apps/web/src/account.css) only. Grouped code actions, keyboard password toggles, field feedback and responsive account screens. Fixed duplicate form rendering found during inspection. 26 focused passes (12 client and saved draft, 9 authentication Chrome, 5 compiled dashboard Chrome). Workspace TypeScript, production frontend build and Git whitespace checks passed. Inspected local Chrome at 320×640 and 1280×800 with synthetic data, including registration, verification, recovery and account management. No hosted work or security changes. Await owner review before restricted hosted acceptance. Mail inspection and F04 remain open.
+
+## Manual-code remediation baseline
 
 D173 · `feature/authentication` from `d000d71`. Both email flows keep the original 256-bit secret and explicit POST. Legacy URL fragments are discarded. [Provider acknowledgement and inspection](DEPLOYMENT.md#phase-12-activation-gate) supersede the tracking-disabled flag. 94 focused passes (48 API, 34 database, 7 auth Chrome, 5 compiled dashboard). Workspace TypeScript, preview and API builds and Git whitespace checks passed. Mock mail and local test DB only. No migrations, dependencies or hosted changes. Await review before live tests. Hosted inspection, F04 and public approval remain outstanding.
 

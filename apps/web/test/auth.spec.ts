@@ -71,6 +71,7 @@ for(const action of ["verify","reset-password"]){
   test(action+" scrubs the fragment and waits for explicit confirmation",async({page})=>{
     const {calls}=await mock(page);
     await page.goto("/account#"+action+"="+token);
+    await dialog(page).locator("summary").press("Enter");
     await button(page,action==="verify" ? "Enter verification code" : "Enter reset code").click();
     const code=dialog(page).locator('[name="token"]');
     await expect(code).toHaveValue("");
@@ -82,6 +83,8 @@ for(const action of ["verify","reset-password"]){
     await field.fill(password);
     await field.press("Enter");
     await expect(dialog(page).getByRole("alert")).toContainText("43");
+    await expect(code).toBeFocused();
+    await expect(code).toHaveAttribute("aria-invalid","true");
     await code.fill(token);
     await field.fill("short");
     await field.press("Enter");
@@ -99,6 +102,7 @@ for(const action of ["verify","reset-password"]){
 test("malformed fragment never submits and recovery is enumeration safe",async({page})=>{
   const {calls}=await mock(page);
   await page.goto("/account#reset-password=bad");
+  await dialog(page).locator("summary").click();
   await button(page,"Enter reset code").click();
   await expect(dialog(page).getByLabel("Reset code")).toHaveValue("");
   expect(new URL(page.url()).hash).toBe("");
@@ -115,14 +119,14 @@ test("verified session change, reauthentication and explicit deletion",async({pa
   await page.goto("/account");
   await expect(dialog(page)).toContainText("Verified");
   await button(page,"Change password").click();
-  await dialog(page).getByLabel("Current password").fill(password);
-  await dialog(page).getByLabel("New password").fill(password+" new");
+  await dialog(page).getByLabel("Current password",{exact:true}).fill(password);
+  await dialog(page).getByLabel("New password",{exact:true}).fill(password+" new");
   await button(page,"Change password").click();
   await expect(dialog(page)).toContainText("Password updated");
   await credentials(page);
   await button(page,"Sign in").click();
   await button(page,"Delete account").click();
-  await dialog(page).getByLabel("Current password").fill(password);
+  await dialog(page).getByLabel("Current password",{exact:true}).fill(password);
   await button(page,"Delete account").click();
   await expect(dialog(page).getByRole("alert")).toContainText("DELETE");
   await dialog(page).getByLabel("Type DELETE").fill("DELETE");
@@ -135,8 +139,8 @@ test("expired session refreshes without replay, throttling and outage stay priva
   const {calls,state}=await mock(page,true);
   await page.goto("/account");
   await button(page,"Change password").click();
-  await dialog(page).getByLabel("Current password").fill(password);
-  await dialog(page).getByLabel("New password").fill(password+" new");
+  await dialog(page).getByLabel("Current password",{exact:true}).fill(password);
+  await dialog(page).getByLabel("New password",{exact:true}).fill(password+" new");
   state.failure=403;
   await page.route("**/auth/session",r=>r.fulfill({json:{authenticated:false,csrfToken:"123."+"b".repeat(43)}}));
   await button(page,"Change password").click();
@@ -165,3 +169,46 @@ test("session service outage leaves guest controls accessible and retry recovers
   await button(page,"Close").click();
   await expect(page.getByRole("button",{name:"2–3 days"})).toHaveAttribute("aria-pressed","true");
 });
+
+for(const width of [320,1280]){
+  test("compact account navigation, validation and password visibility at "+width,async({page})=>{
+    await page.setViewportSize({width,height:640});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    const {calls}=await mock(page);
+    await page.goto("/");
+    const opener=page.getByRole("button",{name:"Sign in",exact:true});
+    await opener.press("Enter");
+    const panel=dialog(page);
+    const fits=async()=>{
+      await expect(panel.locator("form")).toHaveCount(1);
+      expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight)).toBe(true);
+    };
+    await expect(panel.getByRole("heading",{name:"Welcome back"})).toBeFocused();
+    await fits();
+    await button(page,"Sign in").press("Enter");
+    const address=panel.getByLabel("Email address");
+    await expect(address).toBeFocused();
+    await expect(address).toHaveAccessibleDescription("Enter a valid email address.");
+    await credentials(page);
+    const field=panel.locator('[name="password"]');
+    await button(page,"Show password").press("Space");
+    await expect(field).toHaveAttribute("type","text");
+    await expect(field).toHaveValue(password);
+    await button(page,"Hide password").press("Enter");
+    await expect(field).toHaveAttribute("type","password");
+    await button(page,"Show password").click();
+    await button(page,"Create account").press("Enter");
+    await fits();
+    await expect(field).toHaveValue("");
+    await expect(field).toHaveAttribute("type","password");
+    await button(page,"Sign in").click();
+    await fits();
+    await button(page,"Forgot password?").click();
+    await fits();
+    await button(page,"Enter reset code").click();
+    await fits();
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    expect(calls).toEqual([]);
+  });
+}
