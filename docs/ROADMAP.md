@@ -30,10 +30,10 @@ Deferred, unscheduled and subject to new approval. The old flagship envisioned D
 | 11.1 · Focused review | Approved at baseline `9f7e65a`. [Findings](PROGRESS.md) F01–F09. |
 | 11.2 · Critical remediation | Approved at `8e33bae`. Re-audit evidence, dated assumptions and permission reset corrected. |
 | 11.3 · Final features | Approved at `93f50f1`. Example guidance, uncertainty and revision-safe report export complete. |
-| 11.4 · Documentation | Review [ownership guide](ENGINEERING_GUIDE.md), [demo](PREVIEW.md) and scope alignment. No feature changes. |
-| 11.5 · Final verification and freeze | Pending separate approval. Run consolidated checks once, record exact candidate and rollback target, verify restricted deployment and F04 separately. Record blockers and freeze. Keep access restricted if any gate remains open. |
+| 11.4 · Documentation | Approved at `ae189ad`. [Ownership guide](ENGINEERING_GUIDE.md) and [demo](PREVIEW.md) aligned. No feature changes. |
+| 11.5 · Final verification and freeze | Local verification passed with isolated report tests. [Owner checklist](DEPLOYMENT.md#owner-checklist-for-f04-and-functional-acceptance) remains open for the live rollback checkpoint, restricted deployment, functional acceptance and F04. Freeze awaits final approval. |
 
-F05–F06 remain review observations. F07–F09 remain deferred. Unverified gates do not become passes on the freeze date. Sections below record historical task scope and original estimates.
+F06 documentation clarified in 11.4. F05 and F07–F09 remain deferred. The 25 December target does not automatically close the freeze. Unverified gates do not become passes on the freeze date. Sections below record historical task scope and original estimates.
 
 ## Task 7.1 · Engine-only repair
 

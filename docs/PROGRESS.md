@@ -1,5 +1,35 @@
 # TravelFit session handoff
 
+**21 December 2026 · 11.4 approved · 11.5 local verification passed · freeze awaiting owner approval**
+
+D161. Tested HEAD `ae189ad05fc1285c205302516ea972b683768a1c` differs from feature SHA `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` in 12 Markdown files only. This checkpoint changes browser grouping and release records only. No application, dependency, migration or infrastructure changes.
+
+| 11.5 local verification | Passed |
+|---|---:|
+| Shared contracts / engine / API / frontend | 53 / 248 / 363 / 74 |
+| SQL compatibility / database integration | 14 / 40 |
+| Distinct Chrome cases | 74 |
+| **Distinct total** | **866** |
+| Compiled authenticated repeats, excluded from total | 11 (4 general, 2 sequencing, 5 weekend) |
+
+Node 24.24.0, npm 11.21.3. Workspace TypeScript and production preview compilation passed. PostgreSQL 17.12/PostGIS 3.5.6 runtime restrictions and three migration SHA-256 checksums matched in both local environments before test-only database probes. npm audit reported zero known vulnerabilities across 247 dependencies at check time. Git connectivity, application comparison and whitespace checks passed.
+
+**Browser isolation.** Four report cases hit the 30/minute audit guard after export tests joined the general group. Each failure snapshot showed throttling. The 26 retained cases matched the revised general test list. All five report cases passed on a separate local server, including one previously passing repeat. Continued the remaining groups and authenticated rehearsals without restarting the suite. No quota, fake clock, assertion or retry changes. The earlier empty priority input did not recur.
+
+**Coverage.** Day and weekend audit, repair, selection and sequencing, explicit acceptance and stale edits, F01–F03, missing evidence and independent conflicts passed. Chrome checked keyboard and narrow layouts, PDF generation, matching print text and download, stale export removal and synthetic labels. Native save dialogs, other browsers and hosted performance remain unverified. Local ingress simulations, credentials, request sizes, cancellation and capacity checks cannot certify the provider edge.
+
+**Outstanding.** Earlier deployment and use are owner-reported. No hosted services were accessed for verification. The sole external operation was the separately authorized npm advisory audit. Follow the [restricted owner checklist](DEPLOYMENT.md#owner-checklist-for-f04-and-functional-acceptance). Actual rollback ID/SHA, deployment, functional acceptance, F04 isolation, logs, resource and cold-start checks remain open. Public release stays blocked. Target 25 December 2026 IST. Await owner approval before recording hosted acceptance or completing the freeze.
+
+| Review | Disposition |
+|---|---|
+| F05 | Deferred. Liveness still traverses bounded JSON processing. |
+| F06 | Documentation addressed in 11.4. Independent ten/minute sequencing counters share one in-flight slot and the five/minute client allowance with selection. Runtime policy unchanged. |
+| F07 | Deferred. Synchronous bounded search can delay the event loop. |
+| F08 | Deferred. Weekend reconstruction rules span engine, contracts and UI. Retain replay checks. |
+| F09 | Deferred. Runtime read access includes identity tables beyond the published catalogue view. Keep uncleared data out of hosted storage. |
+
+### Previous checkpoint
+
 **21 December 2026 · 11.3 approved · 11.4 documentation ready for review**
 
 D160. Feature implementation closed at `93f50f19223ebb16946c4e2b5fd239ff62afbf0e`. The [README](../README.md), [engineering index](ENGINEERING_GUIDE.md), [demo](PREVIEW.md) and [release sequence](ROADMAP.md#release-sequence) now describe the deterministic compact MVP. The master brief and decision history retain superseded flagship objectives. No application changes, builds, test suites, new measurements or hosted operations in 11.4. Counts below are historical. Checked internal links, referenced paths, Git whitespace and five Mermaid diagrams rendered offline with the VS Code Mermaid runtime.

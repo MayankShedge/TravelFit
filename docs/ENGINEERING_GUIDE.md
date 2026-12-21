@@ -40,7 +40,7 @@ Synthetic loopback, Apple M4, Node 24.24.0, ten sequential calls per case after 
 
 [Rate limits](../apps/api/src/rate-limit.ts) are process-local. Both sequencing endpoints share one busy slot but each has a separate validated admission counter. A deadline cannot preempt synchronous JavaScript. Explain the trade-off between a simple monolith and event-loop latency before proposing workers. See [route limits](API.md#implemented-routes).
 
-**For 11.5 after approval**, from the root with [isolated databases](../db/local/README.md), Chrome, dependencies and loopback available. `db:test` can apply pending test migrations and write test fixtures. Never substitute development or hosted credentials.
+**Local release sequence** · from the root with [isolated databases](../db/local/README.md), Chrome, dependencies and loopback available. `db:test` can apply pending test migrations and write test fixtures. Never substitute development or hosted credentials.
 
 ```sh
 nvm use

@@ -2,7 +2,7 @@
 
 **Deterministic travel feasibility and itinerary optimization for short trips.** Enter a day trip or a two-to-three-day itinerary and check whether visits, journeys and breaks fit the available time and money. TravelFit explains what fails, what passes under the supplied assumptions and what still needs confirmation.
 
-Built for travellers planning from Mumbai and Navi Mumbai. The compact portfolio MVP is feature-complete at `93f50f1`. A prior revision was deployed for restricted review. **Final regression and hosted acceptance are pending.** No public release or verified regional transport coverage.
+Built for travellers planning from Mumbai and Navi Mumbai. The compact portfolio MVP is feature-complete at `93f50f1`. A prior revision was deployed for restricted review. **[Local release verification](docs/PROGRESS.md) passed. Hosted acceptance and owner freeze approval are pending.** No public release or verified regional transport coverage.
 
 ## What you can do
 

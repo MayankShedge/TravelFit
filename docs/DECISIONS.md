@@ -2,7 +2,7 @@
 
 ## Current release authority
 
-D157–D160 and [Phase 11](ROADMAP.md#release-sequence) govern the 25 December 2026 freeze. Earlier decisions are retained chronologically. D157 supersedes D02 generation at launch, D13 group caps, D20 and D50 flagship AI requirements, D29 catalogue counts, D38 original release staging and D95 expansion order **only as delivery commitments**. Evidence safeguards, mandatory constraints, permission checks and zero-cost boundaries remain. Public coverage and hosted acceptance still require separate evidence.
+D157–D161 and [Phase 11](ROADMAP.md#release-sequence) govern the 25 December 2026 freeze. Earlier decisions are retained chronologically. D157 supersedes D02 generation at launch, D13 group caps, D20 and D50 flagship AI requirements, D29 catalogue counts, D38 original release staging and D95 expansion order **only as delivery commitments**. Evidence safeguards, mandatory constraints, permission checks and zero-cost boundaries remain. Public coverage and hosted acceptance still require separate evidence.
 
 ## Approved · 14 December 2026
 
@@ -217,3 +217,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D158 | Task 11.2 covers F01–F03 only. Filter unsupported accepted quotes before guest submission, including dependent windows with unbounded departures. Preserve draft values and independent conflicts. Clear weekend applicability on endpoint renames and point time changes, require explicit date review and remount sequencing state on successful acceptance. Keep existing API and engine contracts. No hosted authorization. |
 | D159 | Owner approved 11.2 and authorized 11.3 as the final MVP feature checkpoint. Reuse the existing synthetic day and weekend examples. Generate plain text and browser print output from the same current audited revision, with human-readable fields only. Retain accepted search qualifications, exclude unaccepted previews and invalidate exports on edits. No server storage, new dependencies or changes to feasibility rules. |
 | D160 | Owner approved 11.3 at `93f50f1`, closing MVP feature implementation. Task 11.4 is documentation and demo readiness only. Use the existing synthetic fixtures, preserve experimental status and distinguish prior local evidence from the pending 11.5 release run. No hosted authorization or public release. |
+| D161 | Owner approved 11.4 at `ae189ad` and authorized 11.5 local verification and a single read-only npm registry audit. Isolate report tests by process after shared 429s. Preserve all production limits. The application matches `93f50f1`. No hosted authorization, public release or final freeze approval. |
