@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**22 December 2026 · Final authentication UI polish awaiting review**
+**22 December 2026 · Navbar authentication button awaiting review**
+
+Forest-green Sign in and Account trigger only. Frontend typecheck, production build and 9 authentication browser tests passed. Checked both states at 320, 375, 390 and 1280 px with mocked sessions. Existing navbar wrapping retained. Hosted acceptance remains pending.
+
+## Authentication modal polish
 
 D174 · `feature/authentication` from `8972966`. [Account dialog](../apps/web/src/Account.tsx) and [scoped styles](../apps/web/src/account.css) only. Grouped code actions, keyboard password toggles, field feedback and responsive account screens. Fixed duplicate form rendering found during inspection. 26 focused passes (12 client and saved draft, 9 authentication Chrome, 5 compiled dashboard Chrome). Workspace TypeScript, production frontend build and Git whitespace checks passed. Inspected local Chrome at 320×640 and 1280×800 with synthetic data, including registration, verification, recovery and account management. No hosted work or security changes. Await owner review before restricted hosted acceptance. Mail inspection and F04 remain open.
 

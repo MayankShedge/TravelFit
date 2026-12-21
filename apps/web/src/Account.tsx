@@ -227,8 +227,14 @@ export function Account({onSession,trigger}:Props) {
     </div>;
   }
   return <>
-    {!disabled && <button className="account-link account-open" aria-haspopup="dialog"
-      onClick={()=>enter()}>{user?.authenticated || !user ? "Account" : "Sign in"}</button>}
+    {!disabled && <button className="account-open" aria-haspopup="dialog" onClick={()=>enter()}>
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <circle cx="12" cy="7.5" r="4"/>
+        <path d="M4.5 21v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1"/>
+      </svg>
+      {user?.authenticated || !user ? "Account" : "Sign in"}
+    </button>}
     <dialog ref={dialog} className="auth-panel" aria-labelledby="account-heading"
       onCancel={e=>{e.preventDefault();close();}}>
       <div className="auth-top">
