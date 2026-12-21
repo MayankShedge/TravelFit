@@ -180,7 +180,7 @@ function Timeline(props: Props) {
 export function Report(props: Props & { assistance?: React.ReactNode; children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
   const { result, request } = props;
   const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const overall = verdicts[props.windows?.length && result.verdict==="meets_checked" ? "needs_confirmation" : result.verdict];
+  const overall = verdicts[result.verdict];
   const issues = result.findings.filter(f => f.status !== "advisory");
   const assumptions = result.findings.filter(f => f.status === "advisory");
   const rows = (group: Finding[]) => group.map((finding, i) =>
@@ -196,8 +196,8 @@ export function Report(props: Props & { assistance?: React.ReactNode; children?:
         <b className="signal" aria-hidden="true">{overall.icon}</b>{overall.title}
       </h2>
       {props.windows && (props.windows.length ? <p role="alert" className="uncertain">
-        Reconfirm departure windows for {props.windows.length===1 ? "journey" : "journeys"} {props.windows.join(", ")}.
-        {props.request.stops.length<=8 && "Open Optimize my trip to review the times. "} The ordinary audit cannot verify those assumptions.
+        Reconfirm departure windows for {props.windows.map(n=>"journey "+n).join(", ")}.
+        These fares and times are excluded. Review Journeys & expenses in order and check the trip again.
       </p> : <p className="checked"><strong>{props.optimized ? "Optimized itinerary · Fresh audit complete" : "Updated trip checked"}</strong> · All departure windows checked.</p>)}
       <p>{overall.note}{props.mode === "catalogue" && " Your travel times and fares have not been independently verified."}</p>
       {props.mode === "guest" && <p className="assumption-note"><strong>Based on your assumptions only.</strong>{" "}

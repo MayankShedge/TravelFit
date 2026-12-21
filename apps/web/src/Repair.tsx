@@ -128,7 +128,7 @@ export function Repair({ api, audit, draft, revision, accept }: Props) {
     {state.phase === "ready" && <div className="suggestion" ref={feedback} tabIndex={-1}>
       <h3 role="status">{gaps.length ? "Delay needs journey confirmation" : outcomes[state.result.outcome]}</h3>
       {gaps.length>0 && <p className="uncertain">This delay cannot be confirmed for journey {gaps.join(", ")}.
-        Accepting changes the start only. Reconfirm departure windows in Optimize my trip before relying on this schedule.</p>}
+        Accepting changes the start only. Reconfirm departure windows in Journeys & expenses before relying on this schedule.</p>}
       <Preview request={request} result={state.result} permissions={permissions} />
       <div className="actions">
         {state.result.proposal && <Button onClick={apply}>Accept suggestion</Button>}

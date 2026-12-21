@@ -2,7 +2,11 @@ import { auditRequest, guestAuditRequest, type GuestAuditRequest, type AuditRequ
 import { unanswered, limits, type GuestDetails, type Draft, type Estimate } from "./draft";
 
 export type Errors = Record<string, string>;
-type Validation = { errors: Errors; request?: AuditRequest | GuestAuditRequest };
+type Validation = {
+  errors: Errors;
+  request?: AuditRequest | GuestAuditRequest;
+  reconfirm?: { index:number; departures:[string,string] };
+};
 
 export function paise(value: string) {
   if (!/^\d+(\.\d{1,2})?$/.test(value)) return;
@@ -37,6 +41,44 @@ export function estimateReaders(errors: Errors) {
   }
 
   return { number, range };
+}
+
+export function covers(window: [string,string] | undefined, departure: number[] | null) {
+  return !!window && !!departure && departure.every(t=>Date.parse(window[0])<=t && t<=Date.parse(window[1]));
+}
+
+// Ordinary guest requests have no windows. Project just the departure bounds needed
+// to filter the parsed copy. A missing duration leaves all later departures unbounded.
+function applicable(draft:Draft, request:GuestAuditRequest):Validation {
+  let low=Date.parse(request.depart), high=low;
+  const stamp=(t:number)=>new Date(t+330*60000).toISOString().slice(0,16)+"+05:30";
+  function excludeFrom(first:number) {
+    for (const leg of request.legs.slice(first)) {
+      leg.duration=null;
+      leg.costPaise=null;
+    }
+  }
+  for (const [index,leg] of request.legs.entries()) {
+    if (!covers(draft.journeys[index]!.confirmed?.departures,[low,high])) {
+      excludeFrom(index);
+      if (stamp(high).startsWith(request.date)) {
+        return {errors:{},request,reconfirm:{index,departures:[stamp(low),stamp(high)]}};
+      }
+      break;
+    }
+    const stop=request.stops[index];
+    if (!stop) break;
+    if (!leg.duration || stop.duration===null) {
+      excludeFrom(index+1);
+      break;
+    }
+    const open=stop.hours && !stop.hours.closed ? stop.hours.open : null;
+    const earliest=Math.max(Date.parse(stop.start),open && open!=="none" ? Date.parse(open) : 0);
+    const stay=(stop.duration+stop.breakAfter)*60000;
+    low=Math.max(low+leg.duration[0]*60000,earliest)+stay;
+    high=Math.max(high+leg.duration[1]*60000,earliest)+stay;
+  }
+  return {errors:{},request};
 }
 
 export function validate(draft: Draft): Validation {
@@ -106,5 +148,6 @@ export function validate(draft: Draft): Validation {
   const result = release ? auditRequest.safeParse({ ...candidate, version: release.version })
     : guestAuditRequest.safeParse({ ...candidate, mode: "guest" });
   if (!result.success) return { errors: { route: "Check the visit and itinerary details." } };
+  if (draft.checkWindows && "mode" in result.data) return applicable(draft,result.data);
   return { errors, request: result.data };
 }

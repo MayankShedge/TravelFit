@@ -44,7 +44,9 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
   const serial = useRef(0);
   const form = useRef<HTMLFormElement>(null);
   const { visits, journeys, release } = draft;
-  const errors = checked ? validate(draft).errors : {};
+  const validation = checked || draft.checkWindows ? validate(draft) : undefined;
+  const errors = checked ? validation!.errors : {};
+  const reconfirm = validation?.reconfirm;
   const changed = release && latest && (latest.version !== release.version || latest.dataset !== release.dataset);
   const example = useMemo(() => !release ? guestExample() : latest && !changed ? demo(release) : undefined,
     [release, latest, changed]);
@@ -206,6 +208,12 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
           return <fieldset key={leg.key}>
             <legend>{label} · {names[i - 1] ?? "Origin"} → {names[i] ?? "Origin"}</legend>
             {leg.confirmed && <p className="hint">Accepted {leg.confirmed.source} journey · Departure window {leg.confirmed.departures[0].slice(0,10)} · {leg.confirmed.departures.map(t=>t.slice(11,16)).join(" – ")} IST</p>}
+            {reconfirm?.index===i && <button type="button" className="outline-action" onClick={()=>{
+              const departures=reconfirm.departures;
+              update({confirmed:{source:leg.confirmed?.source ?? "original",departures}});
+              setOptions(current=>({...current,windows:{...current.windows,
+                [leg.key]:[departures[0].slice(11,16),departures[1].slice(11,16)]}}));
+            }}>Confirm journey {i+1} estimates for {draft.date} · {reconfirm.departures.map(t=>t.slice(11,16)).join(" – ")} IST</button>}
             <div className="journey-fields">
               <EstimateFields prefix={"j" + i + ".minutes"} label="Travel time" unit="min" value={leg.minutes}
                 onChange={minutes => update({ minutes })} errors={errors} />

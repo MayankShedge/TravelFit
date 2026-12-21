@@ -1,5 +1,23 @@
 # TravelFit session handoff
 
+**21 December 2026 · Phase 10 and 11.1 approved · 11.2 ready for review**
+
+[D157–D158](DECISIONS.md) set the compact deterministic MVP and 25 December freeze. Owner reports restricted Render deployment of Phase 10. Hosted functional acceptance and security sign-off remain separate and pending. No public release.
+
+11.1 reviewed clean `9f7e65a`. 11.2 local remediation and regressions:
+
+- F01. Accepted quotes previously survived expired departure windows. At 06:20 with ₹1,100 available, ₹1,150–1,250 and a false conflict became ₹250–350 known and needs confirmation. Removing only the outbound fare gives ₹750–850, but its missing duration also prevents verifying later windows. Preserve the draft, reconfirm in order and keep independently proven conflicts.
+- F02. Weekend destination renames clear adjacent confirmations. Moving a point departure clears its window. Unconfirmed estimates stay editable and out of both requests. Date changes require review before submission. Unaffected legs and anchored ranges survive.
+- F03. Chrome reproduced one stale preview and two checked permissions after successful weekend acceptance. Keying the panel to the accepted revision resets all three and alternative quotes. Late-response protections remain.
+
+Workspace TypeScript and 110 distinct local cases passed (72 web, 38 Chrome including 12 selection, 2 coverage, 4 single-day sequencing, 6 repair, 10 weekend and 4 weekend sequencing). Corrected an ambiguous date-test locator. One existing priority input was empty on first run, then passed unchanged in the isolated selection rerun. Monitor at 11.5.
+
+Review follow-up only. F04 remains a deployment gate for hosted SHA, anonymous access, ingress and quota isolation, credentials, logs, database readiness, cold starts, performance and rollback. F05 liveness body parsing and F06 sequencing counter documentation remain optional. F07 synchronous search, F08 duplicated weekend replay rules and F09 catalogue visibility remain deferred. Keep uncleared records off the hosted database.
+
+Await 11.2 approval. Remaining checkpoints in the 7–10 h overall review budget are 11.3 polish and lightweight export, 11.4 documentation alignment and demo, then 11.5 consolidated release checks, restricted acceptance and freeze. No hosted operations or subsequent checkpoint started.
+
+### Previous checkpoint
+
 **21 December 2026 · Phase 10 verified locally · 10.8D ready for review**
 
 D156. Owner approved 10.8C. Application SHA `0645230c0935076adadc8b720782b07bc67916e1` matched local main and origin/main at start. No application code changed. Fixed release coverage by registering both multi-day API files and isolating authenticated browser groups. Added three-day keyboard replay, ten-visit UI boundary, streaming, shared admission and proof regressions.

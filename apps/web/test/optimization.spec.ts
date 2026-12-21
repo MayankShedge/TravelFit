@@ -84,6 +84,21 @@ for (const mobile of [false,true]) test("real preview, explicit acceptance and f
   await expect(p.locator(".visit")).toHaveCount(3);
   await expect(p.getByText(/Accepted alternative journey/)).toContainText("09:00 – 10:00");
   await capture(p,"accepted"+suffix,".guest-summary .overview");
+  if (mobile) return;
+  await field(p,"depart").fill("06:20");
+  await field(p,"budget").fill("1100");
+  const revised=p.waitForResponse(r=>r.url().endsWith("/guest-audits"));
+  await button(p,"Check my trip").click();
+  const responseAfterEdit=await revised;
+  expect(responseAfterEdit.request().postDataJSON().legs).toEqual(Array(4).fill({duration:null,costPaise:null}));
+  expect(await responseAfterEdit.json()).toMatchObject({knownCostPaise:[25000,35000],costComplete:false,returnAt:null});
+  await expect(p.locator("#report-title")).toContainText("Needs confirmation");
+  await expect(p.locator(".travel fieldset").first().getByLabel("Fare (₹)")).toHaveValue("400");
+  await p.getByRole("button",{name:/Confirm journey 1 estimates for .*06:20/}).click();
+  const confirmed=p.waitForRequest(audit);
+  await button(p,"Check my trip").click();
+  expect((await confirmed).postDataJSON().legs).toEqual(sent.legs);
+  await expect(p.locator("#report-title")).toContainText("Conflict");
 });
 
 test("real uncovered shortcut, explicit dismissal and individual overrides",async({page:p})=>{

@@ -198,3 +198,52 @@ it("rejects a checked sequence after movement permission is revoked",()=>{
   expect(reconstruct(draft,input,result)?.request.stops.map(s=>s.id)).toEqual(["v2","v1","v3","v4"]);
   expect(()=>reconstruct(draft,{...input,permissions:[]},result)).toThrow("Unauthorized movement");
 });
+
+it("excludes an expired outbound quote and dependent windows without losing independent conflicts",()=>{
+  const {draft,input,result}=fixture();
+  const next=reconstruct(draft,input,result)!.draft;
+  next.depart="06:20";
+  next.budget="1100";
+  const check=()=>auditGuest(guestAuditRequest.parse(validate(next).request),asOf).response;
+  const report=check();
+  expect({cost:report.knownCostPaise,verdict:report.verdict}).toEqual({cost:[25000,35000],verdict:"needs_confirmation"});
+  expect(report.costComplete).toBe(false);
+  expect(report.returnAt).toBeNull();
+  expect(report.schedule.stops.every(s=>s.arrival===null)).toBe(true);
+  expect(next.journeys[0]!.fare).toEqual(estimate("400"));
+  expect(next.journeys[0]!.confirmed!.departures[0]).toContain("06:30");
+  next.budget="49";
+  next.visits[0]!.guest!.closure="closed";
+  const conflict=check();
+  expect(conflict.budget.verdict).toBe("conflict");
+  expect(conflict.schedule.verdict).toBe("conflict");
+  expect(conflict.findings.some(f=>f.code==="CLOSED")).toBe(true);
+});
+
+it("checks both time bounds and excludes the first unsupported shortcut and later quotes",()=>{
+  const {draft,input,result}=fixture();
+  const next=reconstruct(draft,input,result)!.draft;
+  next.depart="06:31"; // Arrival 08:31–09:01, shortcut departure 10:00–10:01.
+  const trip=guestAuditRequest.parse(validate(next).request);
+  expect(trip.legs[0]).toEqual(input.itinerary.legs[0]);
+  expect(trip.legs.slice(1)).toEqual(Array(3).fill({duration:null,costPaise:null}));
+  expect(next.journeys[1]!.fare).toEqual(estimate("0"));
+});
+
+it("waits for opening and the break, and never confirms through an unknown visit duration",()=>{
+  const {draft,input,result}=fixture();
+  const next=reconstruct(draft,input,result)!.draft;
+  const stop=next.visits[0]!;
+  stop.guest!.limits.open.time="09:05";
+  stop.rest="5";
+  const check=()=>guestAuditRequest.parse(validate(next).request);
+  const confirmation=validate(next).reconfirm!;
+  expect(confirmation).toEqual({index:1,departures:Array(2).fill("2026-12-20T10:10+05:30")});
+  expect(check().legs[1]!.costPaise).toBeNull();
+  next.journeys[1]!.confirmed!.departures=confirmation.departures;
+  expect(check().legs[1]!.costPaise).toEqual([0,0]);
+  stop.guest!.durationKnown=false;
+  expect(validate(next).reconfirm).toBeUndefined();
+  expect(check().legs[1]).toEqual({duration:null,costPaise:null});
+  expect(check().legs[0]).toEqual(input.itinerary.legs[0]);
+});

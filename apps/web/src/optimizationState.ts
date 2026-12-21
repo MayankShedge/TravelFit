@@ -2,7 +2,7 @@ import { guestSequenceRequest, sequenceConnections, type Movement, type GuestSeq
   guestOptimizationRequest, journeyCoverage, type GuestAuditRequest, type GuestAuditResponse,
   type GuestOptimizationRequest, type GuestOptimizationResponse } from "@travelfit/contracts";
 import { estimate, route, type Draft, type Estimate } from "./draft";
-import { estimateReaders, validate, type Errors } from "./validate";
+import { covers, estimateReaders, validate, type Errors } from "./validate";
 
 export type Window = [string,string];
 export type Pair = { from:string; to:string };
@@ -157,7 +157,6 @@ export function uncovered(draft:Draft,input:GuestAuditRequest,result:GuestAuditR
     const w=leg.confirmed?.departures;
     const end=i===0 ? [input.depart,input.depart] : result.schedule.stops[i-1]?.completion;
     const pause=i===0 ? 0 : input.stops[i-1]!.breakAfter*60000;
-    return w && end && end.every(t=>Date.parse(w[0])<=Date.parse(t)+pause &&
-      Date.parse(t)+pause<=Date.parse(w[1])) ? [] : [i+1];
+    return covers(w,end?.map(t=>Date.parse(t)+pause) ?? null) ? [] : [i+1];
   });
 }

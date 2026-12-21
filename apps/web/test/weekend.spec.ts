@@ -133,3 +133,50 @@ test("ten visits audit with an explicit eight-visit optimization boundary",async
   await expect(p.getByText("Reordering supports up to eight visits. Auditing supports ten.")).toBeVisible();
   await expect(p.getByRole("button",{name:"Preview weekend order"})).toHaveCount(0);
 });
+
+for(const edit of ["place","departure","date"]) test("weekend evidence after changing "+edit,async({page:p})=>{
+  await load(p);
+  if(edit==="place") await p.getByLabel("Place name").first().fill("New destination");
+  if(edit==="departure") await p.getByLabel("Departure time").first().fill("16:00");
+  if(edit==="date") {
+    await p.getByLabel("First date").fill("2027-02-02");
+    await check(p);
+    await expect(p.getByRole("button",{name:"Confirm dated assumptions",exact:true})).toBeVisible();
+    await expect(report(p)).toHaveCount(0);
+    await p.getByRole("button",{name:"Confirm dated assumptions",exact:true}).click();
+  }
+  const sent=p.waitForRequest(endpoint);
+  await check(p);
+  const {legs}= (await sent).postDataJSON();
+  const unknown={duration:null,costPaise:null,departures:null};
+  if(edit==="date") {
+    expect(legs[0].departures[0]).toContain("2027-02-02");
+    await expect(report(p)).toContainText("Meets the checked requirements");
+    return;
+  }
+  expect(legs[0]).toMatchObject(unknown);
+  expect(legs[1]).toMatchObject(edit==="place"?unknown:{duration:[390,420],costPaise:[45000,45000]});
+  expect(legs[2]).toMatchObject({duration:[30,30],costPaise:[5000,5000]});
+  await expect(report(p)).toContainText("Needs confirmation");
+  await p.getByText(/Travel time, fare/).first().click();
+  await expect(p.locator('[data-field="@origin>v1fare"]')).toHaveValue("50");
+  await p.getByLabel("When do these estimates apply?").first().selectOption("point");
+  const retry=p.waitForRequest(endpoint);
+  await check(p);
+  expect((await retry).postDataJSON().legs[0]).toMatchObject({duration:[30,30],costPaise:[5000,5000]});
+});
+
+test("editing departure inside a range keeps its original bounds and explicit zero",async({page:p})=>{
+  await load(p);
+  await p.getByText(/Travel time, fare/).first().click();
+  await p.getByLabel("When do these estimates").first().selectOption("range");
+  await p.getByLabel("Valid from").fill("17:00");
+  await p.getByLabel("Valid until").fill("18:30");
+  await p.locator('[data-field="@origin>v1fare"]').fill("0");
+  await p.getByLabel("Departure time").first().fill("17:30");
+  const sent=p.waitForRequest(endpoint);
+  await check(p);
+  expect((await sent).postDataJSON().legs[0]).toMatchObject({costPaise:[0,0],
+    departures:["2027-01-02T17:00+05:30","2027-01-02T18:30+05:30"]});
+  await expect(report(p)).toContainText("Meets the checked requirements");
+});

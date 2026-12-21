@@ -9,13 +9,13 @@ export type Leg = {
 };
 type Night = { kind:"unknown"|"stay"|"journey"; edge:string; start:string; end:string; cost:Estimate };
 export type WeekendDraft = {
-  date:string; deadline:string; budget:string; serial:number; synthetic:boolean;
+  datePending:boolean; date:string; deadline:string; budget:string; serial:number; synthetic:boolean;
   days:{budget:string; extras:Estimate}[]; stops:Stop[]; legs:Leg[]; nights:Night[];
 };
 const day = () => ({budget:"",extras:estimate()});
 const night = ():Night => ({kind:"unknown",edge:"",start:"",end:"",cost:estimate()});
 export function blankWeekend():WeekendDraft {
-  return {date:"",deadline:"",budget:"",serial:1,synthetic:false,days:[day(),day()],stops:[],legs:[],nights:[night()]};
+  return {datePending:false,date:"",deadline:"",budget:"",serial:1,synthetic:false,days:[day(),day()],stops:[],legs:[],nights:[night()]};
 }
 export function dateAt(date:string, offset:number) {
   const time=Date.parse(date+"T00:00:00Z");
@@ -83,6 +83,7 @@ export function validateWeekend(d:WeekendDraft):{errors:Errors; request?:MultiDa
     return dateAt(d.date,i)+"T"+time+"+05:30";
   };
   if(!dateAt(d.date,d.days.length-1)) errors.date="Choose a valid start date with room for the whole trip.";
+  else if(d.datePending) errors.date="Review and confirm dated assumptions before checking this trip.";
   if(!d.stops.length) errors.add="Add at least one visit.";
   const candidate={
     version:"multi-day-1",zone:"Asia/Kolkata",deadline:stamp("deadline",d.days.length-1,d.deadline),
@@ -113,6 +114,8 @@ export function validateWeekend(d:WeekendDraft):{errors:Errors; request?:MultiDa
         [stamp(key+"low",l.day,l.low),stamp(key+"high",l.day+Number(l.next),l.high)];
       if(departures && (departures[0]!>departures[1]! || (l.next && l.window==="range" && l.day===d.days.length-1)))
         errors[key+"high"]="End the window on or after its start, within the trip.";
+      // A cleared applicability window keeps editable quotes only in the draft.
+      if(!departures) return {from:l.from,to:l.to,depart,departures:null,duration:null,costPaise:null};
       return {from:l.from,to:l.to,depart,departures,duration:range(key+"minutes",l.minutes,"min"),costPaise:range(key+"fare",l.fare,"₹")};
     }),
     overnights:d.nights.map((n,i)=>{

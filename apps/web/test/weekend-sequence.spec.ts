@@ -60,6 +60,18 @@ async function supply(p:Page) {
   await button(p,"Preview weekend order").click();
   await expect(panel).toContainText("Best order under your estimates");
 }
+async function expectReset(p:Page) {
+  const panel=p.locator(".wk-sequence");
+  await expect(panel.locator(".wk-comparison, input:checked, .wk-sequence h3")).toHaveCount(0);
+  await panel.locator("summary").first().click();
+  await expect(panel.locator("summary").filter({hasText:/Locked$/})).toHaveCount(3);
+  for(const j of [1,2]) {
+    await panel.locator("summary").filter({hasText:new RegExp("^Visit "+j+" .*Locked")}).click();
+    await panel.getByLabel(new RegExp("Allow Visit "+j)).check();
+  }
+  await expect(panel).toContainText("0 of 3 supplied");
+  await expect(button(p,"Accept order and recheck")).toHaveCount(0);
+}
 test("320px missing alternatives, qualified preview and explicit fresh replay",async({page:p})=>{
   await p.setViewportSize({width:320,height:760});
   const panel=await prepare(p);
@@ -77,6 +89,7 @@ test("320px missing alternatives, qualified preview and explicit fresh replay",a
   expect(next.stops.map(s=>s.id)).toEqual(["v3","v1","v2"]);
   expect(next.overnights[0]).toMatchObject({kind:"stay",costPaise:[0,0]});
   await expect(p.getByLabel("Place name").first()).toHaveValue("Moon lake");
+  await expectReset(p);
   await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Meets the checked requirements");
 });
 test("an edit during acceptance cancels replacement and preserves locked slots",async({page:p})=>{
@@ -116,5 +129,18 @@ test("three-day sequencing retains both stays and day three return through keybo
   expect(plan.overnights).toMatchObject([{kind:"stay",costPaise:[0,0]},{kind:"stay",costPaise:[1000,1000]}]);
   expect(plan.deadline).toBe("2027-01-04T17:00+05:30");
   await expect(p.getByLabel("Place name").first()).toHaveValue("Moon lake");
+  await expectReset(p);
   await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Meets the checked requirements");
+});
+
+test("renamed endpoints cannot leak stale estimates into weekend sequencing",async({page:p})=>{
+  await prepare(p);
+  await p.getByLabel("Place name").first().fill("Edited");
+  await button(p,"Check multi-day trip").click();
+  await p.getByText("Reorder within days",{exact:true}).click();
+  const sent=p.waitForRequest("**/guest-multi-day-sequences");
+  await button(p,"Preview weekend order").click();
+  const {itinerary}= (await sent).postDataJSON();
+  for(const leg of itinerary.legs.slice(0,2)) expect(leg).toMatchObject({duration:null,costPaise:null,departures:null});
+  expect(itinerary.legs[2]).toMatchObject({duration:[15,15],costPaise:[5000,5000]});
 });

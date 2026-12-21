@@ -15,6 +15,7 @@ function replace<T>(rows:T[],i:number,patch:Partial<T>) {
 
 export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visible:boolean}) {
   const [d,set]=useState(blankWeekend);
+  const [revision,advance]=useState(0);
   const [checked,check]=useState(false);
   const [busy,wait]=useState(false);
   const [failure,fail]=useState("");
@@ -72,7 +73,11 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
 
   function journey(l:Leg,i:number) {
     const key=edge(l);
-    const change=(patch:Partial<Leg>)=>edit(route({...d,legs:replace(d.legs,i,patch)},d.stops));
+    const change=(patch:Partial<Leg>)=>{
+      const moved=patch.depart!==undefined && patch.depart!==l.depart && l.window==="point";
+      const legs=replace(d.legs,i,moved ? {...patch,window:"unknown"} : patch);
+      edit(route({...d,legs},d.stops));
+    };
     return <fieldset className="wk-leg">
       <legend>{place(d,key)}</legend>
       <div className="wk-grid">
@@ -84,6 +89,8 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
         <Field label="Departure time" type="time" field={key+"depart"} value={l.depart}
           onChange={depart=>change({depart})} error={errors[key+"depart"]}/>
       </div>
+      {l.window==="unknown" && (l.minutes.low || l.fare.low) &&
+        <p className="hint">Estimates excluded. Confirm when they apply below.</p>}
       <details>
         <summary>Travel time, fare & window · {l.window==="unknown"?"Window unknown":l.window==="point"?"At departure":"Time range"}</summary>
         <div className="wk-grid">
@@ -108,7 +115,11 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
   }
 
   function visit(s:Stop,i:number) {
-    const change=(patch:Partial<Stop>)=>edit({stops:replace(d.stops,i,patch)});
+    const change=(patch:Partial<Stop>)=>{
+      const renamed=patch.guest && patch.guest.name!==s.guest.name;
+      const legs=renamed ? d.legs.map(l=>l.from===s.id || l.to===s.id ? {...l,window:"unknown" as const} : l) : d.legs;
+      edit({stops:replace(d.stops,i,patch),legs});
+    };
     const id=s.id;
     return <section className="wk-stop" key={id}>
       {journey(d.legs[i]!,i)}
@@ -165,7 +176,9 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
     <p className="hint">All times are in India (IST). Leave estimates blank if unknown. Enter 0 for a confirmed free cost.</p>
     <p className="hint">Add visits in time order, up to 10 total. Check dated hours and travel estimates again if you change dates.</p>
     <div className="panel wk-grid">
-      <Field label="First date" type="date" field="date" value={d.date} error={errors.date} onChange={date=>edit({date})}/>
+      <Field label="First date" type="date" field="date" value={d.date} error={errors.date} onChange={date=>edit({date,
+          datePending:d.datePending || (!!d.date && date!==d.date && (d.stops.length>0 ||
+            d.nights.some(n=>n.kind!=="unknown") || d.days.some(row=>row.extras.low!=="")))})}/>
       <label>Trip length<select value={d.days.length} onChange={e=>{
         const count=+e.target.value;
         if(count===2 && !confirm("Remove day 3, its visits, associated journeys and night 2?")) return;
@@ -174,6 +187,10 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
       <Field label="Whole trip budget" optional unit="₹" field="budget" value={d.budget} error={errors.budget} onChange={budget=>edit({budget})}/>
       <Field label={"Return by · day "+(last+1)} type="time" field="deadline" value={d.deadline} error={errors.deadline} onChange={deadline=>edit({deadline})}/>
     </div>
+    {d.datePending && d.date && <div className="panel">
+      <p>Review opening hours, fees, journey windows, fares, overnight arrangements and expenses for the new dates.</p>
+      <button className="outline-action" onClick={()=>edit({datePending:false})}>Confirm dated assumptions</button>
+    </div>}
     {d.days.map((row,i)=><section className="panel" key={i} aria-label={"Day "+(i+1)}>
       <h2>Day {i+1} <span>{dateAt(d.date,i)}</span></h2>
       <div className="wk-grid">
@@ -196,7 +213,7 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
     {failure && <p role="alert" className="feedback conflict">{failure}</p>}
     {result && <div tabIndex={-1} ref={report}>
       <WeekendReport draft={d} result={result} focus={focus}/>
-      <WeekendSequence draft={d} original={result} api={api} apply={(next,audit)=>{edit(next);show(audit);}}/>
+      <WeekendSequence key={revision} draft={d} original={result} api={api} apply={(next,audit)=>{advance(n=>n+1);edit(next);show(audit);}}/>
     </div>}
   </div>;
 }
