@@ -9,6 +9,21 @@
 - [Single-day](../apps/web/src/Report.tsx) and [weekend](../apps/web/src/WeekendReport.tsx) reports format validated results and submitted assumptions. [Export](../apps/web/src/Export.tsx) shares one text representation between a UTF-8 Blob and a print-only text node. Cleanup removes listeners and the node. Editing removes the report. Accepted optimization qualifications follow the audited revision, never an unaccepted preview. No HTML injection, server export or storage.
 - The outcomes, search limits and comparative timings below describe specific local builds. See [11.5 local results](PROGRESS.md). Hosted checks remain pending.
 
+## Account database foundation
+
+**12.2 · Local only.** [Provisioning](../db/local/README.md#account-isolation--task-122) creates the schema and login separately from [004](../db/migrations/004_accounts.sql). The existing migrator owns both schemas. Its transaction covers tables, indexes, trigger, grants, policy and ledger entry under the existing advisory lock. The account writer cannot create objects, assume the migrator, bypass RLS or access catalogue data or the ledger. The reader cannot access accounts.
+
+| Table | Guarantees and service responsibilities |
+|---|---|
+| users | Generated UUID, unique lower-case email, bounded Argon2id hash field, verification timestamp. Format checks do not hash passwords or prove email ownership. |
+| sessions | 32-byte digest key, last activity and absolute expiry within 720 hours. Index by user and activity, plus expiry. Future service enforces seven-day idle expiry, session count and revocation. |
+| account_tokens | Unique 32-byte digest, verification ≤24 h or recovery ≤20 min. One unconsumed row per user and purpose. Replace expired rows explicitly. Consumption must atomically check purpose, expiry and unused status. |
+| saved_trips | UUID, immutable owner and kind, title, positive format version, nonempty JSONB object ≤65,536 bytes in PostgreSQL text form, DB-managed revision and timestamps. Index by owner, newest update and ID. All three child tables cascade on user deletion. |
+
+[Pool](../apps/api/src/accounts/database.ts) uses two local sockets, four waiters, 2 s acquisition and statement limits, 5 s idle transaction timeout and 10 s idle connection timeout. Each transaction pins a client and sets a transaction-local user UUID or an empty value. [Forced row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) checks the verified owner on reads, edits, inserts and deletes. The ALL policy reuses USING for [write checks](https://www.postgresql.org/docs/18/sql-createpolicy.html). Rollback failure discards the client. Account SQL must remain parameterized. A role able to run arbitrary SQL could change the principal setting. Only trusted server session resolution may supply it.
+
+**Pending service work.** Require explicit owner predicates and expected revision on update/delete. A stale revision must never overwrite newer work. Validate an allowlisted input envelope on save and load, preserving dates, occurrence IDs, synthetic labels, original quotes, windows and invalidation state. Exclude credentials, reports, permissions and previews. Re-audit before displaying current findings. SQL shape checks alone do not validate itineraries. No production account pool or TLS provisioning in 12.2.
+
 ### Historical first slice
 
 **Approved · 14 December 2026.** Implements the first slice of [HLD](HLD.md) and [FR01–07](PRD.md#requirements-and-traceability). One traveller enters four ordered visits, five directed journeys, an INR cap and a return deadline. Edit and recheck without saving. No independent transport verification.

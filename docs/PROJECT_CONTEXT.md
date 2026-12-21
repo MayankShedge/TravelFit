@@ -10,7 +10,7 @@ The approved product is a deterministic travel feasibility and itinerary optimiz
 
 ## Approved release direction
 
-D157 supersedes conflicting flagship milestones. The final portfolio target is the [compact MVP](PRD.md#release-scope) with structured day and weekend audits, one-visit repair, separate selection and sequencing, limited geographic references and local report export. Keep the restricted demo, zero mandatory recurring cost and **25 December 2026 development freeze**. [Phase 11](ROADMAP.md#release-sequence) governs remaining work.
+D157 supersedes conflicting flagship milestones. The [compact MVP](PRD.md#release-scope) includes structured day and weekend audits, one-visit repair, separate selection and sequencing, limited geographic references and local report export. D162 adds only email/password accounts, a dashboard and private saved itineraries under [Phase 12](ROADMAP.md#phase-12). Keep the restricted demo, zero mandatory recurring cost and **25 December 2026 development freeze**. Security and hosted acceptance gate any public beta.
 
 The original master brief in sections 1–16 is preserved for context. Its generation, group budgets, profile storage, routing, destination counts, AI extraction and stateful LangGraph objectives are future possibilities outside this release. Do not resume them automatically.
 

@@ -44,9 +44,22 @@ These controls protect against configuration mistakes. The local macOS account c
 
 References: [PostgreSQL authentication](https://www.postgresql.org/docs/17/auth-pg-hba-conf.html), [PostGIS distance](https://postgis.net/docs/ST_Distance.html), [node-postgres queries](https://node-postgres.com/features/queries).
 
+## Account isolation · Task 12.2
+
+**Already provisioned in local test and dev.** Never repeat setup or use this procedure on Neon. Authentication stays disconnected. The guest application does not require the account credential files.
+
+On a fresh local installation, provision the original roles above first. For an existing 001–003 cluster, preserve all existing roles, grants and tables. Do these steps before running the current migration runner.
+
+1. Ensure the four account rules in [pg_hba.travelfit.conf](pg_hba.travelfit.conf) precede any trust rule. Back up the active file privately before editing. Check the rules for errors, reload and confirm the matching socket login requires a password. Each account role must be denied other databases and TCP. Never allow a new role to fall through to trust.
+2. Run `psql -X -h /tmp -p 5432 -d travelfit_test -f db/local/accounts.sql` as local administrator. This creates a NOLOGIN role and an empty schema owned by the existing migrator. The migrator never needs database CREATE.
+3. Use administrator psql `\password travelfit_test_accounts` with a fresh generated password and SCRAM. Use the same file protections above for `~/.config/travelfit/travelfit_test_accounts.env`. Only then run `ALTER ROLE travelfit_test_accounts LOGIN;`. Never put a password in SQL, command arguments or the repository.
+4. Run the test migration and suite below. Only after success, repeat steps 2–3 replacing `test` with `dev`, using an independent password, then migrate dev. Check both catalogue logins. No demo accounts or development test fixtures.
+
+The [account suite](../../apps/api/test/accounts.db.test.ts) runs with the real test role. The migration runner on older branches that know only 001–003 will reject a four-row ledger. Do not remove ledger rows or edit applied SQL to switch branches. The historical [preview generator](../preview/prepare.mjs) includes only 001–003.
+
 ## Catalogue migrations · Task 2.2
 
-Use the existing local setup. Never repeat provisioning on an existing cluster. Run from the project root, test first.
+The same runner now includes account migration 004. Complete the account prerequisites above for each target. Never repeat provisioning on an existing cluster. Run from the project root, test first.
 
 ```sh
 npm run db:migrate -- test

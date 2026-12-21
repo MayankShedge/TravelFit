@@ -5,7 +5,7 @@ import { parseEnv } from "node:util";
 
 // Local targets only. Never use a connection URL or fall back to another environment.
 export function localConfig(target, role) {
-  if (!["dev", "test"].includes(target) || !["app", "migrator"].includes(role)) {
+  if (!["dev", "test"].includes(target) || !["app", "migrator", "accounts"].includes(role)) {
     throw new Error("Invalid local target or role");
   }
   const database = `travelfit_${target}`;

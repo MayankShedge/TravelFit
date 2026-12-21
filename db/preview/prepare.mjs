@@ -1,11 +1,11 @@
 // Offline only. Emit one reviewable, first-install transaction. No client or secrets.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
-const files = readdirSync(new URL("../migrations/", import.meta.url)).filter(f => f.endsWith(".sql")).sort();
-assert.deepEqual(files, ["001_catalogue.sql", "002_evidence.sql", "003_visit_duration.sql"]);
+// Historical catalogue bootstrap only. Never bundle account migrations into it.
+const files = ["001_catalogue.sql", "002_evidence.sql", "003_visit_duration.sql"];
 const manifest = read("SHA256SUMS").trimEnd().split("\n");
 assert.equal(manifest.length, files.length);
 const migrations = files.map((file, index) => {

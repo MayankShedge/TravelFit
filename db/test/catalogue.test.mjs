@@ -37,6 +37,9 @@ test("history rejects a changed checksum and missing file without editing disk",
   await assert.rejects(migrate("test", files.slice(0, -1)), /Missing historical/);
   files[0].sql += "\n-- simulated edit";
   await assert.rejects(migrate("test", files), /checksum mismatch/);
+  const accounts = readMigrations();
+  accounts[3].sql += "\n-- simulated edit";
+  await assert.rejects(migrate("test", accounts), /checksum mismatch: 004_accounts/);
 });
 
 test("a second session cannot migrate while the advisory lock is held", async () => {
@@ -51,12 +54,14 @@ test("failure rolls back both pending DDL and ledger rows", async () => {
   const files = readMigrations();
   const name = 'probe_' + randomUUID().replaceAll("-", "");
   const next = () => String(files.length + 1).padStart(3, "0") + "_probe.sql";
-  files.push({ name: next(), sql: `CREATE TABLE travelfit.${name}(id integer)` });
+  files.push({ name: next(), sql: `CREATE TABLE travelfit.${name}(id integer);
+    CREATE TABLE accounts.${name}(id integer)` });
   files.push({ name: next(), sql: "SELECT 1 / 0" });
   await assert.rejects(migrate("test", files), { code: "22012" });
   await transaction("migrator", async db => {
     const { rows } = await db.query("SELECT to_regclass($1) AS probe", ["travelfit." + name]);
     assert.equal(rows[0].probe, null);
+    assert.equal((await db.query("SELECT to_regclass($1) AS probe", ["accounts." + name])).rows[0].probe, null);
   });
   assert.deepEqual(await migrate("test"), []);
 });

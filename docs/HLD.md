@@ -25,6 +25,12 @@ flowchart LR
 - The engine receives explicit evidence and time inputs. Directed estimates have no automatic reverse. Unknown evidence limits projections and proof. Supplied estimates do not establish operator availability.
 - The database supports catalogue and spatial lookups. A running guest workflow needs no SQL, inference, geocoder or routing service. See [failure boundaries](DEPLOYMENT.md#release-gates).
 
+## Account boundary · D162–D163
+
+The approved extension keeps the same Express service and PostgreSQL database. A separate [local account pool](../apps/api/src/accounts/database.ts) is available only to explicit callers. No HTTP routes, startup hooks, browser sessions or hosted account changes exist in 12.2. The Basic gate stays in place. Catalogue reads use their original read-only role. Guest evaluation remains independent of accounts.
+
+The design uses opaque server sessions so logout, password reset and deletion can revoke access centrally. Future authenticated saves will require a verified owner, explicit save action, validated versioned inputs and a fresh audit on reopening. Account storage grants no catalogue rights. See [database safeguards](LLD.md#account-database-foundation).
+
 ## Temporary guest path · D76
 
 The React shell offers Catalogue and Custom itinerary independently. A separate weekend editor handles two or three days. Two in-memory instances of the [shared editor](LLD.md#custom-itinerary-editor) isolate drafts and results. Only the active form renders. Catalogue status describes catalogue access only. A guest submission uses the same Fetch client directly, even with an empty or failed catalogue. No automatic fallback, mixed stops or browser persistence. The [shared report](../apps/web/src/Report.tsx) joins a submitted snapshot to its server result. Guest reports describe traveller assumptions. Only catalogue reports display published evidence and source identifiers.
@@ -99,7 +105,7 @@ erDiagram
   SOURCE ||--o{ CLAIM : supports
 ```
 
-The seven catalogue tables and separate migration ledger are the persisted model. Versioned entries reference an attraction and entrance. Claims retain source, scope and review metadata. The API resolves applicable claims before auditing. Parameterized SQL, constrained roles and publication checks limit access. Only cleared evidence may be published. No guest, account or itinerary tables exist.
+The catalogue schema contains seven tables and a separate migration ledger. Versioned entries reference an attraction and entrance. Claims retain source, scope and review metadata. The API resolves applicable claims before auditing. Parameterized SQL, constrained roles and publication checks limit access. Only cleared evidence may be published. Local account tables are separate. Guest audits remain transient.
 
 **Experimental and deferred.** [Extraction](EXTRACTION.md) has a guarded backend experiment. Ordinary, demo and restricted preview composition have no live provider. Accounts, LangGraph, retrieval, automated maintenance and trip generation are future proposals.
 

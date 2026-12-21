@@ -1,6 +1,13 @@
 # TravelFit roadmap
 
-**Current target · [Phase 11](#release-sequence).** Phase 10 approved locally. Feature implementation closed at `93f50f1`. Restricted deployment of an earlier revision is owner-reported. No public release. Earlier estimates are historical, not outstanding commitments.
+**Current target · [Phase 12](#phase-12).** [Phase 11](#release-sequence) is the verified local guest baseline. Restricted deployment of an earlier revision is owner-reported. No public release.
+
+## Phase 12
+
+The only scope extension is optional email/password accounts, dashboard and private saved trips. Maintain the 25 December 2026 freeze and ₹0 mandatory cost. Keep Basic protection and guest functionality. No OAuth without separate approval.
+
+- 12.1 architecture approved. 12.2 local database and security isolation implemented for review on `feature/authentication`. No account endpoints or hosted changes.
+- Pending approval before 12.3. Remaining scope covers session and password security, email verification and recovery, account lifecycle, versioned saves with ownership checks, guest handoff, cross-device dashboard and final verification. Public access requires separate hosted security acceptance including F04.
 
 ## Phase 0 · Complete
 
@@ -19,7 +26,7 @@ Phases 1–4 established the auditor, contracts, database and UI. The [evidence 
 
 ## Future backlog
 
-Deferred, unscheduled and subject to new approval. The old flagship envisioned Discover and generated plans, individual group budgets, saved trips, cleared catalogue expansion and automatic routing. Verified access points, appropriate reuse rights, refresh capacity and zero-cost sources would be prerequisites. Reviewed extraction, evidence retrieval, LangGraph state, controlled replanning and tracing require separate privacy, evaluation and quota gates. No automatic continuation after freeze.
+Deferred, unscheduled and subject to new approval. The old flagship envisioned Discover and generated plans, individual group budgets, cleared catalogue expansion and automatic routing. Verified access points, appropriate reuse rights, refresh capacity and zero-cost sources would be prerequisites. Reviewed extraction, evidence retrieval, LangGraph state, controlled replanning and tracing require separate privacy, evaluation and quota gates. No automatic continuation after freeze.
 
 ## Release sequence
 

@@ -1,6 +1,16 @@
 # TravelFit session handoff
 
-**21 December 2026 · 11.4 approved · 11.5 local verification passed · freeze awaiting owner approval**
+**21 December 2026 · 12.1 approved · 12.2 implemented locally, awaiting review**
+
+Branch `feature/authentication` from `631f70b`. D162–D163. [Local setup](../db/local/README.md#account-isolation--task-122) and [database design](LLD.md#account-database-foundation). Local PostgreSQL 17.12 only. New role-specific socket rules precede trust. Original local HBA backed up privately before validation and reload. Both account logins rejected incorrect passwords, the other environment, postgres and TCP. Four new tables per database, zero users. Catalogue readers passed both checks.
+
+Forced failure after 004 on test left zero account relations and three ledger entries. Replay found no pending work. Both ledgers match SHA-256 `6f0aedb744402dc1b1ba9dac6849b8302171fb22385767e1c8901e85b1636250`. Original manifests passed. Historical offline generator still emits only 001–003. Workspace typecheck passed after replacing a test-only ES2024 helper. **142 distinct targeted passes** across 14 SQL, 49 DB integration (9 new) and 79 guest/preview HTTP tests. Loopback was blocked in the sandbox, then allowed for the HTTP run. No repeat of the full Phase 11 suite.
+
+**Email evaluation only.** [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) advertises 300/day and [transactional HTTPS](https://developers.brevo.com/docs/send-a-transactional-email). [Resend Free](https://resend.com/pricing) lists 100/day and 3,000/month with [domain verification](https://resend.com/docs/dashboard/domains/introduction). Prefer Brevo only if TravelFit can use a verified sender, separate credentials and an isolated free allowance. Never assume a separate key isolates quota. Otherwise consider an independent Resend setup with an existing domain. No provider selected, account accessed, quota consumed or paid fallback enabled.
+
+**Stop before 12.3.** Account authentication remains disconnected. No hosted changes. PostgreSQL 18 execution, production credentials and TLS checks for accounts, service authorization, final regressions and F04 remain open. Keep Basic restrictions. No public release or freeze signoff.
+
+## Phase 11 baseline · 11.5 local verification passed
 
 D161. Tested HEAD `ae189ad05fc1285c205302516ea972b683768a1c` differs from feature SHA `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` in 12 Markdown files only. This checkpoint changes browser grouping and release records only. No application, dependency, migration or infrastructure changes.
 

@@ -1,6 +1,6 @@
 # TravelFit product requirements
 
-**Compact portfolio MVP · D157–D160.** Feature scope approved through 11.3. The [release sequence](ROADMAP.md#release-sequence) governs closure. Earlier personas and journeys describe needs, including capabilities beyond this build. Primary validation remains pending.
+**Compact portfolio MVP · D157–D160 and D162.** Phase 11 is the guest baseline. [Phase 12](ROADMAP.md#phase-12) adds optional accounts and private day/weekend saves. Only the local database foundation exists so far. Earlier personas and journeys describe needs beyond this build. Primary validation remains pending.
 
 ## Problem and audience
 
