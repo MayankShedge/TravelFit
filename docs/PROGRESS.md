@@ -1,5 +1,13 @@
 # TravelFit session handoff
 
+**21 December 2026 · 11.3 approved · 11.4 documentation ready for review**
+
+D160. Feature implementation closed at `93f50f19223ebb16946c4e2b5fd239ff62afbf0e`. The [README](../README.md), [engineering index](ENGINEERING_GUIDE.md), [demo](PREVIEW.md) and [release sequence](ROADMAP.md#release-sequence) now describe the deterministic compact MVP. The master brief and decision history retain superseded flagship objectives. No application changes, builds, test suites, new measurements or hosted operations in 11.4. Counts below are historical. Checked internal links, referenced paths, Git whitespace and five Mermaid diagrams rendered offline with the VS Code Mermaid runtime.
+
+Await 11.4 approval. Only then consider 11.5 consolidated local verification. Separately record authorized restricted deployment, hosted functional checks, F04 security and operational acceptance, rollback readiness and unresolved blockers. Earlier owner-reported deployment does not prove the live SHA or acceptance of this candidate. Development freeze 25 December 2026 IST. No public release.
+
+### Previous checkpoint
+
 **21 December 2026 · 11.2 approved · 11.3 ready for review**
 
 D159. The 11.2 checkpoint is now `8e33bae`. Day and weekend shortcuts focus existing sample loaders without replacing drafts. Reports explain verdicts, partial costs and accepted search limits. Print / Save as PDF and UTF-8 text download share one browser-only report. Draft edits remove exports. The catalogue regression caught and now excludes fixture version suffixes in synthetic names.

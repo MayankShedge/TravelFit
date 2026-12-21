@@ -1,5 +1,9 @@
 # TravelFit decision log
 
+## Current release authority
+
+D157–D160 and [Phase 11](ROADMAP.md#release-sequence) govern the 25 December 2026 freeze. Earlier decisions are retained chronologically. D157 supersedes D02 generation at launch, D13 group caps, D20 and D50 flagship AI requirements, D29 catalogue counts, D38 original release staging and D95 expansion order **only as delivery commitments**. Evidence safeguards, mandatory constraints, permission checks and zero-cost boundaries remain. Public coverage and hosted acceptance still require separate evidence.
+
 ## Approved · 14 December 2026
 
 These decisions govern planning. Approval does not imply implementation or verified coverage.
@@ -212,3 +216,4 @@ These decisions govern planning. Approval does not imply implementation or verif
 | D157 | Owner approved Phase 10 locally and the 11.1 review of `9f7e65a`. Freeze a compact deterministic portfolio MVP by 25 December 2026. Keep guest single-day audit, repair, selection and sequencing, 2–3 day audit and same-day weekend sequencing, existing destination assistance and a restricted demo. Generation, group budgets, catalogue expansion, automated routing and AI/LangGraph remain future work. This supersedes release obligations in D02, D13, D20, D29, D38, D50 and D95 where inconsistent. Preserve evidence rights, security gates and ₹0 mandatory recurring cost. |
 | D158 | Task 11.2 covers F01–F03 only. Filter unsupported accepted quotes before guest submission, including dependent windows with unbounded departures. Preserve draft values and independent conflicts. Clear weekend applicability on endpoint renames and point time changes, require explicit date review and remount sequencing state on successful acceptance. Keep existing API and engine contracts. No hosted authorization. |
 | D159 | Owner approved 11.2 and authorized 11.3 as the final MVP feature checkpoint. Reuse the existing synthetic day and weekend examples. Generate plain text and browser print output from the same current audited revision, with human-readable fields only. Retain accepted search qualifications, exclude unaccepted previews and invalidate exports on edits. No server storage, new dependencies or changes to feasibility rules. |
+| D160 | Owner approved 11.3 at `93f50f1`, closing MVP feature implementation. Task 11.4 is documentation and demo readiness only. Use the existing synthetic fixtures, preserve experimental status and distinguish prior local evidence from the pending 11.5 release run. No hosted authorization or public release. |

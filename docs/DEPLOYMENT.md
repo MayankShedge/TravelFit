@@ -1,11 +1,19 @@
 # Restricted preview readiness · 21 December 2026 IST
 
+## Compact MVP handoff
+
+**Application source for 11.5 verification** · `93f50f19223ebb16946c4e2b5fd239ff62afbf0e`. Task 11.4 changes documentation only. This SHA identifies feature code, not an accepted or verified live deployment. The owner reported deploying Phase 10 on the existing restricted service. Earlier successful startup and manual access do not certify the current build.
+
+**Pending, only after 11.5 approval** · Run the [local sequence](ENGINEERING_GUIDE.md#verification-and-operations), record the exact tested Git SHA and current rollback target, then obtain authorization before any hosted change. Use the existing Render Free Docker service and Neon Free database. Do not reprovision, repeat migrations, enable inference, add keepalives or authorize charges. Keep the demo restricted.
+
+Track separately (1) hosted walkthroughs including [examples, evidence invalidation and exports](PREVIEW.md), (2) F04 ingress, independent rate buckets, credentials and log privacy, and (3) readiness, database privileges, cold starts, contention, recovery and rollback. Observe actual headers and behaviour at the edge. Local simulations cannot certify them. F05 remains open because exact liveness still passes through general JSON handling. Preserve the 25 December freeze even if hosted sign-off remains blocked.
+
 ## Phase 10 restricted Render checklist
 
-**Application candidate** `0645230c0935076adadc8b720782b07bc67916e1`. The 10.8D checkpoint changes tests, scripts and documentation only. Local production compilation and simulated edge tests cannot establish Render or Neon acceptance. All hosted checks below remain pending.
+**Historical Phase 10 application** `0645230c0935076adadc8b720782b07bc67916e1`. Reuse the checklist with the approved 11.5 SHA only. The 10.8D checkpoint changes tests, scripts and documentation only. Local production compilation and simulated edge tests cannot establish Render or Neon acceptance. All hosted checks below remain pending.
 
 1. Record the currently working restricted Render deployment ID, exact SHA and configuration version for rollback. Verify it is available to restore. Do not infer the live version from Git. Retain the existing Singapore Free Docker service, manual deploys, restricted preview password, runtime-only secret file, direct Neon TLS role and disabled extraction. Stop if cost, quota or isolation conditions have changed.
-2. Once authorized, manually deploy the specific application SHA above to the existing service. Confirm the SHA in Render, startup checks and public liveness. No schema changes, additional services, retries, synthetic database seed or keepalive. Stop on identity, TLS or permission failure.
+2. Once authorized, manually deploy the exact reviewed and tested SHA to the existing service. Confirm the SHA in Render, startup checks and public liveness. No schema changes, additional services, retries, synthetic database seed or keepalive. Stop on identity, TLS or permission failure.
 3. In a clean private session check anonymous root, assets, readiness and protected APIs challenge with 401. Only GET/HEAD liveness should be public. Authenticate and verify readiness, same-origin assets and API, catalogue and references. Never put credentials in URLs, screenshots, shell history or logs.
 4. Exercise the fictional fixtures below. Record build SHA, device, request IDs, status and timings only. Separate the single-day and weekend sequencing groups by a full rolling minute and respect Retry-After. Close private windows after use.
 5. **Rollback** on regression, repeatedly failed readiness or unsafe latency. If access control fails, restrict or suspend access immediately. Restore the recorded working deployment through Render rollback, or manually redeploy its exact SHA if needed. Verify configuration separately, then repeat anonymous challenge, authenticated readiness and the previous working audit. Leave restricted until independently accepted. No database rollback is required for this checkpoint.
@@ -22,7 +30,7 @@ Verify edge header overwrite and independent client/IP quota isolation, foreign 
 
 ## Restricted deployment · 20 December 2026
 
-**Owner-confirmed** [TravelFit](https://travelfit-preview.onrender.com) at 407fa3e2498f40533417bdf28a6e79273934dc0f. Docker build, Neon startup, liveness and browser opening succeeded. No independent hosted rerun. Public release remains blocked.
+**Earlier owner-confirmed checkpoint** [TravelFit](https://travelfit-preview.onrender.com) at 407fa3e2498f40533417bdf28a6e79273934dc0f. Docker build, Neon startup, liveness and browser opening succeeded. No independent hosted rerun. Public release remains blocked.
 
 **20 December update** · Owner reports deploying the 10.3 improvements and subsequently the sequencing release. Exact live revision, sequencing functionality and hosted security gates remain independently unverified.
 
@@ -40,13 +48,15 @@ Before public release also verify idle suspension, quota behaviour, log privacy 
 
 ### Hosted sequencing acceptance · pending
 
-1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. Use the [Phase 10 candidate and access checks](#phase-10-restricted-render-checklist) above for this release.
+1. Record the current working Render deploy for rollback. Confirm Free capacity, keep the existing restricted service, Docker settings, direct TLS runtime configuration and disabled extraction. Use the [restricted access checks](#phase-10-restricted-render-checklist) above for this release.
 2. Use fictional data. Load the custom illustrative example. Set Cave walk ticket cutoff to none, check the trip, then choose Optimize my trip → Reorder visits. Confirm all visits start locked. Grant only Hill garden → Cave walk’s slot and Cave walk → Hill garden’s slot. Confirm 06:30–19:00 for original journeys. Expect three missing estimates and no confirmed order on preview.
 3. Edit preferences. Enter Origin → Cave walk 120 min, Hill garden → Local museum 15–25 min and Cave walk → Hill garden 0 min. Set each fare to ₹0 and confirm each window 06:30–19:00 after editing. Expect ₹600 less maximum expense and unchanged draft until Accept and recheck. Verify a successful fresh audit and Cave walk, Hill garden, Local museum, Lake viewpoint at 09:00, 11:00, 13:30, 15:30.
 4. Reload the example. Add four visits named Repeated stop at 16:00, 17:00, 18:00 and 19:00. Audit, permit every other slot and confirm original windows as above. Leave alternatives missing. Expect 63 gaps, 751 of 40,320 orders examined, separate evidence and search warnings, and no acceptance. This sparse check does not measure dense CPU load.
 5. Confirm same-origin operation, existing selection and repair, fresh audit and log privacy. Respect Retry-After. Keep access restricted pending independent ingress, quota isolation, CPU contention, cold start and recovery checks. Stop and restore the prior restricted deployment on regression. Restrict access immediately if authentication fails.
 
 ## Decision
+
+Historical feasibility and account notes follow. Configuration alternatives, usage snapshots and setup steps are retained for context. The current handoff above takes precedence. Do not recreate resources.
 
 | | B · Primary | A · Fallback |
 |---|---|---|
@@ -109,6 +119,8 @@ For **local verification** use the full development install and existing isolate
 
 ### Future manual service settings
 
+Reference configuration for the existing restricted service only. Do not provision additional resources.
+
 Use the [Dockerfile](../Dockerfile) and allowlisted build context. One Free Singapore Web Service in Mayank_Workspace, private main, root blank, Dockerfile ./Dockerfile, context ., no command overrides, Auto-Deploy Off. Docker isolates [secret files](https://render.com/docs/docker-secrets) from the build. No secret mounts or build arguments. Node 24 bookworm slim, floating patch. Do not add services.
 
 Set NODE_ENV=production and TRAVELFIT_DB_HOST to the direct hostname. Render provides RENDER, RENDER_EXTERNAL_URL and PORT. Remove old proxy IP and origin overrides. Add [secret file](https://render.com/docs/configure-environment-variables) travelfit.env containing only TRAVELFIT_DB_PASSWORD for travelfit_preview_app and TRAVELFIT_PREVIEW_PASSWORD (independent random 32–128 URL-safe characters). No quotes needed for alphanumeric values. The compiled process reads it with --env-file at startup. Use username preview over HTTPS in a private browser. Close all private windows afterward.
@@ -134,11 +146,11 @@ Planning estimate, excluding approval waits, provider changes and routing. Produ
 
 [App middleware](../apps/api/src/app.ts) uses strict schemas, no-store, fixed operation logs, request IDs, sanitized errors, uncompressed JSON and 16 KiB bodies (24 KiB selection, 40 KiB sequencing). Three-second normal deadline, three-second header/request timeouts, extraction exception 18 s. [Main](../apps/api/src/main.ts) injects no AI provider. Keep Groq vars absent and extraction disabled even if unrelated environment values exist. No routing calls. Serve only the approved CC0 pilot through its endpoint. No demo entrypoint or private data.
 
-Per process, each rolling limiter tracks up to 1,024 addresses. Reads 60/min each for catalogue and references, combined audit 30/min, repair five/min, selection and sequencing share five/min, disabled extraction four/min. [Preview admission](../apps/api/src/audits/preview-handler.ts) additionally allows 30/min each for selection and repair, ten/min for sequencing. Sequencing reserves one slot per app without a work queue, yields before dispatch and checks expiry before and after synchronous work. The 2048-node cap bounds search. Cancellation cannot interrupt a running audit. [Local measurements](LLD.md#local-http-measurements) await hosted verification. Eight unfinished audits, four SQL connections, eight queued signalled reads, one-second statement timeout. Hosted connection wait 1.8 s, client query timeout 1.5 s, idle release 10 s. A cold connection plus query can exceed the HTTP budget. Readiness shares one probe, capped at six/min per client and twelve/min per process. Restarts erase counters, concurrent instances multiply budgets. Synchronous search cannot be preempted. Verify contention and memory on fractional CPU before release. Preserve SIGTERM drain, forced socket close after 3.5 s and ten-second last resort. Test in-flight shutdown. No unlimited unauthenticated traffic assumption.
+Per process, each rolling limiter tracks up to 1,024 addresses. Reads 60/min each for catalogue and references, combined audit 30/min, repair five/min, selection and sequencing share five/min, disabled extraction four/min. [Preview admission](../apps/api/src/audits/preview-handler.ts) additionally allows 30/min each for selection and repair, ten/min independently for each sequencing endpoint (up to twenty combined across clients). Sequencing reserves one slot per app without a work queue, yields before dispatch and checks expiry before and after synchronous work. The single-day cap is 2,048 nodes and the weekend cap is 512. Cancellation cannot interrupt a running audit. [Local measurements](LLD.md#local-http-measurements) await hosted verification. Eight unfinished audits, four SQL connections, eight queued signalled reads, one-second statement timeout. Hosted connection wait 1.8 s, client query timeout 1.5 s, idle release 10 s. A cold connection plus query can exceed the HTTP budget. Readiness shares one probe, capped at six/min per client and twelve/min per process. Restarts erase counters, concurrent instances multiply budgets. Synchronous search cannot be preempted. Verify contention and memory on fractional CPU before release. Preserve SIGTERM drain, forced socket close after 3.5 s and ten-second last resort. Test in-flight shutdown. No unlimited unauthenticated traffic assumption.
 
 ## Task 9.7 · Existing project · 20 December 2026
 
-[Current target, exact SQL, TLS and credential instructions](../db/preview/README.md). Owner confirmed existing Free project and database. Use PG18. Earlier creation and PG17 advice superseded. Owner reports successful hosted provisioning and migrations through the Neon plugin. Direct application checks pending. Quota suspension now permits guest startup with session checks retained on every database connection. No automatic retries or upgrades.
+[Current target, exact SQL, TLS and credential instructions](../db/preview/README.md). Owner confirmed existing Free project and database. Use PG18. Earlier creation and PG17 advice superseded. Owner reports successful hosted provisioning and migrations through the Neon plugin. Earlier startup was reported successful. Independent checks of the current candidate are pending. Quota suspension now permits guest startup with session checks retained on every database connection. No automatic retries or upgrades.
 
 ### Render preparation · 20 December 2026
 

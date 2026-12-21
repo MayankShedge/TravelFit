@@ -1,4 +1,28 @@
-# Guest API · first slice
+# TravelFit API
+
+## Implemented routes
+
+Relative to `/api/v1`. [Express registration](../apps/api/src/app.ts) and [shared schemas](../packages/contracts/src/index.ts) define the wire boundary. Limits below are uncompressed JSON bytes, including whitespace. Reject client search budgets. POST operations take no query string.
+
+| Method and path | Purpose | Body and work limits |
+|---|---|---|
+| GET /health/live, /health/ready | Process liveness, dependency readiness | Only exact GET/HEAD liveness bypasses preview authentication. Readiness can return 503. |
+| GET /catalogue, /references | Published choices or limited geographic reference data | Separate 60/min client buckets |
+| POST /audits, /guest-audits, /guest-multi-day-audits | Catalogue day, manual day, manual weekend | 16 KiB, 1–10 visits, shared 30/min per client and eight unfinished per app |
+| POST /guest-repairs | One permitted day-trip delay | 16 KiB, 1–10 visits, five/min per client, 30/min per app |
+| POST /guest-optimizations | Ordered optional selection | 24 KiB, up to eight visits, 255 nodes, 30/min per app |
+| POST /guest-sequences | Day-trip fixed slots | 40 KiB, up to eight visits, 2,048 nodes, ten/min per app |
+| POST /guest-multi-day-sequences | Within-day weekend slots | 40 KiB, up to eight visits, 512 nodes, ten/min per app |
+
+Selection and both sequencing routes share **five attempts per client per rolling minute**. Each sequencing route has its own ten/min validated admission counter. Together they can admit up to twenty/min across clients but share one busy reservation with no queue. [Implementation](../apps/api/src/audits/optimization-controller.ts). The protected preview uses [same-origin ingress](#shared-origin-preview). Loopback development uses socket identity. Per-process counters reset on restart.
+
+A valid audit returns 200 even for conflicts. A preview is stateless. There is no save, accept, routing or export endpoint. The browser verifies the revision and re-audits before replacing an optimized itinerary. It prints or downloads the current report locally. Extraction is experimental and unavailable for live use in the MVP.
+
+## Single-day sequencing
+
+`POST /api/v1/guest-sequences` takes a guest `itinerary`, `permissions` as occurrence/slot-occupant pairs, dated `originalDepartures` in leg order and directed `alternatives`. Up to 56 grants and 63 alternatives. Own slots are implicit. A swap needs both grants. Missing estimates can limit the proof. The response includes `optimizationVersion: sequence-1`, revision, mandatory IDs, search counts, evidence gaps and a recommendation or null. See [contract and acceptance](LLD.md#guest-sequencing-integration).
+
+For all three optimization modes inspect `complete` and `evidenceLimited` independently. Only conclusive results establish `proven_optimum` or `proven_infeasible` for the permitted model. Otherwise `best_known` has a checked candidate and `none_found` does not. Node budgets limit synchronous work. Request cancellation can prevent dispatch or discard late results, but cannot interrupt a running search.
 
 ## Local setup
 
@@ -237,7 +261,7 @@ Expected HTTP 200, mode guest, verdict conflict, budget meets_checked, knownCost
 
 ## Extraction contracts · offline only
 
-POST /api/v1/extractions accepts only uncompressed JSON such as `{"text":"Visit Coral Pavilion.","consent":true}`. No query parameters. Consent is per request for external processing. It cannot enable a provider. Ordinary and synthetic servers always return 503 EXTRACTION_DISABLED for valid requests. Only injected offline tests exercise success. Never send private text in this increment.
+POST /api/v1/extractions accepts only uncompressed JSON such as `{"text":"Visit Coral Pavilion.","consent":true}`. No query parameters. Consent is per request for external processing. It cannot enable a provider. Ordinary and synthetic servers always return 503 EXTRACTION_DISABLED for valid requests. The prior controlled model evaluations were experimental. No live processing is enabled for this release.
 
 The [request](../packages/contracts/src/extraction.ts) requires nonblank text without NUL, maximum 6,000 UTF-16 units. The initial provider path additionally caps text at 1,500 UTF-8 bytes. Oversize input is rejected without truncation. Transport limit 16 KiB. Four attempts per address per minute. One global dispatch per minute, 26 per rolling day, one in flight. Extraction deadline 18 seconds, provider timeout 15 seconds. Audit quotas remain independent.
 
@@ -265,7 +289,7 @@ Every result contains repairVersion, revision, original guest audit, outcome, se
 
 Use uncompressed application/json with no query, up to 16,384 bytes inclusive. Maximum-width compact fixture with escaped names measured 11,343 bytes. Padding and alternate escapes still count. A separate same-day payload passed at exactly 16,384 bytes and failed at 16,385. [Common errors](#failures-and-limits) apply. Malformed JSON or query 400, oversized 413, unsupported media 415, invalid contract or unsupported visit day 422, quota 429 with Retry-After seconds, deadline 503, unexpected failure 500. Responses include X-Request-Id and Cache-Control: no-store. Never retry automatically.
 
-Five attempts per socket address before parsing and 30 validated admissions per app per rolling minute. Separate from audits and extraction. See [measurements](LLD.md#protected-http-measurements).
+Five attempts per client before parsing and 30 validated admissions per app per rolling minute. Separate from audits and extraction. See [measurements](LLD.md#protected-http-measurements).
 
 ### Fictional curl walkthrough
 
@@ -321,7 +345,7 @@ const preview = previewGuestOptimization({
 
 `POST /api/v1/guest-optimizations` accepts the [guest optimization request](#guest-optimization-preview) as uncompressed application/json without query parameters. Maximum 24,576 bytes including whitespace and escapes. Audit, repair and extraction remain at 16 KiB. One server evaluation time, 255 nodes, at most 128 audits. HTTP 200 for all four evaluated statuses. A null recommendation is a legitimate outcome. No acceptance, storage, automatic retries or external calls.
 
-Five attempts per socket address per rolling minute before parsing, 1,024 active addresses maximum. Thirty validated admissions per rolling minute per app. Independent from other operations. No trusted forwarded IPs. Rate limits return 429 RATE_LIMITED with Retry-After seconds. Three-second deadline. Existing no-store, request ID, exact CORS and sanitized error envelope apply. Malformed JSON or query 400, oversized 413, unsupported media/encoding 415, invalid assumptions 422, expired request 503, unexpected failure 500.
+Five attempts per client shared with sequencing before parsing, 1,024 active addresses maximum. Thirty validated selection admissions per rolling minute per app. See [client identity rules](#shared-origin-preview). Rate limits return 429 RATE_LIMITED with Retry-After seconds. Three-second deadline. Existing no-store, request ID, exact CORS and sanitized error envelope apply. Malformed JSON or query 400, oversized 413, unsupported media/encoding 415, invalid assumptions 422, expired request 503, unexpected failure 500.
 
 #### Reproduce the fictional shortcut
 
@@ -355,7 +379,7 @@ After a custom guest audit, choose **Optimize my trip**. The [client](../apps/we
 
 Fictional example · Load the illustrative trip, check it, mark Cave walk optional at priority 7 and confirm 06:30–19:00 IST for the example journeys. Preview, add Hill garden → Local museum with 30 minutes, ₹0 and 09:00–10:00, then preview again. The three-stop option retains the ₹200–300 extras. Ending the shortcut window at 09:59 instead leaves the 10:00 departure uncovered.
 
-Local regression · For the example above, set outbound travel to exactly 150 minutes before checking. After acceptance, change departure to 06:35 and allow the first visit to move to 09:05. Its new finish at 10:05 exceeds the shortcut window. The repair and ordinary audit can each report `meets_checked` within their contracts. The editor must flag journey confirmation before and after applying the delay. [Development HTTP and quota results](LLD.md#optimization-acceptance).
+Local regression · For the example above, set outbound travel to exactly 150 minutes before checking. After acceptance, change departure to 06:35 and allow the first visit to move to 09:05. Its new finish at 10:05 exceeds the shortcut window. The ordinary single-day audit contract does not carry windows. The editor sends null for unsupported fares and durations, including later departures without a bounded projection. Preserve independently proven conflicts. Reconfirm retained quotes in Journeys & expenses. [Development HTTP and quota results](LLD.md#optimization-acceptance).
 
 ## South Mumbai reference discovery
 
@@ -400,7 +424,7 @@ Choose **2–3 days** and **Load synthetic weekend example**. The fictional 2–
 
 For a manual trip, set the first date and length, then add visits in chronological order. Enter each journey at its destination or in Return journey. Expand travel details to confirm estimate applicability. For overnight travel set departure to the earlier day, then select that journey on the corresponding night. A stay uses separate start and end times and a single cost. Unknown arrangements are allowed. Blank estimates mean unknown. Enter zero for confirmed free items.
 
-Use Review links to open affected fields. Expand schedule and expense details for projected times and excluded quotes. Edits clear the report. Switching modes preserves drafts in memory until reload. After changing dates, review all dated assumptions. This workflow checks the entered order only.
+Use Review links to open affected fields. Expand schedule and expense details for projected times and excluded quotes. Edits clear the report. Switching modes preserves drafts in memory until reload. A date change requires explicit reconfirmation. Renaming clears adjacent confirmations. A point window cannot move with a departure edit. Invalidated estimates stay local until reconfirmed. Order changes require a separate preview.
 
 ## Weekend sequencing preview
 

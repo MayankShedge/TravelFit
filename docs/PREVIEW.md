@@ -1,39 +1,37 @@
-# A four-stop day on ₹1,300
+# TravelFit · Compact MVP demo
 
-**Illustrative only.** All stops, prices, times, windows and transport below are fictional. One traveller, one day, IST. Allow about five minutes. No AI, external maps or populated catalogue required.
+**Illustrative only.** All stops, prices, times, windows and transport below are fictional. One traveller, all times IST. Allow five minutes for the day trip and another five for the weekend. Both shortcuts focus the existing loader. Confirm replacement only if you want to discard that editor’s draft. No AI, external maps or populated catalogue required.
 
 ## Start locally
 
-Use the [one-time setup](../README.md#local-quick-start) first. Start Postgres.app with the migrated development database. From the repository root in terminal A run
-
-```sh
-nvm use
-unset GROQ_API_KEY TRAVELFIT_GROQ_API_KEY
-npm run db:check:dev
-NODE_ENV=development TRAVELFIT_PORT=14387 TRAVELFIT_CORS_ORIGIN=http://127.0.0.1:15187 npm start -w @travelfit/api
-```
-
-Wait for the API to listen. From the root in terminal B run
-
-```sh
-nvm use
-cd apps/web
-TRAVELFIT_API_ORIGIN=http://127.0.0.1:14387 ../../node_modules/.bin/vite build --outDir tmp/demo91
-../../node_modules/.bin/vite preview --outDir tmp/demo91 --host 127.0.0.1 --port 15187 --strictPort
-```
-
-This uses the built React client and ordinary development API on separate ports so an existing Vite dev session can stay open. Rebuild after edits. Open http://127.0.0.1:15187. An empty catalogue is expected. Keep the hostname and ports consistent. [Troubleshooting](API.md#startup-troubleshooting). Stop both terminals with Ctrl+C.
+Follow the [local setup](../README.md#local-quick-start) and [ordinary API and web commands](../README.md#choose-a-local-server). Open the local app on port 5173. A blank catalogue is expected. The examples live in the editors, independent of catalogue fixtures. Start each scenario with a fresh draft. Use fictional inputs only.
 
 ## Demonstrate
 
-1. **Create a draft.** Choose **Custom itinerary**. A blank trip starts with date, departure, return deadline and budget. Use **Load illustrative example** to enter four editable visits. Set budget to **1300**. Under Journeys & expenses choose **Use single** for Outbound travel time and enter **150** minutes. Keep the other example inputs.
+1. **Create a draft.** Choose **Four-stop day trip** or **Single day → Custom itinerary**. A blank trip starts with date, departure, return deadline and budget. Use **Load illustrative example** to enter four editable visits. Set budget to **1300**. Under Journeys & expenses choose **Use single** for Outbound travel time and enter **150** minutes. Keep the other example inputs.
 2. **Check my trip → Jump to findings.** Even the lowest cost of ₹1,375–1,475 exceeds the cap by ₹75. Cave walk starts at 11:00 and lasts 90 minutes, so the planned exit misses closing by ten minutes. The unknown ticket cutoff remains a separate uncertainty. Delaying this visit cannot fix its late exit.
 3. **Optimize my trip.** Leave three mandatory. Make Cave walk optional with 7 points. Set Shared from 06:30 until 19:00 and **Confirm for all journeys**. These fictional fares and times apply throughout. In a real trip, use individual windows if estimates differ. **Preview options** cannot confirm a trip yet. Skipping Cave walk leaves a missing connection.
-4. **Add shortcut** from Hill garden to Local museum. Enter 30 minutes, ₹0 and a departure window of 09:00–10:00. Preview again. The three-stop trip costs ₹1,150–1,250 including ₹200–300 extras and returns at 18:15–18:45. The original remains editable.
+4. **Add shortcut** from Hill garden to Local museum. Enter 30 minutes, ₹0 and a departure window of 09:00–10:00. Preview again. Exporting now still shows the original four visits. The three-stop trip costs ₹1,150–1,250 including ₹200–300 extras and returns at 18:15–18:45. The original remains editable.
 5. **Accept and recheck.** Confirm three visits and the fresh audit notice. The 10:00 departure falls on the inclusive upper bound. The audit only checks submitted assumptions.
 6. **Try a repair.** Change the trip departure to 06:35 and recheck. Under **Adjust a visit**, permit a maximum delay of 10 minutes for visit 1. **Suggest repair** proposes 09:05, a five-minute delay. Review the warning, then **Accept suggestion**. The fresh report needs confirmation because leaving at 10:05 exceeds the shortcut window. Do not widen it without evidence.
 
 Reload clears the draft. If throttled, wait the displayed interval before retrying manually. This demonstration uses two optimization requests.
+
+## Evidence and fixed slots
+
+- After step 5, try **06:20** departure and a **₹1,100** cap. Recheck. The outbound quote starts at 06:30. Its duration cannot establish later departures. Only ₹250–350 remains known, with no reliable return projection. Review the preserved ₹400 quote. Confirm it for 06:20 only for this fictional case, then recheck. Restored fares now establish an overrun. A missing quote cannot erase an independent closure or admission overrun.
+- For mandatory sequencing, reload and use the original illustrative values. Follow [steps 2–3](DEPLOYMENT.md#hosted-sequencing-acceptance--pending) locally. Grant just the reciprocal first-two swap. Compare missing connections with the fully quoted result. Accept explicitly and look for Cave walk first. Optional selection and reordering are separate.
+
+## Weekend and overnight travel
+
+1. Choose **Overnight weekend** on the landing screen or **2–3 days**, then **Load synthetic weekend example**. Check the trip. The fictional night journey departs 2 January 2027 at 23:30 and arrives 3 January at 06:00–06:30. Its ₹450 fare counts once on departure day.
+2. Check daily amounts of ₹600–650 and ₹250–300, whole trip ₹850–950, return 16:00 before 17:00. Change day one's cap to ₹400. Recheck to see a daily conflict despite sufficient whole-trip funds. Set the night to unknown to expose incomplete spending.
+3. Reload the example between edits. Rename Lantern Pavilion to clear adjacent journey coverage, or change outbound departure to 16:00 to clear the 18:00 point confirmation. The quote stays editable. Changing the first date requires **Confirm dated assumptions** before submission.
+4. For a three-day trip or weekend swap use the [fictional fixtures](DEPLOYMENT.md#fictional-hosted-fixtures) locally. Preview with missing evidence first. After **Accept order and recheck**, verify Moon lake first, the stay unchanged, visits locked again and old alternatives cleared.
+
+## Save the audited revision
+
+Use **Download text report** or **Print / Save as PDF**. Select the browser’s PDF destination if available. Check dates, synthetic label, budget completeness, deadline, projected times, findings and accepted search caveats. The report excludes discarded suggestions. Edit a budget and verify both controls disappear until another successful response. Reload clears the browser draft, not files already saved. Keep personal details out of shared reports.
 
 ## Product review · 19 December 2026
 

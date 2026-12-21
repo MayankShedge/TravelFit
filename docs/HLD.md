@@ -1,45 +1,39 @@
 # TravelFit · High-level design
 
-**Approved · 14 December 2026.** [Decisions](DECISIONS.md) fix the stack and [requirements](PRD.md) fix release gates. The [preview](ROADMAP.md#portfolio-preview) demonstrates a subset. The approved boundaries guide the [first audit LLD](LLD.md). Four stops are the first scenario. The engine accepts variable-length trips.
+**Implemented compact MVP · 21 December 2026.** [D157–D159](DECISIONS.md) supersede earlier release targets. The [engineering guide](ENGINEERING_GUIDE.md) maps this design to source. The first slice and numbered tasks below are design history.
 
 ## System boundary
 
-A traveller uses a web client to explore, plan or check a trip. TravelFit evaluates submitted assumptions and reviewed evidence. Operators remain responsible for service availability. TravelFit makes no bookings or guarantees.
+A traveller submits an itinerary for deterministic feasibility checks. The restricted preview serves React and the API from one Express process. A browser draft is transient. Only the traveller can choose to save a local report.
 
 ```mermaid
 flowchart LR
-  T[Traveller] --> UI[React web client]
-  UI -->|HTTPS REST| API
-  subgraph Service[One Node and Express deployment]
-    API[Zod and access checks] --> UC[Discover / Plan / Audit]
-    UC --> C[Catalogue and evidence]
-    UC --> L[Journey legs]
-    UC --> E[Pure TypeScript engine]
-    UC -.-> P[Private trips later]
-    W[Flagship workflow] --> UC
-  end
-  C --> DB[(PostgreSQL + PostGIS)]
-  P --> DB
-  L -.-> R[Optional transport adapters]
-  API -.-> A[Conditional identity provider]
-  W -.-> AI[Optional inference and permitted sources]
-  H[Reviewer later] -.-> W
+  T[Traveller] --> UI[React editors]
+  UI -->|HTTPS| API[Ingress and bounded JSON requests]
+  API --> G[Guest services]
+  API --> C[Catalogue and reference reads]
+  C --> DB[(PostgreSQL and PostGIS)]
+  C --> S[Resolved evidence snapshot]
+  S --> E[Pure audit engine]
+  G --> E
+  G --> B[Repair and bounded optimization]
+  B -->|Check candidates| E
+  UI -->|Current audit only| X[Print and text export]
 ```
 
-- **Client** — React, Vite and Tailwind own accessible forms, ordered stops, pending edits and results. Leaflet later complements the list. No authoritative verdicts or provider secrets in the browser.
-- **API and use cases** — Node 24, Express, Zod. Validate input bounds and identity, normalize dated times and money, gather a consistent snapshot, invoke the engine and return findings. Modules call each other in process. No internal network services.
-- **Catalogue and transport** — attach scoped, dated claims and review status. Resolve each directed leg with origin, destination, mode and departure context. Return time and cost ranges, provenance and gaps. Start with supplied or curated legs. Optional GTFS, OSRM or hosted adapters return the same information. Never infer a reverse leg or a road time from straight-line distance.
-- **Engine** — no database, clock, HTTP or LLM calls. Receive explicit evaluation time, requirements, ordered stops or candidates, legs and evidence. Share interval, cost, opening, transfer and traveller checks across all three flows. Return structured findings with affected item, arithmetic, source or assumption, uncertainty and next action. Same snapshot and tie-breaks give repeatable results.
+- The client owns editable estimates, permissions, request cancellation and revision checks. Suggestions change the itinerary only on acceptance. The API validates strict contracts and enforces admission and search policy.
+- The engine receives explicit evidence and time inputs. Directed estimates have no automatic reverse. Unknown evidence limits projections and proof. Supplied estimates do not establish operator availability.
+- The database supports catalogue and spatial lookups. A running guest workflow needs no SQL, inference, geocoder or routing service. See [failure boundaries](DEPLOYMENT.md#release-gates).
 
 ## Temporary guest path · D76
 
-The React shell offers Catalogue and Custom itinerary independently. Two in-memory instances of the [shared editor](LLD.md#custom-itinerary-editor) isolate drafts and results. Only the active form renders. Catalogue status describes catalogue access only. A guest submission uses the same Fetch client directly, even with an empty or failed catalogue. No automatic fallback, mixed stops or browser persistence. The [shared report](../apps/web/src/Report.tsx) joins a submitted snapshot to its server result. Guest reports describe traveller assumptions. Only catalogue reports display published evidence and source identifiers.
+The React shell offers Catalogue and Custom itinerary independently. A separate weekend editor handles two or three days. Two in-memory instances of the [shared editor](LLD.md#custom-itinerary-editor) isolate drafts and results. Only the active form renders. Catalogue status describes catalogue access only. A guest submission uses the same Fetch client directly, even with an empty or failed catalogue. No automatic fallback, mixed stops or browser persistence. The [shared report](../apps/web/src/Report.tsx) joins a submitted snapshot to its server result. Guest reports describe traveller assumptions. Only catalogue reports display published evidence and source identifiers.
 
 [Guest normalization](../apps/api/src/audits/guest.ts) turns a validated request into a detached trip and per-visit lookup, using the same engine and result projection as the catalogue service. No catalogue read, persistence, source claims or implicit clock. Mode selection is explicit. Never switch to this path on catalogue failure. Task 5.3.2 exposes [POST /api/v1/guest-audits](API.md#guest-only-contracts) alongside catalogue audits. Both share a rolling quota and unfinished-operation limit. A running app can handle guest requests when database readiness fails, subject to available capacity. Standard startup still constructs the configured repository.
 
 ## First vertical slice · Audit
 
-One guest, same-day Maharashtra trip, four ordered stops, five directed legs including outbound and return, one INR cap and a return deadline. Include departure, dated planned starts, durations, costs, breaks and known operational limits. Accept explicit unknowns. Limit the first form to one traveller. No login, trip storage, map, optimizer, agents or routing service.
+Historical catalogue scenario. One guest, same-day Maharashtra trip, four ordered stops, five directed legs including outbound and return, one INR cap and a return deadline. Include departure, dated planned starts, durations, costs, breaks and known operational limits. Accept explicit unknowns. Limit the first form to one traveller. No login, trip storage, map, optimizer, agents or routing service.
 
 ```mermaid
 sequenceDiagram
@@ -53,7 +47,7 @@ sequenceDiagram
   DB-->>API: Choices and evidence status
   API-->>UI: Display selectable stops
   Guest->>UI: Enter four stops, leg inputs, cap and deadline
-  UI->>API: Submit structured guest draft
+  UI->>API: Submit versioned catalogue audit
   API->>API: Validate and normalize
   API->>DB: Load scoped claims and versions for selected IDs
   DB-->>API: Evidence snapshot
@@ -69,23 +63,19 @@ sequenceDiagram
 
 ## Discover and Plan flows
 
+The earlier proposal for automatic discovery and generation is deferred. Today the traveller supplies stops. Limited reference lookup can prefill names. One-day selection, mandatory sequencing and weekend sequencing are distinct operations.
+
 ```mermaid
 flowchart TD
-  D[Discover: guest enters limits and interests] --> Q[API filters reviewed catalogue]
-  Q --> J[Resolve relevant legs and claims]
-  J --> S[Shared checks on candidate visits]
-  S --> U[UI compares eligible and uncertain options with reasons]
-  U --> P[Plan: confirm shortlist and constraints]
-  P --> B[API builds dated evidence and leg snapshot]
-  B --> G[Planner constructs candidates]
-  G --> V[Fixed-order auditor checks each proposed result]
-  V --> F[UI shows itinerary, gaps and search status]
-  F -->|Edit inputs| P
+  A[Current guest audit] --> P[Choose permissions and confirm directed journeys]
+  P --> B[Bounded candidate search]
+  B --> C[Audit connected candidates]
+  C --> R[Show proof status and gaps]
+  R -->|Dismiss| A
+  R -->|Accept recommendation| V[Reconstruct and recheck]
+  V -->|Matching fresh result| N[Replace itinerary and enable export]
+  V -->|Stale or failed| K[Keep current draft]
 ```
-
-Discover returns exclusion reasons even for an empty shortlist. Screening a single stop cannot certify a whole trip. Plan also accepts direct entry. Preview greedy selection respects mandatory stops and uses only available connections. If skipping a stop creates a new leg, ask for it or mark the suggestion conditional. Never reuse the old segment's duration.
-
-**Search progression** — evaluator → fixed audit → greedy → feasibility-pruned backtracking → bounded search → repair. Keep candidate verdict separate from search termination.
 
 | Evidence at termination | Report |
 |---|---|
@@ -94,39 +84,34 @@ Discover returns exclusion reasons even for an empty shortlist. Screening a sing
 | Complete proof under a fully specified model | Proven optimal for stated objective or proven infeasible, as applicable |
 | Essential evidence missing | Conditional result with gaps. Never infer infeasibility from missing data alone |
 
-Later repairs preserve hard requirements and fixed commitments, minimize optional removals then time shifts, replay the entire revision and require acceptance. Conflicting fixed requirements go back to the traveller.
+Single-day repair is separate. It changes one permitted start after acceptance and triggers an ordinary audit. If that audit fails, the edited draft remains available to recheck.
 
 ## Data and trust boundaries
 
 ```mermaid
 erDiagram
   DESTINATION ||--o{ ATTRACTION : contains
-  ATTRACTION ||--o{ CLAIM : has
+  ATTRACTION ||--o{ ACCESS_POINT : has
+  ATTRACTION ||--o{ ENTRY : appears_in
+  ACCESS_POINT ||--o{ ENTRY : anchors
+  RELEASE ||--o{ ENTRY : publishes
+  ENTRY ||--o{ CLAIM : records
   SOURCE ||--o{ CLAIM : supports
-  ATTRACTION }o--o{ ACCESS_POINT : uses
-  ACCOUNT ||--o{ TRIP : owns
-  TRIP ||--|{ PARTICIPANT : includes
-  TRIP ||--|{ DAY : spans
-  DAY ||--o{ STOP : orders
-  STOP }o--o| ATTRACTION : matches
-  TRIP ||--o{ LEG : connects
 ```
 
-- Start with catalogue entities only. Entrances, parking gateways and transit stops are distinct access points. Later legs reference endpoints and dated times. Participants can be organizer-entered without accounts. Store scope, source, review date, expiry, reuse permission and conflicting claims separately. Keep evidence versions for later replay.
-- Use versioned migrations, parameterized SQL via pg, foreign keys and transactions for related writes. Teach joins through attraction-to-source reads. Add spatial GiST and query-plan checks when proximity filtering warrants them. One database lowers operating cost but shares a resource budget.
-- Guest drafts remain session-scoped and unsaved. For private features validate token signature using trusted keys, expected algorithm, issuer, audience and expiry. Derive identity from the verified subject. Scope each operation to the owner and check reviewer roles separately. Restrict database privileges and use row policies with verified identity context where applicable. Supabase Auth depends on account quotas and access tests.
-- [Task 6.2](EXTRACTION.md) isolates extraction in the API workspace. Consent and admission checks precede a single injected provider call. Ordinary and demo launchers inject no provider. The Groq adapter accepts separated instructions, text, schema, fixed model and cancellation signal. No model tools, database access or audit dispatch. The model is untrusted. Adapter code belongs to the trusted server boundary.
-- With consent, AI may propose an editable extraction. Validate and confirm before audit. Flagship LangGraph.js retrieves permitted evidence, checkpoints redacted state in PostgreSQL, proposes bounded changes and invokes the same audit. Resume idempotently. Only users accept revisions. Only authorized reviewers promote supported catalogue claims. No provider writes directly.
+The seven catalogue tables and separate migration ledger are the persisted model. Versioned entries reference an attraction and entrance. Claims retain source, scope and review metadata. The API resolves applicable claims before auditing. Parameterized SQL, constrained roles and publication checks limit access. Only cleared evidence may be published. No guest, account or itinerary tables exist.
+
+**Experimental and deferred.** [Extraction](EXTRACTION.md) has a guarded backend experiment. Ordinary, demo and restricted preview composition have no live provider. Accounts, LangGraph, retrieval, automated maintenance and trip generation are future proposals.
 
 ## Failure, deployment and verification
 
-Invalid input returns field errors. A valid but infeasible draft returns findings. Missing or expired claims propagate to dependent checks. Database failure returns a retryable error and preserves browser edits. Never imply a successful audit on failure. Map, routing or AI failure falls back to list, manual legs or structured input. Bound request sizes, rates and search work.
+Invalid input returns field errors. A valid but infeasible draft returns findings. Missing or expired claims propagate to dependent checks. Database failure returns a retryable error and preserves browser edits. Never imply a successful audit on failure. Manual legs and structured input are the implemented path. Bound request sizes, rates and search work.
 
-Local first. A conditional portfolio deployment serves the Vite build and API together with one managed database. Check free account capacity, cold starts, rights, public gates and billing safeguards first. No paid fallback. One process keeps deployment simple but search can block requests. Measure before adding worker threads. Log request IDs, timings, rule counts, cutoffs and provider failures without personal inputs, tokens or itineraries.
+One Docker service and one managed database keep the topology small. Synchronous search can delay other requests. Use node budgets, rolling limits and bounded concurrency. Hosted performance and ingress isolation require independent checks. Preserve sanitization and keep itinerary bodies and secrets out of logs.
 
 Test fixed cases and interval boundaries with Vitest, invariants with fast-check, SQL and API behaviour with Supertest against isolated data, and guest edit/recheck with Playwright. Exercise stale evidence, false zeroes, conflicting fees, late connections and outages. Retain [synthetic benchmarks](FEASIBILITY.md) separately. Repeat AT19 on real workflows before performance claims.
 
-**Implementation** — follow the approved [audit LLD](LLD.md). Leave optimization and future schemas for their increments.
+**Implementation history** · [LLD and current UI rules](LLD.md#current-revision-boundary).
 
 **Experimental extraction boundary (D92).** The server can request a flat list of quoted observations. Only local code assigns candidate paths, interprets supported expressions and constructs journey slots. The same authoritative checks and human review boundary apply. No automatic edits or audit dispatch. See [evaluation](EXTRACTION.md#fact-prototype).
 
@@ -156,7 +141,7 @@ Test fixed cases and interval boundaries with Vitest, invariants with fast-check
 
 ### Optimization across editor operations
 
-The service owns search and the audit owns feasibility under supplied inputs. The browser owns the retained departure windows that ordinary audit and repair requests omit. Both a proposed delay and the resulting report must qualify any uncovered projection. Acceptance of a delay changes only the permitted start and cannot certify a journey. Closing the optimization disclosure invalidates its request on activation because the browser may coalesce toggle events. Revision checks still guard late responses. [Acceptance evidence](LLD.md#optimization-acceptance).
+The service owns search and the audit owns feasibility under supplied inputs. The browser owns the retained departure windows that ordinary audit and repair requests omit. Qualify proposed delays and filter unsupported inputs before an ordinary re-audit. See the [revision boundary](LLD.md#current-revision-boundary). Acceptance of a delay changes only the permitted start and cannot certify a journey. Closing the optimization disclosure invalidates its request on activation because the browser may coalesce toggle events. Revision checks still guard late responses. [Acceptance evidence](LLD.md#optimization-acceptance).
 
 ### Geographic discovery boundary
 
@@ -168,10 +153,4 @@ If the [routing gates](FEASIBILITY.md#reduce-manual-effort) pass, keep a single 
 
 ### Conditional public preview · topology approved
 
-[Topology comparison and controls](DEPLOYMENT.md). Target flow from browser over HTTPS through verified provider ingress to a single Express process. Serve only built React assets and route relative /api/v1 requests through existing budgets and validation. Deterministic guest operations run in memory. Catalogue and reference reads use a restricted TLS PostgreSQL/PostGIS role. Migration access stays outside the service. Fallback separates static delivery with exact HTTPS CORS. Production composition rehearsed locally. Hosted ingress and managed SQL acceptance are pending. Ordinary startup remains loopback-only.
-
-[Stage A proposal](DEPLOYMENT.md#task-97-stage-a--19-december-2026) places the future API and direct database endpoint in Singapore. One dedicated preview project isolates managed roles and storage from local databases and other applications. No resources exist from this work.
-
-Owner confirms the dedicated Singapore preview already exists with PostgreSQL 18. Use the existing branch only. Hosted acceptance remains pending.
-
-Neon preview schema provisioned per [owner report](../db/preview/README.md). Direct Render runtime verification remains open.
+The [restricted deployment](DEPLOYMENT.md) uses Render and Neon in Singapore. Basic authentication protects the preview except exact liveness. Hosted startup succeeded on an earlier revision per owner report. Current candidate verification, independent edge checks, performance and rollback remain open. Free quotas are operational constraints. No public launch or automatic paid fallback.

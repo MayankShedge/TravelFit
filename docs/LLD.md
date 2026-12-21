@@ -1,4 +1,15 @@
-# First guest audit · Low-level design
+# TravelFit · Low-level design
+
+## Current revision boundary
+
+[Engineering index](ENGINEERING_GUIDE.md) · [HTTP limits](API.md#implemented-routes) · [Demo](PREVIEW.md). The numbered sections preserve incremental designs and historical measurements. The compact MVP through 11.3 governs current behaviour.
+
+- [Editor](../apps/web/src/Editor.tsx) and [reducer](../apps/web/src/editorState.ts) separate successful submitted input from edits. After accepting a selection or sequence, [validation](../apps/web/src/validate.ts) checks both projected departure bounds including openings, durations and breaks. The ordinary single-day audit wire format has no window fields. Null unsupported fares and durations in the detached request. Unbounded later departures cannot validate time-limited quotes. Retain the original editable fields. The server evaluates remaining evidence, including independent conflicts.
+- [Weekend editor](../apps/web/src/Weekend.tsx) clears adjacent windows on rename and point applicability on departure edits. Anchored intervals stay fixed. A changed date requires explicit review. [Validation](../apps/web/src/weekendDraft.ts) withholds unconfirmed journey amounts and durations from audit and sequencing. Accepted order revisions remount the sequencing panel, resetting permissions, alternatives and preview.
+- [Single-day](../apps/web/src/Report.tsx) and [weekend](../apps/web/src/WeekendReport.tsx) reports format validated results and submitted assumptions. [Export](../apps/web/src/Export.tsx) shares one text representation between a UTF-8 Blob and a print-only text node. Cleanup removes listeners and the node. Editing removes the report. Accepted optimization qualifications follow the audited revision, never an unaccepted preview. No HTML injection, server export or storage.
+- The outcomes, search limits and comparative timings below describe specific local builds. Final release checks are pending.
+
+### Historical first slice
 
 **Approved · 14 December 2026.** Implements the first slice of [HLD](HLD.md) and [FR01–07](PRD.md#requirements-and-traceability). One traveller enters four ordered visits, five directed journeys, an INR cap and a return deadline. Edit and recheck without saving. No independent transport verification.
 
@@ -83,7 +94,7 @@ With n visits, C total claims and at most k claims per attraction, sorting and e
 
 ## Local HTTP foundation · Task 3.1
 
-[Startup](../apps/api/src/main.ts) validates [local configuration](../apps/api/src/config.ts), opens a single application-role repository and injects readiness and logging into [createApp](../apps/api/src/app.ts). The [listener](../apps/api/src/server.ts) owns the socket. See [local commands](../README.md#run-the-local-api).
+[Startup](../apps/api/src/main.ts) validates [local configuration](../apps/api/src/config.ts), opens a single application-role repository and injects readiness and logging into [createApp](../apps/api/src/app.ts). The [listener](../apps/api/src/server.ts) owns the socket. See [local commands](../README.md#choose-a-local-server).
 
 - Request order is server-generated UUID and deadline → safe headers and exact-origin CORS → media and 16 KiB JSON checks → route → 404 or sanitized error. Each response carries `X-Request-Id`. Log only that ID, fixed operation, status (499 for disconnect) and elapsed milliseconds. Proxy trust is off. No credentialed CORS.
 - `GET /api/v1/health/live` returns 200 without SQL. `GET /api/v1/health/ready` checks runtime read access to the release table, including when empty. Concurrent callers share one query. Readiness does not certify data coverage or all migrations.
@@ -174,7 +185,7 @@ Return JSON errors with code, message, optional field path and request ID. Use 4
 
 ## UI and tests
 
-AuditPage owns one useReducer for draft, catalogue, field errors, request state and last result. TripFields, StopList, LegFields and FindingsPanel receive props. Use stable row keys. Editing invalidates old findings and affected legs. Cancel obsolete requests and ignore stale responses. Display uncertainty in text, format paise as INR, focus the first error and support keyboard editing. Local state avoids a global store but does not survive reload.
+Historical first-slice proposal. AuditPage owns one useReducer for draft, catalogue, field errors, request state and last result. TripFields, StopList, LegFields and FindingsPanel receive props. Use stable row keys. Editing invalidates old findings and affected legs. Cancel obsolete requests and ignore stale responses. Display uncertainty in text, format paise as INR, focus the first error and support keyboard editing. Local state avoids a global store but does not survive reload.
 
 | Layer | Required evidence before slice sign-off |
 |---|---|
@@ -291,7 +302,7 @@ One eight-request burst of ten-stop inputs completed in 6.56 ms wall time, 3.99 
 | Explanation and recovery | One-paise overrun, next-day return in a non-IST browser, keyboard correction, long names, no horizontal overflow at 320/390/768/1366 px. Simulated bad response, network failure, timeout, 422/429/503 and delayed submissions preserved drafts. |
 | Catalogue isolation | Explicit demo launcher covers synthetic conflicts, correction, evidence IDs and release recovery. Guest assumptions never enter the catalogue. |
 
-Entry, evaluation, explanations and manual resubmission are complete locally. Independent real-world catalogue clearance, AI extraction, optimization, automatic repair, agentic workflows and public deployment remain deferred. The flagship remains in development.
+Entry, evaluation, explanations and manual resubmission are complete locally. Subsequent increments added bounded optimization and user-accepted repair. Operational catalogue clearance, production AI and public release remain outside the compact MVP.
 
 ## Offline itinerary extraction
 
@@ -618,10 +629,10 @@ node dist/optimization85/apps/api/test/optimization-http.benchmark.js
 
 [Panel](../apps/web/src/Optimization.tsx) · [Reconstruction](../apps/web/src/optimizationState.ts) · [Editor transitions](../apps/web/src/editorState.ts) · [Example](API.md#browser-optimization-and-acceptance)
 
-- A current custom report opens settings. Priorities follow stable occurrence IDs. The existing ordered journey keys bind original windows. Date or journey changes invalidate affected confirmations. Shortcuts use directed occurrence pairs and reset when the route changes. Only encountered gaps offer new fields. Defaults are mandatory and unknown. Input changes discard the active preview.
+- A current custom report opens settings. Priorities follow stable occurrence IDs. The existing ordered journey keys bind original windows. Date or journey changes invalidate affected confirmations. Shortcuts use directed occurrence pairs and reset when the route changes. The coverage helper also surfaces relevant alternatives before search. Defaults are mandatory and unknown. Input changes discard the active preview.
 - Settings → pending → qualified result or error. Hold one request controller, generation, editor revision and serialized validated submission. The server revision travels with the preview. Locally compare the submitted inputs and current ticket instead of reimplementing the server fingerprint. Cancellation, dismissal, hiding and edits invalidate work. No automatic retry.
 - Acceptance stages selected stops in original order, validates mandatory membership, omitted IDs, priorities, limits, times and exact supplied edge data, then reconstructs the ordinary request. Keep dated windows and source on each local journey. Validate both the preview and fresh audit. For outbound use the trip departure. Otherwise add the retained break to both projected completion bounds and require full inclusive coverage. Unknown or uncovered departures require reconfirmation.
-- Only commit a current checked replay matching the preview except for assessment time. Replace draft and report together and increment revision. Otherwise keep the current editor untouched. Subsequent edits revoke the optimization badge. Ordinary audits on that draft still check stored windows and qualify the heading if coverage is missing.
+- Only commit a current checked replay matching the preview except for assessment time. Replace draft and report together and increment revision. Otherwise keep the current editor untouched. Subsequent edits revoke the optimization badge. Ordinary audits filter unsupported inputs before submission as described in the current revision boundary.
 - [Unit tests](../apps/web/test/optimization.test.ts) and [Chrome workflows](../apps/web/test/optimization.spec.ts) use fictional trips. Browser sessions isolate quotas. Real desktop and 375px Chrome previews and fresh audits exercise the endpoint. Controlled service responses cover additional statuses, changed projections, delays and errors. Run `TRAVELFIT_REVIEW=tmp/workflow-review86 npm run browser -w @travelfit/web` for ignored screenshots under apps/web/tmp. Chrome viewport checks do not establish physical-device or assistive technology coverage.
 
 ## Optimization acceptance

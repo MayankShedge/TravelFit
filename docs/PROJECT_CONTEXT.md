@@ -1,26 +1,18 @@
 # TravelFit — Master Project Context and Development Instructions
 
-## Current agreement · 14 December 2026
+## Current agreement · 21 December 2026
 
 Read [decisions](DECISIONS.md) for approved changes and [progress](PROGRESS.md) for the next task. The current agreement and decision history take precedence over earlier proposals in sections 1–16. Section 12 incorporates the exclusive Codex workflow.
 
 ## Product and audience
 
-Help Mumbai and Navi Mumbai residents decide whether a short Maharashtra trip works for their actual party, time, budget and transport. A solo traveller or one organizer for friends, couples or families can account for different walking limits, food needs, interests and rest requirements. The product should be useful without community participation.
-
-The central hypothesis is that explaining practical conflicts and gaps in local evidence helps people make better trip decisions. Test that hypothesis with real planning experiences before claiming differentiation.
+The approved product is a deterministic travel feasibility and itinerary optimization platform for a traveller planning short trips from Mumbai or Navi Mumbai. It evaluates a supplied itinerary. The owner has approved all feature work through 11.3. Participant validation and hosted acceptance remain open. Do not claim superiority, verified transport coverage or guaranteed feasibility.
 
 ## Approved release direction
 
-- **Generate** from structured inputs including departure, return deadline, transport, budget, mandatory requirements and optional preferences. Explain the selection, schedule, travel legs, breaks and estimated costs.
-- **Audit** an existing itinerary entered in structured form. Identify conflicts, missing costs, unsupported assumptions and unverified requirements. Suggest changes and recheck the revised plan. Never silently drop a mandatory requirement.
-- Use the same trip representation, rules and evidence for both paths. A generated trip presented as satisfying the rules must pass the auditor under identical inputs and evidence. Preserve unresolved checks in both results.
-- Include a curated explorer with search, filtering, map and source details, guest planning, reusable traveller profiles and saved trips. One organizer represents the group.
-- Start with same-day return by private car and selected public transport corridors. Include transfers, waits, last-mile travel and return connections. Use curated connections and labelled traveller inputs when a route is unverified. Prioritize corridor usefulness. Target 6–10 reviewed attractions internally, 15–20 in the expanded MVP and 25–30 or more for the flagship, conditional on quality, upkeep and rights.
-- **Internal engineering MVP** — test same-day deterministic planning and auditing with manual entry. Design for dated events, day boundaries and overnight transitions.
-- **Expanded functional MVP** — introduce two-to-three-day trips after engine validation. Target reviewed pasted-text extraction if technically and financially feasible. Keep manual entry available.
-- **Public portfolio-ready flagship** — require evidence-grounded retrieval, stateful agentic workflows, controlled replanning, evaluation and tracing. Investigate agent-assisted catalogue upkeep subject to permissions, cost and human verification. See the [roadmap](ROADMAP.md) for gates and the [PRD](PRD.md) for behaviour.
-- Defer PDF, screenshots, OCR, website imports, live tracking, collaboration, community verification and offline sync. Booking integrations remain outside scope.
+D157 supersedes conflicting flagship milestones. The final portfolio target is the [compact MVP](PRD.md#release-scope) with structured day and weekend audits, one-visit repair, separate selection and sequencing, limited geographic references and local report export. Keep the restricted demo, zero mandatory recurring cost and **25 December 2026 development freeze**. [Phase 11](ROADMAP.md#release-sequence) governs remaining work.
+
+The original master brief in sections 1–16 is preserved for context. Its generation, group budgets, profile storage, routing, destination counts, AI extraction and stateful LangGraph objectives are future possibilities outside this release. Do not resume them automatically.
 
 ## Evidence and cost boundaries
 
@@ -36,7 +28,7 @@ Prioritize scheduling, graph algorithms, constraint satisfaction, optimization, 
 
 ## Approved engineering direction
 
-Phase 0 closed. [HLD](HLD.md) and Portfolio Preview approved. [First audit LLD](LLD.md) approved. Follow the incremental sequence. [D40–D54](DECISIONS.md) supersede the historical stack candidates below. Use a modular TypeScript monolith, React and Express, a pure auditor before optimization, and one PostgreSQL/PostGIS database with direct SQL. Keep providers optional for deterministic workflows. Preserve reproducible experiments separately. The [Portfolio Preview](ROADMAP.md#portfolio-preview) is an early demonstration inside the internal MVP, not a reduction in the full release requirements.
+Phase 0 closed. [HLD](HLD.md) and Portfolio Preview approved. [First audit LLD](LLD.md) approved. Follow the incremental sequence. [D40–D54](DECISIONS.md) supersede the historical stack candidates below. Use a modular TypeScript monolith, React and Express, a pure auditor before optimization, and one PostgreSQL/PostGIS database with direct SQL. Keep providers optional for deterministic workflows. Preserve reproducible experiments separately. The original preview estimate is historical. See the [engineering guide](ENGINEERING_GUIDE.md) for implemented boundaries.
 
 ## Working practice
 

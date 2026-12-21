@@ -1,6 +1,6 @@
 # TravelFit product requirements
 
-**Phase 0.5 approved · Scope frozen 14 December 2026. Change only for a demonstrated blocker with owner approval. Primary validation pending.** See [decisions](DECISIONS.md) and [release sequence](ROADMAP.md#release-sequence).
+**Compact portfolio MVP · D157–D160.** Feature scope approved through 11.3. The [release sequence](ROADMAP.md#release-sequence) governs closure. Earlier personas and journeys describe needs, including capabilities beyond this build. Primary validation remains pending.
 
 ## Problem and audience
 
@@ -22,17 +22,22 @@ Approved fictional composites. Amounts are illustrative. Each flow starts with g
 
 ## Release scope
 
-Each stage inherits earlier requirements. Catalogue counts are conditional targets for individual attractions. Only reviewed and permitted records qualify for publication.
+One traveller, one in-memory draft per editor, Asia/Kolkata, INR. Use the [fictional walkthrough](PREVIEW.md) to review these implemented requirements. Final release verification remains pending.
 
-| Stage | Deliverable | Target |
-|---|---|---|
-| I · Internal engineering MVP | Same-day Discover, Plan and Audit around Lonavala and Mumbai controls. Structured entry, cars, supplied transit legs and curated connections. | 6–10 |
-| E · Expanded functional MVP | After engine validation, two-to-three-day weekends and reviewed pasted-text extraction if feasible. | 15–20 |
-| F · Public portfolio-ready flagship | Evidence-grounded research, stateful controlled replanning, evaluation and deployment. Catalogue automation is conditional. | 25–30+ |
+| Workflow | Acceptance boundary |
+|---|---|
+| Enter and audit | One day or 2–3 consecutive days, 1–10 ordered visits. Show known spending, timing, dated restrictions, uncertainty and return. Include one overnight arrangement per boundary and daily caps on weekends. |
+| Correct | For one day, permit a bounded delay to one visit. Preserve locked commitments and request a fresh audit. |
+| Compare | Up to eight visits. Select an ordered subset on one day or move explicitly permitted mandatory occurrences among fixed slots. Preserve days and overnight commitments. Report incomplete search and missing evidence separately. |
+| Recheck | Preserve occurrence identities and direction. Invalidate stale previews and unsupported journey inputs. Require acceptance before replacement. |
+| Share | Print or download only the current successful audit, including conflicts, gaps, assumptions and accepted search limitations. Label synthetic examples. Clear controls on edits. |
+| Reference | Show limited South Mumbai names, sources and straight-line separation. No inferred route, journey time, verified access or opening guarantee. |
+
+FR06–07 and FR12 inform implemented checks. FR01–04 and FR08–10 have narrower implementations than originally proposed. Group accounting (FR05), profiles (FR11) and FR13–15 are outside this release.
 
 ## Requirements and traceability
 
-Each row connects a user problem to one functional requirement and a future acceptance scenario. Dependencies are logical inputs, not implementation choices. Numbers in the Needs column refer to FR IDs. Tests use synthetic fixtures or cleared, versioned evidence.
+**Historical flagship design.** I, E and F denote earlier internal, expanded and flagship targets. D157 retires their delivery schedule and attraction counts. The matrix preserves design intent and test IDs, not an implementation checklist. Each row connects a user problem to one functional requirement and a future acceptance scenario. Dependencies are logical inputs, not implementation choices. Numbers in the Needs column refer to FR IDs. Tests use synthetic fixtures or cleared, versioned evidence.
 
 | ID · stage | User problem → required behaviour | Needs | Acceptance test |
 |---|---|---|---|
@@ -56,13 +61,13 @@ Each row connects a user problem to one functional requirement and a future acce
 
 Approved Option B (D76) extends FR03. A traveller can check a temporary itinerary without catalogue membership. Each occurrence has its own costs, duration and operating assumptions. Preserve unanswered checks alongside proven violations. A positive result is conditional on supplied inputs. Never publish or retain guest values as catalogue evidence.
 
-- Report **Conflicts detected** for any established hard violation, otherwise **Needs confirmation** for unresolved mandatory checks, otherwise **Meets checked requirements** under displayed assumptions. Keep secondary gaps visible. No aggregate score or unconditional feasibility guarantee.
+- Report **Conflict found** for any established hard violation, otherwise **Needs confirmation** for unresolved mandatory checks, otherwise **Meets the checked requirements** under displayed assumptions. Keep secondary gaps visible. No aggregate score or unconditional feasibility guarantee.
 - Use supported cost and duration ranges. If the lower bound exceeds a maximum, flag a conflict. If the range crosses it, mark uncertain. A complete upper bound within the limit passes only under those assumptions. Unknown values never become zero.
 - Distinguish a proven contradiction from an incomplete search. Retain partial findings and request missing inputs. Recheck the entire revision, including downstream costs and return legs. Never relax a requirement silently.
 
 ## Non-functional requirements
 
-Approved checks apply from I unless a later feature is named. The following test IDs extend the traceability matrix.
+Historical quality targets retain their original stage labels. Security, evidence and rights safeguards still apply. The following test IDs extend the traceability matrix.
 
 | ID | Risk and requirement | Acceptance test |
 |---|---|---|
@@ -82,11 +87,11 @@ Approved checks apply from I unless a later feature is named. The following test
 
 ## Exclusions
 
-No bookings, paid live transport dependency, universal timetable coverage, medical suitability guarantees, automatic publication, PDF/OCR/screenshots, itinerary URL imports, expense settlement, live collaboration, social feeds or offline sync in these release gates. No production feed approved. See [HLD](HLD.md) for the proposed architecture and [Portfolio Preview](ROADMAP.md#portfolio-preview) for the early demonstration subset. All release gates remain in force.
+No bookings, paid live transport dependency, universal timetable coverage, medical suitability guarantees, automatic publication, PDF ingestion, OCR, screenshot ingestion, itinerary URL imports, expense settlement, live collaboration, social feeds or offline sync in these release gates. No production feed approved. See [HLD](HLD.md) for the implemented architecture and [Portfolio Preview](ROADMAP.md#portfolio-preview) for the early demonstration subset. Public coverage gates remain in force before any operational claims. Browser PDF output is supported.
 
 ## Success criteria
 
-Approved targets for future tests. Report denominators and raw counts. No measurements yet.
+Historical product targets. Local synthetic tests do not establish participant outcomes, operational coverage or hosted performance. Report denominators and raw counts for future studies.
 
 | Measure | Target |
 |---|---|
