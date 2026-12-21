@@ -63,7 +63,7 @@ it.each([[20,10],[50,120]])("blocks attempt %i + 1 with older attempts outside s
   expect(await reserve()).toBe(true);
 });
 
-it("failed registration delivery spends quota, resend recovers, exhausted quota preserves the live link",async()=>{
+it("failed registration delivery spends quota, resend recovers, exhausted quota preserves the live code",async()=>{
   const {email,db,global,bucket}=await isolated(true);
   const ip=randomUUID();
   for(const name of ["registerIP","requestIP","consumeIP"]) bucket(name,ip);
@@ -71,7 +71,7 @@ it("failed registration delivery spends quota, resend recovers, exhausted quota 
   const sent:string[]=[];
   function restart(){
     return setup(sessionService(pool,emailDelivery(origin,async message=>{
-      sent.push(message.link.split("=")[1]!);
+      sent.push(message.code);
       if(sent.length===1) throw Error("synthetic delivery failure");
     })),()=>0,()=>ip);
   }
@@ -157,10 +157,10 @@ it("restricted hosted registration spends durable quota before mock Brevo dispat
     Authorization:"Basic "+Buffer.from("preview:"+password).toString("base64")};
   let sent=0, correct=false;
   const accounts=hostedAccounts(origin,{host:"unused.invalid",password:randomUUID(),
-    sender:"sender@example.invalid",trackingDisabled:true,apiKey:randomUUID()},async(url,opts)=>{
+    sender:"sender@example.invalid",policyAcknowledged:true,apiKey:randomUUID()},async(url,opts)=>{
       sent++;
       correct=url==="https://api.brevo.com/v3/smtp/email" && opts?.redirect==="error" &&
-        String(opts?.body).includes(origin+"/#verify=");
+        /\n\n[A-Za-z0-9_-]{43}\n\n/.test(JSON.parse(String(opts?.body)).textContent) && !String(opts?.body).includes("://");
       return new Response(null,{status:201});
     },openAccountDatabase("test"));
   try {

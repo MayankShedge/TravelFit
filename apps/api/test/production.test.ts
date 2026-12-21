@@ -245,16 +245,16 @@ it("protects the weekend sequence route before parsing",async()=>{
 
 const enabled = {...env,TRAVELFIT_HOSTED_AUTH:"enabled",TRAVELFIT_ACCOUNTS_PASSWORD:"a".repeat(32),
   TRAVELFIT_BREVO_API_KEY:"b".repeat(32),TRAVELFIT_BREVO_SENDER:"mail@example.invalid",
-  TRAVELFIT_BREVO_TRACKING_DISABLED:"true"};
+  TRAVELFIT_BREVO_POLICY_ACK:"manual-codes-tracking-and-content-access"};
 
-it("requires complete restricted opt-in, independent credentials and confirmed tracking settings",()=>{
+it("requires complete restricted opt-in, independent credentials and explicit provider policy acknowledgement",()=>{
   expect(productionConfig(env).accounts).toBeUndefined();
   for (const key of Object.keys(enabled).filter(k=>!(k in env))) {
     const incomplete:NodeJS.ProcessEnv={...enabled};
     delete incomplete[key];
     expect(()=>productionConfig(incomplete)).toThrow("Invalid production settings");
   }
-  for(const patch of [{TRAVELFIT_ACCESS_MODE:"public"},{TRAVELFIT_BREVO_TRACKING_DISABLED:"false"},
+  for(const patch of [{TRAVELFIT_ACCESS_MODE:"public"},{TRAVELFIT_BREVO_TRACKING_DISABLED:"true"},{TRAVELFIT_BREVO_POLICY_ACK:"true"},
     {TRAVELFIT_DB_PASSWORD:enabled.TRAVELFIT_ACCOUNTS_PASSWORD},{TRAVELFIT_BREVO_SENDER:"invalid"}]){
     expect(()=>productionConfig({...enabled,...patch})).toThrow("Invalid production settings");
   }

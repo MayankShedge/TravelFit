@@ -6,7 +6,7 @@ import { mockLimits, base, credentials, headers, origin, proof, setup } from "./
 import { example } from "./repair.fixture.js";
 
 const message = { to: credentials.email, purpose:"verify_email" as const, token:"x".repeat(43) };
-const config = { sender: "sender@example.invalid", apiKey:"fixture", trackingDisabled:true };
+const config = { sender: "sender@example.invalid", apiKey:"fixture", policyAcknowledged:true };
 const offline = (client=()=>"192.0.2.1") => {
   const service = sessionService({transaction: async () => { throw Error("Unavailable"); }},undefined,mockLimits);
   const requestLink = vi.spyOn(service,"requestLink").mockResolvedValue(undefined);
@@ -14,21 +14,23 @@ const offline = (client=()=>"192.0.2.1") => {
   return { ...setup(service,()=>0,client), requestLink, consume };
 };
 
-it("sends only text using the fixed Brevo HTTPS endpoint, fragment, timeout and disabled redirects",async () => {
+it.each(["verify_email","reset_password"] as const)("sends %s as plain text without URLs, HTML or redirects",async purpose => {
   let checked=false;
   const transport: typeof fetch = async (url,init) => {
     const body=JSON.parse(String(init?.body));
     checked=url==="https://api.brevo.com/v3/smtp/email" && init?.redirect==="error" &&
       init.credentials==="omit" && init.method==="POST" && !!init.signal &&
-      body.textContent.includes(origin+"/#verify="+message.token) && !body.htmlContent &&
+      body.textContent.split("\n\n")[1]===message.token && !body.htmlContent &&
+      !/https?:|www\.|#|href|<|>/.test(body.textContent) && !body.subject.includes(message.token) &&
+      body.textContent.includes(purpose==="verify_email" ? "24 hours" : "20 minutes") &&
       !body.textContent.includes("?") && body.to[0].email===message.to;
     return new Response(null,{status:201});
   };
   const out=emailDelivery(origin,brevoMail(config,transport));
-  out.reserve()!(message);
+  out.reserve()!({...message,purpose});
   await setImmediate();
   expect(checked).toBe(true);
-  expect(()=>brevoMail({...config,trackingDisabled:false},transport)).toThrow();
+  expect(()=>brevoMail({...config,policyAcknowledged:false},transport)).toThrow();
   expect(()=>emailDelivery("http://invalid.example",mockMail())).toThrow();
   expect(()=>emailDelivery(origin+"/other",mockMail())).toThrow();
 });

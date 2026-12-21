@@ -1,8 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type FormEvent } from "react";
-import { AccountFailure, forms, session, submitAccount, takeLink, type Action, type Link, type Session } from "./authClient";
+import { AccountFailure, forms, session, submitAccount, discardLegacyFragment, type Action, type Session } from "./authClient";
 import { Button } from "./ui";
 
-let initialLink=takeLink();
+discardLegacyFragment();
 const labels = {
   login:"Sign in",register:"Create account",logout:"Sign out",verify:"Verify email",
   "resend-verification":"Resend verification","forgot-password":"Forgot password",
@@ -26,7 +26,6 @@ export function Account({onSession,trigger}:Props) {
   const dialog=useRef<HTMLDialogElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const generation=useRef(0);
-  const link=useRef<Link | undefined>(undefined);
   const [user,setUser]=useState<Session>();
   const [disabled,setDisabled]=useState(false);
   const [open,setOpen]=useState(false);
@@ -38,7 +37,7 @@ export function Account({onSession,trigger}:Props) {
   function show(next:View,info="") {
     setError(""); setNotice(info); setView(next);
   }
-  async function refresh(info="") {
+  async function refresh(info="", retryView?:"verify"|"reset-password") {
     const id=++generation.current;
     setBusy(true);
     setError("");
@@ -47,8 +46,7 @@ export function Account({onSession,trigger}:Props) {
       if(id!==generation.current) return;
       setDisabled(false);
       setUser(current); onSession(current);
-      show(link.current?.action ?? (current.authenticated ? "account" : "login"),info);
-      if(link.current && !link.current.token) setError("Invalid link. Request a new one.");
+      show(retryView ?? (current.authenticated ? "account" : "login"),info);
     } catch(e) {
       if(id!==generation.current) return;
       setDisabled(e instanceof AccountFailure && e.status===404);
@@ -59,26 +57,21 @@ export function Account({onSession,trigger}:Props) {
       if(id===generation.current) setBusy(false);
     }
   }
-  function enter(incoming?:Link,info="") {
-    link.current=incoming;
+  function enter(info="") {
     setOpen(true);
     setNotice("");
     setUser(undefined);
     void refresh(info);
   }
-  useImperativeHandle(trigger,()=>expired=>enter(undefined,expired ? "Your session expired or changed. Sign in again to access your trips." : ""));
+  useImperativeHandle(trigger,()=>expired=>enter(expired ? "Your session expired or changed. Sign in again to access your trips." : ""));
   function close() {
     if(busy) return;
-    link.current=undefined;
+    dialog.current?.querySelector("form")?.reset();
     setOpen(false);
     dialog.current?.close();
     setError(""); setNotice("");
   }
   useEffect(()=>{
-    const hash=()=>{
-      const incoming=takeLink();
-      if(incoming) enter(incoming);
-    };
     const restore=(e:PageTransitionEvent)=>{
       if(e.persisted) {
         onSession(undefined); setUser(undefined);
@@ -86,7 +79,7 @@ export function Account({onSession,trigger}:Props) {
       }
     };
     window.addEventListener("pageshow",restore);
-    window.addEventListener("hashchange",hash);
+    window.addEventListener("hashchange",discardLegacyFragment);
     const bus=typeof BroadcastChannel==="function" ? new BroadcastChannel("travelfit-session") : null;
     channel.current=bus;
     if(bus) bus.onmessage=()=>{
@@ -96,12 +89,10 @@ export function Account({onSession,trigger}:Props) {
     let active=true;
     queueMicrotask(()=>{
       if(!active) return;
-      const incoming=initialLink;
-      initialLink=undefined;
-      if(incoming || location.pathname==="/account") enter(incoming);
+      if(location.pathname==="/account") enter();
       else void refresh();
     });
-    return ()=>{ window.removeEventListener("pageshow",restore); bus?.close(); active=false; generation.current++; window.removeEventListener("hashchange",hash); };
+    return ()=>{ window.removeEventListener("pageshow",restore); bus?.close(); active=false; generation.current++; window.removeEventListener("hashchange",discardLegacyFragment); };
   },[]);
   useEffect(()=>{
     if(!open) return;
@@ -114,13 +105,12 @@ export function Account({onSession,trigger}:Props) {
     if(!user || busy || view==="account") return;
     const form=event.currentTarget;
     const fields=Object.fromEntries(new FormData(form));
-    if(view==="verify" || view==="reset-password") fields.token=link.current?.token ?? "";
     const parsed=forms[view].safeParse(fields);
     setNotice("");
     if(!parsed.success) {
       const field=String(parsed.error.issues[0]?.path[0] ?? "newPassword");
       setError(field==="email" ? "Enter a valid email address." : field==="confirmation" ?
-        "Type DELETE to confirm." : field==="token" ? "Request a new link." :
+        "Type DELETE to confirm." : field==="token" ? "Enter the complete 43-character code from your email." :
         fields.newPassword && fields.currentPassword===fields.newPassword ?
         "Choose a different new password." : passwordHelp);
       form.querySelector<HTMLInputElement>("input[name="+field+"]")?.focus();
@@ -133,11 +123,11 @@ export function Account({onSession,trigger}:Props) {
       const result=await submitAccount(view,parsed.data,user.csrfToken);
       if(id!==generation.current) return;
       if("accepted" in result) {
-        show(user.authenticated ? "account" : "login","If eligible, you’ll receive an email with next steps. Local testing does not deliver mail.");
+        show(view==="forgot-password" ? "reset-password" : "verify",
+          "If eligible, you’ll receive a code by email. Use the latest one.");
       } else if(result.authenticated) {
         setUser(result); onSession(result); channel.current?.postMessage("changed"); show("account","Signed in.");
       } else {
-        link.current=undefined;
         onSession(undefined); channel.current?.postMessage('changed');
         setUser(undefined);
         await refresh(view==="delete" ? "Account deleted." : view==="logout" ? "Signed out." :
@@ -153,15 +143,16 @@ export function Account({onSession,trigger}:Props) {
         channel.current?.postMessage("changed");
         setError("Could not confirm the account action. Check your session before leaving this device.");
       } else if(e instanceof AccountFailure && e.status===403) {
-        await refresh(link.current ? "Link or security check rejected. Use the latest link and a different password." :
-          "Session expired or changed. Please try again.");
+        if(view==="verify" || view==="reset-password") {
+          await refresh("Code or security check rejected. Use the latest code and a different password.",view);
+        } else await refresh("Session expired or changed. Please try again.");
       } else setError(message(e));
     } finally {
       if(id===generation.current) setBusy(false);
     }
   }
   const go=(next:View,label:string)=><button className="account-link" type="button" onClick={()=>{
-    link.current=undefined; show(next);
+    show(next);
   }}>{label}</button>;
   const home=user?.authenticated ? "account" : "login";
   const consuming=view==="verify" || view==="reset-password";
@@ -189,6 +180,11 @@ export function Account({onSession,trigger}:Props) {
         {view!=="account" && <form key={view} method="post" onSubmit={submit} noValidate>
           {needsEmail && <label>Email address<input name="email" type="email" required autoComplete="email"
             defaultValue={user.authenticated ? user.email : ""}/></label>}
+          {consuming && <label>{view==="verify" ? "Verification code" : "Reset code"}
+            <input name="token" type="text" autoComplete="one-time-code" autoCapitalize="none"
+              spellCheck={false} autoCorrect="off" required aria-describedby="code-help"/>
+            <small id="code-help">Paste all 43 characters. Valid for {view==="verify" ? "24 hours" : "20 minutes"}.</small>
+          </label>}
           {view==="verify" && <p>Choose a fresh password different from the one used to register. Verification signs you out.</p>}
           {view==="change-password" && <p>Changing your password signs you out on all devices.</p>}
           {view==="delete" && <p className="conflict">This permanently deletes your account and all saved trips.</p>}
@@ -201,11 +197,15 @@ export function Account({onSession,trigger}:Props) {
               <small id="password-help">{passwordHelp}</small>
             </label>}
           {view==="delete" && <label>Type DELETE to confirm<input name="confirmation" autoComplete="off" required/></label>}
-          <Button type="submit" disabled={consuming && !link.current?.token}>
-            {view==="forgot-password" ? "Send reset link" : view==="logout" ? "Confirm sign out" : labels[view]}</Button>
+          <Button type="submit">
+            {view==="forgot-password" ? "Send reset code" : view==="logout" ? "Confirm sign out" : labels[view]}</Button>
         </form>}
         {view==="login" && <>{go("register","Create account")}{go("forgot-password","Forgot password?")}{go("resend-verification","Resend verification")}</>}
-        {consuming && go(view==="verify" ? "resend-verification" : "forgot-password","Request a new link")}
+        {(view==="login" || view==="account") && <>
+          {go("verify","Enter verification code")}
+          {go("reset-password","Enter reset code")}
+        </>}
+        {consuming && go(view==="verify" ? "resend-verification" : "forgot-password","Request a new code")}
         {view!==home && go(home,user.authenticated ? "Back to account" : "Back to sign in")}
       </fieldset>}
       <p className="text-sm text-muted">Your draft stays open while you manage your account.</p>

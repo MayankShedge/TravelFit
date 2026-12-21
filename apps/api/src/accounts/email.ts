@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type Purpose = "verify_email" | "reset_password";
-type Message = { to: string; purpose: Purpose; link: string };
+type Message = { to: string; purpose: Purpose; code: string; origin: string };
 export type MailAdapter = (message: Message, signal: AbortSignal) => Promise<void>;
 
 // Local startup discards messages. Only tests inject an in-memory receiver.
@@ -10,22 +10,28 @@ export function mockMail(receive: (message: Message) => void = () => {}): MailAd
 }
 
 // Only explicitly configured hosted accounts supply the live transport. No fallback.
-// Require operator confirmation that rewriting/tracking is disabled before use.
-export function brevoMail(config: { sender: string; apiKey: string; trackingDisabled: boolean },
+// The operator must accept provider access to message contents and tracking metadata.
+export function brevoMail(config: { sender: string; apiKey: string; policyAcknowledged: boolean },
   transport: typeof fetch): MailAdapter {
-  if (!config.trackingDisabled || !z.email().safeParse(config.sender).success ||
+  if (!config.policyAcknowledged || !z.email().safeParse(config.sender).success ||
       !/^[!-~]+$/.test(config.apiKey)) throw Error("Invalid delivery configuration");
-  return async ({ to, purpose, link }, signal) => {
-    if (new URL(link).protocol !== "https:") throw Error("HTTPS required");
+  return async ({ to, purpose, code, origin }, signal) => {
+    if (new URL(origin).protocol !== "https:" || !/^[A-Za-z0-9_-]{43}$/.test(code)) throw Error("Invalid delivery");
     const verify = purpose === "verify_email";
     const subject = verify ? "Verify your TravelFit email" : "Reset your TravelFit password";
-    const text = verify ? "Choose a new password to verify your email within 24 hours."
-      : "Choose a new password within 20 minutes.";
+    const text = [
+      verify ? "TravelFit email verification code" : "TravelFit password reset code",
+      code,
+      verify ? "Expires in 24 hours. Choose a different password from registration."
+        : "Expires in 20 minutes. Choose a new password.",
+      "Open TravelFit yourself and choose " + (verify ? "Enter verification code." : "Enter reset code."),
+      "Never share this code. If you did not request it, ignore this email.",
+    ].join("\n\n");
     const response = await transport("https://api.brevo.com/v3/smtp/email", {
       method: "POST", redirect: "error", credentials: "omit", signal,
       headers: { "api-key": config.apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({ sender: { email: config.sender }, to: [{ email: to }], subject,
-        textContent: text + "\n\n" + link + "\n\nIf you did not request this, ignore this email." }),
+        textContent: text }),
     });
     await response.body?.cancel();
     if (response.status !== 201) throw Error("Delivery failed");
@@ -38,7 +44,7 @@ export function emailDelivery(origin: string, send: MailAdapter, timeoutMs = 200
       !(url.protocol === "http:" && ["127.0.0.1","[::1]"].includes(url.hostname))) ||
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2000) throw Error("Invalid delivery settings");
   let busy = false;
-  // Reserve before replacement. Saturation must not invalidate a previously sent link.
+  // Reserve before replacement. Saturation must not invalidate a previously sent code.
   return {
     reserve() {
       if (busy) return;
@@ -49,13 +55,11 @@ export function emailDelivery(origin: string, send: MailAdapter, timeoutMs = 200
         settled = true;
         if (!pending) { busy = false; return; }
         const { to, purpose, token } = pending;
-        const action = purpose === "verify_email" ? "verify" : "reset-password";
-        const link = origin + "/#" + action + "=" + token;
-        // Fire only after commit. No provider errors, addresses or links enter HTTP/logs.
+        // Fire only after commit. No provider errors, addresses or codes enter HTTP/logs.
         const signal = AbortSignal.timeout(timeoutMs);
         void (async () => {
           try {
-            await send({ to, purpose, link }, signal);
+            await send({ to, purpose, code:token, origin }, signal);
           } catch {
             // A fresh request is required. Never retry or propagate provider details.
           } finally {

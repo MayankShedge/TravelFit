@@ -29,12 +29,12 @@ function identity() {
 
 function fixture(provider?: MailAdapter, database: AccountDatabase = pool) {
   const email = identity();
-  const links: string[] = [];
+  const codes: string[] = [];
   const mail = emailDelivery(origin, provider ?? mockMail(message => {
-    links.push(message.link);
+    codes.push(message.code);
   }));
   const service = sessionService(database, mail,mockLimits);
-  const token = () => new URL(links.at(-1)!).hash.split("=")[1]!;
+  const token = () => codes.at(-1)!;
   const register = () => service.register(email, credentials.password,signal);
   const login = (password = ownerPassword) => service.login(email,password,undefined,signal);
   const verify = async () => {
@@ -47,7 +47,7 @@ function fixture(provider?: MailAdapter, database: AccountDatabase = pool) {
   };
   const id = () => pool.transaction(null,async db =>
     (await db.query("SELECT id FROM accounts.users WHERE email=$1",[email])).rows[0]?.id as string);
-  return { service, token, links, register, login, verify, reset, email, id, ...setup(service) };
+  return { service, token, codes, register, login, verify, reset, email, id, ...setup(service) };
 }
 
 // Delay only the second DB transaction, after Argon2 releases its admission slot.
@@ -70,14 +70,13 @@ it("verifies only through POST with a fresh password and revokes pre-registratio
   const h=proof(await f.start());
   const signup={...credentials,email:f.email};
   await f.http.post(base+"register").set(h).send(signup).expect(202);
-  const link=new URL(f.links[0]!);
-  expect(link.origin===origin && link.pathname==="/" && !link.search && /^#verify=[\w-]{43}$/.test(link.hash)).toBe(true);
+  expect(/^[A-Za-z0-9_-]{43}$/.test(f.codes[0]!)).toBe(true);
   const token=f.token();
   const old=await f.login(credentials.password);
   expect(old?.user.verified).toBe(false);
   await f.http.get(base+"verify").set(headers).expect(404);
   await f.http.post(base+"forgot-password").set(h).send({email:f.email}).expect(202);
-  expect(f.links.length).toBe(1);
+  expect(f.codes.length).toBe(1);
   const submit=(newPassword:string) => f.http.post(base+"verify").set(h).send({token,newPassword});
   await submit(credentials.password).expect(403);
   const response=await submit(ownerPassword).expect(200);
@@ -87,10 +86,10 @@ it("verifies only through POST with a fresh password and revokes pre-registratio
   expect((await f.login())?.user.verified).toBe(true);
   await submit(replacement).expect(403);
   const logs=JSON.stringify(f.logs);
-  for (const secret of [f.email,token,credentials.password,ownerPassword,link.href]) expect(logs.includes(secret)).toBe(false);
+  for (const secret of [f.email,token,credentials.password,ownerPassword]) expect(logs.includes(secret)).toBe(false);
 });
 
-it("stores only 32-byte digests with exact lifetimes, replaces verification links and rejects wrong purpose",async () => {
+it("stores only 32-byte digests with exact lifetimes, replaces verification codes and rejects wrong purpose",async () => {
   const f=fixture();
   await f.register();
   const old=f.token();
@@ -113,7 +112,7 @@ it("stores only 32-byte digests with exact lifetimes, replaces verification link
   await check(1200);
 });
 
-it("recovers without exposing account existence and invalidates all sessions, replaced and spent links",async () => {
+it("recovers without exposing account existence and invalidates all sessions, replaced and spent codes",async () => {
   const f=fixture();
   await f.verify();
   const a=await f.login(),b=await f.login();
@@ -135,7 +134,7 @@ it("recovers without exposing account existence and invalidates all sessions, re
   expect((await f.login(replacement))?.user.verified).toBe(true);
 });
 
-it("rejects expired verification and recovery links and removes expired records",async () => {
+it("rejects expired verification and recovery codes and removes expired records",async () => {
   const f=fixture();
   await f.register();
   const g=fixture();
@@ -168,13 +167,13 @@ it("allows exactly one of two consumers that validated the same reset token",asy
   expect((await f.login(replacement))?.user.verified).toBe(true);
 });
 
-it("does not replace an existing verification link when delivery is saturated",async () => {
+it("does not replace an existing verification code when delivery is saturated",async () => {
   let release!: () => void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
   let calls=0,token="";
   const f=fixture(async message=>{
     calls++;
-    token=new URL(message.link).hash.split("=")[1]!;
+    token=message.code;
     await gate;
   });
   try {
@@ -185,7 +184,7 @@ it("does not replace an existing verification link when delivery is saturated",a
   } finally { release(); }
 });
 
-it("rejects a link replaced while the consumer was hashing and an action racing logout",async () => {
+it("rejects a code replaced while the consumer was hashing and an action racing logout",async () => {
   const f=fixture();
   await f.verify();
   const reset=await f.reset();

@@ -49,11 +49,14 @@ test("keyboard registration, unverified login, resend and logout preserve the mo
   await credentials(page);
   await button(page,"Create account").click();
   await expect(dialog(page)).toContainText("If eligible");
+  await expect(dialog(page).getByLabel("Verification code")).toBeVisible();
+  await button(page,"Back to sign in").click();
   await credentials(page);
   await button(page,"Sign in").click();
   await expect(dialog(page)).toContainText("Email unverified");
   await button(page,"Resend verification").click();
   await button(page,"Resend verification").click();
+  await button(page,"Back to account").click();
   await button(page,"Sign out").click();
   await button(page,"Confirm sign out").click();
   await expect(dialog(page)).toContainText("Signed out");
@@ -67,11 +70,19 @@ test("keyboard registration, unverified login, resend and logout preserve the mo
 for(const action of ["verify","reset-password"]){
   test(action+" scrubs the fragment and waits for explicit confirmation",async({page})=>{
     const {calls}=await mock(page);
-    await page.goto("/#"+action+"="+token);
+    await page.goto("/account#"+action+"="+token);
+    await button(page,action==="verify" ? "Enter verification code" : "Enter reset code").click();
+    const code=dialog(page).locator('[name="token"]');
+    await expect(code).toHaveValue("");
     const field=dialog(page).locator('[name="newPassword"]');
     await expect(field).toBeVisible();
     expect(new URL(page.url()).hash).toBe("");
     expect(calls).toEqual([]);
+    await code.fill("123456");
+    await field.fill(password);
+    await field.press("Enter");
+    await expect(dialog(page).getByRole("alert")).toContainText("43");
+    await code.fill(token);
     await field.fill("short");
     await field.press("Enter");
     await expect(dialog(page).getByRole("alert")).toContainText("15");
@@ -80,18 +91,20 @@ for(const action of ["verify","reset-password"]){
     await field.press("Enter");
     await expect(dialog(page)).toContainText(action==="verify" ? "Email verified. Sign in with your new password." : "Password updated. Sign in again.");
     expect(calls).toEqual([action]);
+    expect(page.url()).not.toContain(token);
     expect(await page.evaluate(()=>localStorage.length+sessionStorage.length)).toBe(0);
   });
 }
 
 test("malformed fragment never submits and recovery is enumeration safe",async({page})=>{
   const {calls}=await mock(page);
-  await page.goto("/#reset-password=bad");
-  await expect(button(page,"Reset password")).toBeDisabled();
+  await page.goto("/account#reset-password=bad");
+  await button(page,"Enter reset code").click();
+  await expect(dialog(page).getByLabel("Reset code")).toHaveValue("");
   expect(new URL(page.url()).hash).toBe("");
-  await button(page,"Request a new link").click();
+  await button(page,"Request a new code").click();
   await dialog(page).getByLabel("Email address").fill(email);
-  await button(page,"Send reset link").click();
+  await button(page,"Send reset code").click();
   await expect(dialog(page)).toContainText("If eligible");
   expect(calls).toEqual(["forgot-password"]);
 });

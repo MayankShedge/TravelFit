@@ -26,7 +26,7 @@ const hostedAuth = z.object({
   TRAVELFIT_ACCOUNTS_PASSWORD: z.string().min(16).max(1024).regex(/^[!-~]+$/),
   TRAVELFIT_BREVO_API_KEY: z.string().min(20).max(1024).regex(/^[!-~]+$/),
   TRAVELFIT_BREVO_SENDER: z.email().max(254),
-  TRAVELFIT_BREVO_TRACKING_DISABLED: z.literal("true"),
+  TRAVELFIT_BREVO_POLICY_ACK: z.literal("manual-codes-tracking-and-content-access"),
 });
 
 const production = z.object({
@@ -54,15 +54,15 @@ export function productionConfig(env: NodeJS.ProcessEnv) {
   const cfg = result.data;
   const requested = Object.keys(env).some(k => Object.hasOwn(hostedAuth.shape,k));
   const auth = requested ? hostedAuth.safeParse(env) : undefined;
-  if (auth && (!auth.success || new Set([cfg.TRAVELFIT_DB_PASSWORD,cfg.TRAVELFIT_PREVIEW_PASSWORD,
-      auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,auth.data.TRAVELFIT_BREVO_API_KEY]).size !== 4)) {
+  if (env.TRAVELFIT_BREVO_TRACKING_DISABLED !== undefined || (auth && (!auth.success || new Set([cfg.TRAVELFIT_DB_PASSWORD,cfg.TRAVELFIT_PREVIEW_PASSWORD,
+      auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,auth.data.TRAVELFIT_BREVO_API_KEY]).size !== 4))) {
     throw new StartupFailure("Invalid production settings. Check restricted account and mail configuration.");
   }
   return {
     ...(auth ? { accounts: {
       host:cfg.TRAVELFIT_DB_HOST, password:auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,
       sender:auth.data.TRAVELFIT_BREVO_SENDER, apiKey:auth.data.TRAVELFIT_BREVO_API_KEY,
-      trackingDisabled:true as const,
+      policyAcknowledged:true as const,
     }} : {}),
     host: "0.0.0.0", port: cfg.PORT,
     ingress: { origin: cfg.RENDER_EXTERNAL_URL, password: cfg.TRAVELFIT_PREVIEW_PASSWORD },

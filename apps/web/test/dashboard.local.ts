@@ -14,14 +14,14 @@ test.afterEach(async()=>{
 test.afterAll(()=>pool.close());
 
 async function owner(){
-  let link="";
+  let code="";
   const email=randomUUID()+"@example.invalid", password=randomUUID();
   accounts.push(email);
-  const service=sessionService(pool,emailDelivery("http://127.0.0.1:16348",mockMail(m=>{link=m.link;})),
+  const service=sessionService(pool,emailDelivery("http://127.0.0.1:16348",mockMail(m=>{code=m.code;})),
     {reserve:async()=>0,login:async()=>async()=>{},mail:async()=>true});
   const signal=new AbortController().signal;
   await service.register(email,randomUUID(),signal);
-  expect(await service.consume("verify_email",link.split("=")[1]!,password,signal)).toBe(true);
+  expect(await service.consume("verify_email",code,password,signal)).toBe(true);
   return {email,password};
 }
 const button=(p:Page,name:string)=>p.getByRole("button",{name,exact:true});

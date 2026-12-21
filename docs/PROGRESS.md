@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**22 December 2026 · 12.8B approved · 12.8C.1 awaiting review**
+**22 December 2026 · Restricted manual-code remediation awaiting review**
+
+D173 · `feature/authentication` from `d000d71`. Both email flows keep the original 256-bit secret and explicit POST. Legacy URL fragments are discarded. [Provider acknowledgement and inspection](DEPLOYMENT.md#phase-12-activation-gate) supersede the tracking-disabled flag. 94 focused passes (48 API, 34 database, 7 auth Chrome, 5 compiled dashboard). Workspace TypeScript, preview and API builds and Git whitespace checks passed. Mock mail and local test DB only. No migrations, dependencies or hosted changes. Await review before live tests. Hosted inspection, F04 and public approval remain outstanding.
+
+## 12.8C.1 integration baseline
 
 D172 · feature/authentication from `ae37d0623227dcb457cd95132a6056897bc04096`. [Restricted opt-in and incremental upgrade](DEPLOYMENT.md#phase-12-activation-gate) prepared locally. 68 distinct targeted passes (57 account grants, production, lifecycle, auth and guest HTTP, 8 durable quota and mock registration, 3 SQL). Workspace typecheck, API and production preview builds and whitespace checks passed. Unconfigured compiled entry rejected startup. No full rerun.
 

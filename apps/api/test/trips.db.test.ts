@@ -20,8 +20,8 @@ const weekend={title:"Synthetic weekend",inputs:weekendInputs()};
 const next={...day,title:"Revised",expectedRevision:1};
 
 function fixture() {
-  let now=0,link="";
-  const service=sessionService(pool,emailDelivery(origin,mockMail(message=>{link=message.link;})),mockLimits);
+  let now=0,code="";
+  const service=sessionService(pool,emailDelivery(origin,mockMail(message=>{code=message.code;})),mockLimits);
   const f=setup(service,()=>now);
   async function account(verified=true,email=randomUUID()+"@example.invalid") {
     onTestFinished(async()=>{
@@ -29,7 +29,7 @@ function fixture() {
     });
     await service.register(email,credentials.password,signal);
     const password=verified?"synthetic owner phrase":credentials.password;
-    if (verified) expect(await service.consume("verify_email",link.split("=")[1]!,password,signal)).toBe(true);
+    if (verified) expect(await service.consume("verify_email",code,password,signal)).toBe(true);
     const login=async()=>proof(await f.http.post(base+"login").set(proof(await f.start()))
       .send({email,password}).expect(200),"session");
     return {h:await login(),login,email,password};

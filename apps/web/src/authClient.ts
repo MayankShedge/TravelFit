@@ -9,16 +9,11 @@ export const forms = {
 };
 export type Action = keyof typeof forms;
 export type Session = ReturnType<typeof sessionResponse.parse>;
-export type Link = { action:"verify"|"reset-password"; token:string };
-
-// Erase even malformed secrets before starting session discovery. Leave #audit alone.
-export function takeLink(): Link | undefined {
-  const match = /^#(verify|reset-password)(?:=|$)/.exec(location.hash);
-  if (!match) return;
-  const value = location.hash.slice(match[0].length);
-  history.replaceState(null, "", location.pathname + location.search);
-  return {action:match[1]==="verify" ? "verify" : "reset-password",
-    token:consumeAccountLink.shape.token.safeParse(value).data ?? ""};
+// Discard legacy fragments without accepting a credential from a URL.
+export function discardLegacyFragment() {
+  if (/^#(verify|reset-password)(?:=|$)/.test(location.hash)) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
 }
 
 export class AccountFailure extends Error {
