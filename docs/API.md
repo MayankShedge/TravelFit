@@ -20,9 +20,9 @@ A valid audit returns 200 even for conflicts. A preview is stateless. There is n
 
 ## Local authentication
 
-Task 12.3 is disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts on the loopback test server. The preview entry point does not mount these routes. No UI, verification delivery or saved-trip API yet.
+Tasks 12.3–12.4 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No public mailbox, live delivery, account UI or saved-trip API.
 
-Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser GET may omit Origin with `Sec-Fetch-Site: same-origin`. No cross-origin access or query strings. Strict [contracts](../packages/contracts/src/auth.ts), 2 KiB maximum uncompressed JSON for POST. Keep cookies in the browser cookie jar. Use the current response's `csrfToken` in `X-CSRF-Token` for mutations. Refresh via GET after expiration, process restart or session change. Never store secrets in URLs or browser storage.
+Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser GET may omit Origin with `Sec-Fetch-Site: same-origin`. No cross-origin access or query strings. Strict [contracts](../packages/contracts/src/auth.ts), 2 KiB maximum uncompressed JSON for POST and DELETE. Keep cookies in the browser cookie jar. Use the current response's `csrfToken` in `X-CSRF-Token` for mutations. Refresh via GET after expiration, process restart or session change. Never place secrets in request URLs or browser storage.
 
 | Method under /api/v1/auth | Request | Success |
 |---|---|---|
@@ -30,6 +30,15 @@ Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser
 | POST /register | email, password | 202 with accepted true for both new and duplicate email. No auto-login or verification. |
 | POST /login | email, password | 200 with authenticated session view, rotated cookie and fresh proof. Generic 401 for invalid credentials. |
 | POST /logout | Empty JSON object | 200 with authenticated false after revocation. Without a session, same-origin logout is a no-op. |
+| POST /resend-verification | email | 202 with accepted true. Eligible unverified accounts only. |
+| POST /forgot-password | email | Same 202 for all valid emails. Verified accounts only. |
+| POST /verify | token, newPassword | 200 after replacing the registration password, verifying the mailbox and revoking all sessions. |
+| POST /reset-password | token, newPassword | 200 after replacing the password and revoking all sessions. |
+| POST /change-password | currentPassword, newPassword | Current live session and password required. 200 revokes every session. |
+
+**DELETE /api/v1/account** is outside the auth prefix. Require a live session, `currentPassword` and literal `confirmation: "DELETE"`. Successful deletion removes user, sessions, tokens and trips together. All four successful lifecycle mutations return 200 with authenticated false and clear the local session cookie. Reauthenticate to continue. New passwords must differ from the old one.
+
+Verification and recovery links use fragments on the configured application origin. No GET consumes them. Future UI must remove the fragment from history immediately, keep its value in memory, obtain a CSRF proof and submit only after explicit confirmation. Invalid, expired, replaced or already used links return generic 403. Registration and link requests acknowledge requests independently of delivery status.
 
 Normalize email by trimming and lowercasing. Passwords accept 15–128 Unicode code points without trimming or truncation. Malformed input 400, origin or CSRF rejection 403, oversize 413, media error 415, throttling 429 and unavailable storage or hash capacity 503. Quota and hash contention include Retry-After in seconds.
 
@@ -41,12 +50,14 @@ Rolling windows. The original **12.1** policies and **additional owner decisions
 |---|---|---|---|---|
 | 12.1 | Login | 5 attempts/min | 10 failed attempts/15 min per normalized email | Implemented |
 | 12.1 | Register | 3 attempts/hour | See addition below | Implemented |
-| 12.1 | Password recovery and verification resend | 5 requests/hour | 3 requests/hour per email | Future |
-| 12.1 | Verification/reset token consumption | 5 attempts/min | — | Future |
+| 12.1 | Password recovery and verification resend | 5 requests/hour | 3 requests/hour per normalized email | Shared across both routes |
+| 12.1 | Verification/reset token consumption | 5 attempts/min | — | Shared across both routes |
 | 12.1 | Saved-trip reads / writes | — | 60 reads/min and 10 writes/min per account | Future |
 | Additional | Register | As above | 3 attempts/hour per normalized email | Implemented |
 | Additional | Session status | 60 requests/min | — | Implemented |
 | Additional | Logout | 10 requests/min | Idempotent, prioritize valid revocation | Implemented |
+| Proposed 12.4 | Change password | 5 attempts/15 min | 5 attempts/15 min per account | Enforced locally, pending approval |
+| Proposed 12.4 | Delete account | 3 attempts/hour | 3 attempts/hour per account | Enforced locally, pending approval |
 
 IP counters run before parsing. Unknown and existing emails use identical rules. Pending logins reserve capacity, only invalid credentials consume failure allowance. No permanent lockout. An exhausted logout IP bucket still admits a fresh session-bound revocation so shared clients can sign out. Replays over quota are throttled. See [session design](LLD.md#authentication-and-session-management).
 

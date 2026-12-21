@@ -97,7 +97,10 @@ export function createApp({ ingress, auth, assets, references, ready, log, origi
   });
 
   if (ingress) app.use(ingress);
-  if (auth) app.use("/api/v1/auth", auth);
+  if (auth) {
+    app.use("/api/v1/auth", auth);
+    app.delete("/api/v1/account", auth);
+  }
   if (assets) app.get("/api/v1/health/ready", rateGuard("ready", now));
 
   app.use("/api/v1", (req, res, next) => {

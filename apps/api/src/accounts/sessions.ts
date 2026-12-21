@@ -1,24 +1,14 @@
-import { createHash, randomBytes } from "node:crypto";
-import type { openAccountDatabase } from "./database.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { randomBytes } from "node:crypto";
+import type { AccountDatabase } from "./database.js";
+import { verifyPassword } from "./password.js";
+import { digest, liveSession } from "./opaque.js";
+import { lifecycleService } from "./lifecycle.js";
+import type { emailDelivery } from "./email.js";
 
-type Database = Pick<ReturnType<typeof openAccountDatabase>, "transaction">;
 type User = { email: string; verified: boolean };
-const digest = (token: string) => createHash("sha256").update(token, "ascii").digest();
 
 // Keep native hashing outside the pool and outside all row locks.
-export function sessionService(database: Database) {
-  async function register(email: string, password: string, signal: AbortSignal) {
-    const encoded = await hashPassword(password);
-    signal.throwIfAborted();
-    await database.transaction(null, async db => {
-      signal.throwIfAborted();
-      await db.query(`INSERT INTO accounts.users(email,password_hash) VALUES ($1,$2)
-        ON CONFLICT (email) DO NOTHING`, [email, encoded]);
-      signal.throwIfAborted();
-    });
-  }
-
+export function sessionService(database: AccountDatabase, delivery?: ReturnType<typeof emailDelivery>) {
   async function login(email: string, password: string, previous: string | undefined, signal: AbortSignal) {
     const record = await database.transaction(null, async db => {
       const result = await db.query<{ id: string; password_hash: string }>(
@@ -64,8 +54,7 @@ export function sessionService(database: Database) {
       const { rows: [user] } = await db.query<User>(`
         SELECT u.email, u.verified_at IS NOT NULL AS verified
         FROM accounts.sessions s JOIN accounts.users u ON u.id=s.user_id
-        WHERE s.session_digest=$1 AND s.expires_at > statement_timestamp()
-          AND s.last_seen_at > statement_timestamp() - interval '168 hours'
+        WHERE ${liveSession}
         FOR UPDATE OF s`, [key]);
       if (user) await db.query(`UPDATE accounts.sessions SET last_seen_at=statement_timestamp()
         WHERE session_digest=$1 AND last_seen_at <= statement_timestamp() - interval '5 minutes'
@@ -79,5 +68,5 @@ export function sessionService(database: Database) {
       await db.query("DELETE FROM accounts.sessions WHERE session_digest=$1", [digest(token)]);
     });
   }
-  return { register, login, logout, current };
+  return { ...lifecycleService(database, delivery), login, logout, current };
 }

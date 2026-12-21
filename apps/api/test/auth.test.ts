@@ -11,6 +11,7 @@ import { example } from "./repair.fixture.js";
 import { base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
 
 const fake = () => ({
+  requestLink: vi.fn(async () => {}), consume: vi.fn(async () => false), confirm: vi.fn(async () => false),
   login: vi.fn(async () => undefined), current: vi.fn(async () => undefined),
   register: vi.fn(async () => {}), logout: vi.fn(async () => {}),
 });

@@ -1,5 +1,7 @@
 import express, { type RequestHandler } from "express";
-import { authCredentials, authenticatedSession, logoutRequest, logoutResponse,
+import { setTimeout as wait } from "node:timers/promises";
+import { accountEmail, authCredentials, authenticatedSession, changePassword,
+  consumeAccountLink, deleteAccount, logoutRequest, logoutResponse,
   registrationResponse, sessionResponse } from "@travelfit/contracts";
 import { fail } from "../errors.js";
 import { rollingLimiter } from "../rate-limit.js";
@@ -14,11 +16,22 @@ const bodyLimit = 2048;
 
 export function authHandler(origin: string, service: Sessions, now?: () => number): RequestHandler {
   const security = browserSecurity(origin);
+  const requestIP = rollingLimiter(now, 5, 60 * minute);
+  const requestEmail = rollingLimiter(now, 3, 60 * minute);
+  const consumeIP = rollingLimiter(now, 5);
+  const changeAccount = rollingLimiter(now, 5, 15 * minute);
+  const deleteOwner = rollingLimiter(now, 3, 60 * minute);
   const byIP = {
     "/session": rollingLimiter(now, 60),
     "/register": rollingLimiter(now, 3, 60 * minute),
     "/login": rollingLimiter(now, 5),
     "/logout": rollingLimiter(now, 10),
+    "/verify": consumeIP,
+    "/reset-password": consumeIP,
+    "/forgot-password": requestIP,
+    "/resend-verification": requestIP,
+    "/change-password": rollingLimiter(now, 5, 15 * minute),
+    "/api/v1/account": rollingLimiter(now, 3, 60 * minute),
   };
   const registration = rollingLimiter(now, 3, 60 * minute);
   const reserveLogin = loginFailures(now);
@@ -30,8 +43,10 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
   router.use((req, res, next) => {
     res.locals.operation = "auth";
     const path = req.path;
-    if (!Object.hasOwn(byIP, path) || req.url !== path ||
-        req.method !== (path === "/session" ? "GET" : "POST")) return fail(res, "NOT_FOUND");
+    const deleting = path === "/api/v1/account";
+    const method = deleting ? "DELETE" : path === "/session" ? "GET" : "POST";
+    if (!Object.hasOwn(byIP, path) || req.url !== path || req.method !== method ||
+        (deleting && req.originalUrl !== path)) return fail(res, "NOT_FOUND");
     const delay = byIP[path as keyof typeof byIP](res.locals.client ?? req.socket.remoteAddress ?? "unknown");
     if (delay && path !== "/logout") {
       res.set("Retry-After", String(delay));
@@ -74,6 +89,17 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
   router.use(async (req, res) => {
     const previous: string | undefined = res.locals.sessionToken;
     const { signal, expired } = res.locals;
+    const start = performance.now();
+    async function accepted() {
+      // Provider latency never controls this response. Mask ordinary lookup/insert differences.
+      await wait(Math.max(0, 100 - (performance.now() - start)), undefined, { signal });
+      if (!expired()) res.status(202).json(registrationResponse.parse({ accepted: true }));
+    }
+    function signedOut() {
+      if (expired()) return;
+      security.clear(res);
+      res.json(logoutResponse.parse({ authenticated: false }));
+    }
     try {
       if (expired()) return;
       if (req.path === "/session") {
@@ -95,10 +121,45 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
             revoked.add(key);
           }
         }
+        return signedOut();
+      }
+      if (req.path === "/forgot-password" || req.path === "/resend-verification") {
+        const input = accountEmail.safeParse(req.body);
+        if (!input.success) return fail(res, "MALFORMED_REQUEST");
+        const delay = requestEmail(security.privateKey(input.data.email));
+        if (delay) {
+          res.set("Retry-After", String(delay));
+          return fail(res, "RATE_LIMITED");
+        }
+        await service.requestLink(input.data.email,
+          req.path === "/forgot-password" ? "reset_password" : "verify_email",signal);
+        return await accepted();
+      }
+      if (req.path === "/verify" || req.path === "/reset-password") {
+        const input = consumeAccountLink.safeParse(req.body);
+        if (!input.success) return fail(res, "MALFORMED_REQUEST");
+        const ok = await service.consume(req.path === "/verify" ? "verify_email" : "reset_password",
+          input.data.token, input.data.newPassword, signal);
         if (expired()) return;
-        security.clear(res);
-        res.json(logoutResponse.parse({ authenticated: false }));
-        return;
+        if (!ok) return fail(res, "AUTH_FORBIDDEN");
+        return signedOut();
+      }
+      if (req.path === "/change-password" || req.path === "/api/v1/account") {
+        if (!previous) return fail(res, "AUTH_FORBIDDEN");
+        const input = (req.path === "/change-password" ? changePassword : deleteAccount).safeParse(req.body);
+        if (!input.success) return fail(res, "MALFORMED_REQUEST");
+        const action = "newPassword" in input.data
+          ? { kind: "change" as const, password: input.data.newPassword } : { kind: "delete" as const };
+        const limit = action.kind === "change" ? changeAccount : deleteOwner;
+        const ok = await service.confirm(previous, input.data.currentPassword, action,
+          id => limit(security.privateKey(id)), signal);
+        if (expired()) return;
+        if (typeof ok === "number") {
+          res.set("Retry-After", String(ok));
+          return fail(res, "RATE_LIMITED");
+        }
+        if (!ok) return fail(res, "INVALID_CREDENTIALS");
+        return signedOut();
       }
       const input = authCredentials.safeParse(req.body);
       if (!input.success) return fail(res, "MALFORMED_REQUEST");
@@ -111,8 +172,7 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
       }
       if (typeof admission === "number") {
         await service.register(email, password, signal);
-        if (!expired()) res.status(202).json(registrationResponse.parse({ accepted: true }));
-        return;
+        return await accepted();
       }
       let result;
       let failed = false;

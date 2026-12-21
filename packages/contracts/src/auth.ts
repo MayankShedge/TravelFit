@@ -6,9 +6,14 @@ const password = z.string().max(256).refine(value => {
   const length = Array.from(value).length;
   return length >= 15 && length <= 128 && !/[\uD800-\uDFFF]/u.test(value);
 });
-export const authCredentials = z.strictObject({
-  email: z.string().trim().toLowerCase().pipe(email), password,
+export const accountEmail = z.strictObject({ email: z.string().trim().toLowerCase().pipe(email) });
+export const authCredentials = accountEmail.extend({ password });
+export const consumeAccountLink = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), newPassword: password,
 });
+export const changePassword = z.strictObject({ currentPassword: password, newPassword: password })
+  .refine(fields => fields.currentPassword !== fields.newPassword);
+export const deleteAccount = z.strictObject({ currentPassword: password, confirmation: z.literal("DELETE") });
 export const logoutRequest = z.strictObject({});
 export const registrationResponse = z.strictObject({ accepted: z.literal(true) });
 export const logoutResponse = z.strictObject({ authenticated: z.literal(false) });

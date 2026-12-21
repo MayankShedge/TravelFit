@@ -2,7 +2,8 @@ import { Pool, type PoolClient } from "pg";
 import { localConfig } from "../../../../db/local/connection.mjs";
 
 const unavailable = () => new Error("ACCOUNT_DATABASE_UNAVAILABLE");
-type Transaction = Pick<PoolClient, "query">;
+export type Transaction = Pick<PoolClient, "query">;
+export type AccountDatabase = Pick<ReturnType<typeof openAccountDatabase>, "transaction">;
 
 // Local only. No pool, credential lookup or route registration at module load.
 export function openAccountDatabase(target: "test" | "dev") {

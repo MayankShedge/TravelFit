@@ -1,12 +1,20 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.2 approved · 12.3 implemented locally, awaiting review**
+**21 December 2026 · 12.3 approved · 12.4 implemented locally, awaiting review**
+
+`feature/authentication` from `2b6ff6e`. D165. [Lifecycle routes and limits](API.md#local-authentication) and [security design](LLD.md#account-lifecycle). Local-only, disabled by default. Discard-only mail in startup, in-memory capture in tests. No real sends, credentials, hosted changes, migrations, dependencies or frontend work.
+
+**160 distinct focused passes** across 4 contract, 126 API/security/guest, 9 account isolation, 7 session DB and 14 lifecycle DB tests. Workspace typecheck and API build passed. Confirmed single-use races, replacement during hashing, obsolete login rejection, logout racing deletion, pre-registration revocation, expiry, cleanup, cascade deletion, mail timeout and outage isolation. Fixed a mock slot-release timing issue and an ambiguous timestamp in the test query. Final test users, sessions and tokens all zero. The full release suite was not rerun.
+
+**Stop before 12.5.** Review proposed change/deletion and global email limits. No provider authorization. Carry forward process-local counters, the unresolved root cause of the 12.3 cleanup regression, provider tracking and retention review, production credentials/TLS, PG18, hosted capacity and F04. Keep Basic restrictions and ₹0 mandatory cost. No public release or freeze signoff.
+
+## 12.3 baseline · approved
 
 `feature/authentication` from `69b992f`. D164. [Opt-in endpoints and thresholds](API.md#local-authentication), [implementation and benchmark](LLD.md#authentication-and-session-management). The compiled local server returned 404 by default and 200 with opt-in for session bootstrap. Liveness passed both times. No account routes in the hosted entry point. No frontend, email delivery, account verification, migrations, dependency or deployment changes.
 
 **143 distinct targeted passes** including 8 contract, 119 API/security/guest, 9 account isolation and 7 authentication database tests. TypeScript workspace and API build passed. A cleanup probe once saw zero remaining where one was expected. Materialized the bounded batch, checked its initial 17-row fixture and verified one remained in the focused rerun and final database run. The original cause was not independently established. The [HTTP database tests](../apps/api/test/auth.db.test.ts) temporarily commit synthetic records on test only, then delete their own random users. Final local test users and sessions both zero. The 866-case Phase 11 baseline was not repeated.
 
-**Stop before 12.4.** Keep hosted authentication disabled and Basic protection intact. Public beta and freeze approval remain gated on later security and hosted verification. PostgreSQL 18 account execution, production TLS/credentials, hosted capacity and F04 remain open.
+At 12.3 hosted authentication stayed disabled and Basic protection remained intact. Public beta and freeze approval require separate security and hosted verification.
 
 ## 12.2 baseline · approved
 

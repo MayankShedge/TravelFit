@@ -6,8 +6,8 @@
 
 The only scope extension is optional email/password accounts, dashboard and private saved trips. Maintain the 25 December 2026 freeze and ₹0 mandatory cost. Keep Basic protection and guest functionality. No OAuth without separate approval.
 
-- 12.1 architecture and 12.2 local security isolation approved. 12.3 [authentication backend](API.md#local-authentication) implemented for review on `feature/authentication`. Disabled by default. No hosted changes.
-- Approval required before 12.4 email verification, recovery, password changes and account deletion. Later scope includes versioned saves with ownership checks, guest handoff, cross-device dashboard and final verification. Public access requires separate hosted security acceptance including F04.
+- 12.1–12.3 approved. 12.4 [account lifecycle](LLD.md#account-lifecycle) implemented locally for review on `feature/authentication`. Disabled by default. Mock mail only. No hosted changes.
+- Stop before 12.5. Versioned saves with ownership checks, guest handoff, cross-device dashboard and final verification remain pending. Provider activation and public access require separate approval and hosted security acceptance including F04.
 
 ## Phase 0 · Complete
 

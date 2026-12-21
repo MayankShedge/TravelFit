@@ -6,7 +6,9 @@ import { openCatalogue } from "./catalogue/repository.js";
 import { loadConfig } from "./config.js";
 import { listen } from "./server.js";
 import { authHandler } from "./accounts/controller.js";
-import { openAccountDatabase } from "./accounts/database.js";
+import { openAccountDatabase, type AccountDatabase } from "./accounts/database.js";
+import { emailDelivery, mockMail } from "./accounts/email.js";
+import { accountCleanup } from "./accounts/cleanup.js";
 import { sessionService } from "./accounts/sessions.js";
 
 async function main() {
@@ -15,12 +17,16 @@ async function main() {
   // This entry point only accepts local development/test. Hosted preview never mounts auth.
   let accounts: ReturnType<typeof openAccountDatabase> | undefined;
   const host = config.host === "::1" ? "[::1]" : config.host;
-  const auth = process.env.TRAVELFIT_LOCAL_AUTH === "1" ? authHandler(
-    new URL(`http://${host}:${config.port}`).origin,
-    sessionService({
-      transaction: (id, run) => (accounts ??= openAccountDatabase(config.target)).transaction(id, run),
-    }),
-  ) : undefined;
+  const origin = new URL(`http://${host}:${config.port}`).origin;
+  const database: AccountDatabase = {
+    transaction: (id, run) => (accounts ??= openAccountDatabase(config.target)).transaction(id, run),
+  };
+  const auth = process.env.TRAVELFIT_LOCAL_AUTH === "1" ? authHandler(origin,
+    sessionService(database, emailDelivery(origin, mockMail()))) : undefined;
+  const sweep = accountCleanup(database);
+  const timer = auth ? setInterval(() => {
+    if (accounts) void sweep().catch(() => console.error("Account cleanup unavailable"));
+  }, 60_000).unref() : undefined;
   const app = createApp({
     ...(auth ? { auth } : {}),
     references: catalogue.references,
@@ -29,6 +35,7 @@ async function main() {
     log: event => console.info(JSON.stringify(event)),
   });
   const { shutdown } = await listen(app, config, async () => {
+    clearInterval(timer);
     await Promise.all([catalogue.close(), accounts?.close()]);
   });
   console.info("TravelFit API listening on loopback port " + config.port);
