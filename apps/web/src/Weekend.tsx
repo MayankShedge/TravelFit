@@ -15,6 +15,7 @@ function replace<T>(rows:T[],i:number,patch:Partial<T>) {
 
 export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visible:boolean}) {
   const [d,set]=useState(blankWeekend);
+  const [optimization,setOptimization]=useState<string>();
   const [revision,advance]=useState(0);
   const [checked,check]=useState(false);
   const [busy,wait]=useState(false);
@@ -34,6 +35,7 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
     active.current?.abort();
     active.current=null;
     wait(false); show(undefined); fail("");
+    setOptimization(undefined);
     set({...d,...patch});
   }
   function focus(key:string) {
@@ -166,7 +168,7 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
 
   return <div ref={root} className="wrap editor weekend">
     <div className="row-title"><h2>Multi-day itinerary</h2>
-      <button className="outline-action" onClick={()=>{
+      <button id="weekend-example" className="outline-action" onClick={()=>{
         if((d.stops.length || d.date || d.budget || d.deadline || d.days.some(v=>v.budget || v.extras.low) ||
           d.nights.some(n=>n.kind!=="unknown")) && !confirm("Replace this multi-day draft with the synthetic example?")) return;
         check(false); edit(weekendExample());
@@ -211,9 +213,9 @@ export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visib
     </div>}
     <Button disabled={busy} onClick={submit}>{busy?"Checking…":"Check multi-day trip"}</Button>
     {failure && <p role="alert" className="feedback conflict">{failure}</p>}
-    {result && <div tabIndex={-1} ref={report}>
-      <WeekendReport draft={d} result={result} focus={focus}/>
-      <WeekendSequence key={revision} draft={d} original={result} api={api} apply={(next,audit)=>{advance(n=>n+1);edit(next);show(audit);}}/>
+    {result && validation.request && <div tabIndex={-1} ref={report}>
+      <WeekendReport input={validation.request} draft={d} result={result} focus={focus} optimization={optimization}/>
+      <WeekendSequence key={revision} draft={d} original={result} api={api} apply={(next,audit,note)=>{advance(n=>n+1);edit(next);setOptimization(note);show(audit);}}/>
     </div>}
   </div>;
 }

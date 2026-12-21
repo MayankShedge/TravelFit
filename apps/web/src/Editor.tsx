@@ -38,7 +38,7 @@ type Props = {
 export function Editor({ api, initial, latest, refresh, visible }: Props) {
   const [{ draft, revision, audit, checked }, dispatch] = useReducer(editorReducer, initial, data => start(blank(data)));
   const [options, setOptions] = useState(emptyOptions);
-  const [optimized,setOptimized] = useState(false);
+  const [optimization,setOptimization] = useState<string>();
   const [accepted, setAccepted] = useState(false);
   const active = useRef<AbortController | null>(null);
   const serial = useRef(0);
@@ -81,7 +81,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     cancel();
     setConfirmDemo(false);
     setAccepted(false);
-    setOptimized(false);
+    setOptimization(undefined);
     setOptions(current => next===example ? emptyOptions : revised(current,draft,next));
     dispatch({ type: "edit", draft: next });
   }
@@ -148,7 +148,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
   return <form ref={form} id="itinerary" className="wrap editor" autoComplete="off" noValidate onSubmit={submit}>
     <div className="row-title">
       <h2>Your itinerary</h2>
-      {example && <button type="button" className="outline-action"
+      {example && <button id={release?undefined:"day-example"} type="button" className="outline-action"
         onClick={() => revision === 0 ? edit(example) : setConfirmDemo(true)}>{release ? "Load four-stop demo" : "Load illustrative example"}</button>}
     </div>
     {confirmDemo && example && <div className="feedback">
@@ -160,7 +160,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     </div>}
     {release ? <p className="hint">One day · India time (IST) · Catalogue {release.version} · <a href="#catalogue">Browse places</a></p>
       : <p className="hint">One day · India time (IST) · Your estimates only. No catalogue check.</p>}
-    {draft.illustrative && <p className="example-note">Illustrative trip · The example places, times and costs are fictional. Edit any assumption before checking.</p>}
+    {draft.illustrative && <p className="example-note">Illustrative trip · Synthetic example. The example places, times and costs are fictional. Edit any assumption before checking.</p>}
     {changed && release && latest && <div ref={versionNotice} tabIndex={-1} className="feedback" role="alert">
       {latest.version && latest.items.length && latest.dataset === release.dataset ? <>
         <p>Catalogue {latest.version} is available. Switching keeps matching places. Review each entrance and
@@ -247,14 +247,14 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
         "Updated trip checked." : "Use Check my trip to retry the updated audit."}</p>}
     {audit.phase === "edited" && <p aria-live="polite" className="hint">Itinerary changed. Check your trip again for a new report.</p>}
     {audit.phase === "success" && <div ref={feedback} tabIndex={-1} role="region" aria-labelledby="report-title">
-      {audit.mode === "guest" ? <Report {...audit} review={review} assistance={<Assistance draft={draft} review={review}/>} windows={gaps} optimized={optimized}>
+      {audit.mode === "guest" ? <Report {...audit} review={review} assistance={<Assistance draft={draft} review={review}/>} windows={gaps} optimization={optimization}>
         <Optimization key={"opt"+revision} api={api} audit={audit} draft={draft} revision={revision}
-          options={options} change={setOptions} commit={(candidate,result)=>{
+          options={options} change={setOptions} commit={(candidate,result,note)=>{
             if (active.current) return;
             const next=candidate.draft;
             setOptions(retainedOptions(options,draft,next));
             setAccepted(false);
-            setOptimized(true);
+            setOptimization(note);
             dispatch({type:"optimized",revision,draft:next,audit:{phase:"success",mode:"guest",
               illustrative:!!next.illustrative,request:candidate.request,result}});
           }} />

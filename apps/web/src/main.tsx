@@ -45,6 +45,11 @@ function AuditPage() {
   const [weekend, setWeekend] = useState(false);
   const [custom, setCustom] = useState(false);
   const [first, setFirst] = useState<CatalogueResponse>();
+  function exampleEditor(multi:boolean) {
+    setWeekend(multi);
+    if (!multi) setCustom(true);
+    requestAnimationFrame(()=>document.getElementById(multi?"weekend-example":"day-example")?.focus());
+  }
   const { generation, phase } = state;
   useEffect(() => {
     const controller = new AbortController();
@@ -91,7 +96,7 @@ function AuditPage() {
       <div className="hero">
         <div className="wrap">
           <h1>Trip Auditor</h1>
-          <p>Check whether your stops fit your schedule and budget.</p>
+          <p>Check a one-day or weekend itinerary against your budget, opening hours and return deadline. Compare changes before accepting them.</p>
         </div>
       </div>
       <div className="wrap mode-row">
@@ -105,6 +110,12 @@ function AuditPage() {
         </div>}
         <p>Drafts stay here until you reload.</p>
       </div>
+      <p className="wrap sample-guide">
+        {weekend ? "Try the synthetic weekend example below to check an overnight journey and compare daily spending with the trip budget." :
+          custom ? "Load the illustrative example below. Check the four fictional stops to find a closing-time conflict, then compare optional stops." :
+          <>Explore a synthetic trip · <button type="button" onClick={()=>exampleEditor(false)}>Four-stop day trip</button>
+            {" or "}<button type="button" onClick={()=>exampleEditor(true)}>Overnight weekend</button></>}
+      </p>
       <Weekend api={api} visible={weekend} />
       <Editor api={api} initial={null} visible={!weekend && custom} />
       {first && <Editor api={api} initial={first} visible={!weekend && !custom}

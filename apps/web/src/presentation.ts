@@ -16,9 +16,9 @@ export const classifications = {
 
 export const verdicts = {
   conflict: { tone: "conflict", icon: "!", title: "Conflict found", short: "Conflict",
-    note: "At least one requirement is violated. Review the findings before you travel." },
+    note: "A confirmed conflict breaks at least one requirement, even if other checks remain open." },
   needs_confirmation: { tone: "uncertain", icon: "?", title: "Needs confirmation", short: "Uncertain",
-    note: "Some checks remain unresolved. Confirm the missing details or review the ranges below." },
+    note: "No conflict is proven, but missing details or uncertain ranges prevent a complete check." },
   meets_checked: { tone: "checked", icon: "✓", title: "Meets the checked requirements", short: "Checks passed",
     note: "Budget and timing passed under the supplied assumptions. This does not guarantee feasibility or safety." },
 } as const;
@@ -153,4 +153,15 @@ export function costLabel(entry: Attribution, result: AuditResponse | GuestAudit
     if (claim?.valuePaise) return bounds(claim.valuePaise, money);
   }
   return classifications[entry.kind];
+}
+
+// Describe the server's proof status, never infer optimality from the audit verdict.
+export function searchNote({status,search}:{status:string;search:{complete:boolean;evidenceLimited:boolean}}) {
+  return [
+    status==="proven_optimum" ? "Best within permitted choices and supplied estimates." :
+    status==="proven_infeasible" ? "No permitted choice meets the checked requirements." :
+    status==="best_known" ? "A better option may exist." : "No confirmed option yet. Feasibility remains open.",
+    !search.complete && "The search stopped at its limit.",
+    search.evidenceLimited && "Some choices lacked usable evidence.",
+  ].filter(Boolean).join(" ");
 }

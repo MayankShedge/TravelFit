@@ -73,6 +73,14 @@ for (const mobile of [false,true]) test("real preview, explicit acceptance and f
   await capture(p,"comparison"+suffix);
   await p.getByText("Selected journeys and departure windows").click();
   await capture(p,"preview"+suffix);
+  const printText=()=>p.evaluate(()=>{
+    window.dispatchEvent(new Event("beforeprint"));
+    const body=document.querySelector(".print-audit")!.textContent;
+    window.dispatchEvent(new Event("afterprint"));
+    return body;
+  });
+  expect(await printText()).toContain("Cave walk");
+  expect(await printText()).not.toContain("Accepted optimization");
   if (mobile) expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   const next=p.waitForRequest(r=>r.url().endsWith("/guest-audits") && r.method()==="POST");
   await accept(p).press("Enter");
@@ -84,6 +92,9 @@ for (const mobile of [false,true]) test("real preview, explicit acceptance and f
   await expect(p.locator(".visit")).toHaveCount(3);
   await expect(p.getByText(/Accepted alternative journey/)).toContainText("09:00 – 10:00");
   await capture(p,"accepted"+suffix,".guest-summary .overview");
+  const acceptedText=await printText();
+  expect(acceptedText).not.toContain("Cave walk");
+  expect(acceptedText).toContain("Accepted optimization · Best within permitted choices");
   if (mobile) return;
   await field(p,"depart").fill("06:20");
   await field(p,"budget").fill("1100");

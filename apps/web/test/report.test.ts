@@ -55,3 +55,19 @@ it("uses structured limits and evidence even when the server wording changes", (
   expect(explain({ ...item, code: "COST_UNRESOLVED" }, { ...item, kind: "expired" })).toContain("Expired evidence");
   expect(explain({ ...item, code: "OVER_CAP" })).toBe(item.reason);
 });
+
+it("qualifies an accepted best-known search without claiming proof",async()=>{
+  const { searchNote }=await import("../src/presentation");
+  const note=searchNote({status:"best_known",search:{complete:false,evidenceLimited:true}});
+  expect(note).toContain("better option may exist");
+  expect(note).toContain("limit");
+  expect(note).toContain("lacked usable evidence");
+  expect(searchNote({status:"none_found",search:{complete:true,evidenceLimited:true}})).toContain("remains open");
+});
+
+it("keeps an explicit zero distinct from unknown and omits unknown machine codes",async()=>{
+  const { issue, spending }=await import("../src/Export");
+  expect(spending({costComplete:false,knownCostPaise:[0,0],capPaise:null})).toBe("Known subtotal ₹0 · Budget unknown");
+  expect(spending({costComplete:true,knownCostPaise:[0,0],capPaise:0})).toBe("Complete estimate ₹0 · Budget ₹0");
+  expect(issue("private_code","unknown","Return")).toBe("Needs confirmation · Return · Review this check");
+});

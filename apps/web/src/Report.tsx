@@ -1,3 +1,4 @@
+import { Export, heading, hoursText, issue, spending } from "./Export";
 import { useRef } from "react";
 import type { AuditResponse, CatalogueResponse, GuestAuditResponse, GuestAuditRequest } from "@travelfit/contracts";
 import { bounds, classifications, clock, costLabel, explain, labels, money, supplied, target, verdicts,
@@ -177,7 +178,45 @@ function Timeline(props: Props) {
   </section>;
 }
 
-export function Report(props: Props & { assistance?: React.ReactNode; children?: React.ReactNode; windows?:number[] | undefined; optimized?:boolean }) {
+function reportLines(props:Props, gaps:number[]|undefined) {
+  const {result:r,request:q}=props;
+  const guest=props.mode==="guest"?props.request:undefined;
+  const synthetic=props.mode==="guest"?props.illustrative:props.result.dataset==="synthetic";
+  const at=(value:string)=>clock(value,r.date);
+  const label=(path:string)=>target(path,q.stops.length,guest).label;
+  const issues=r.findings.filter(f=>f.status!=="advisory");
+  return [
+    ...heading(r.date,synthetic,r.verdict),
+    "\nBudget · "+verdicts[r.budget.verdict].title,
+    spending({...r,capPaise:r.budget.capPaise}),
+    ...r.budget.evidence.map(e=>label(e.path)+" · "+(costLabel(e,r,q) ?? "Unknown")),
+    "\nSchedule · "+verdicts[r.schedule.verdict].title,
+    "Depart "+at(q.depart)+" · Return by "+at(r.schedule.deadline),
+    ...r.schedule.stops.flatMap((s,i)=>{
+      const visit=guest?.stops[i];
+      // Synthetic catalogue names can contain a fixture version suffix.
+      const name=props.mode==="catalogue"
+        ? props.release.items.find(v=>v.id===s.id)?.name.replace(" "+props.result.version,"").trim()
+        : visit?.name;
+      return [
+        (i+1)+". "+(name || "Visit")+" · Planned "+at(s.plannedStart)+" · Travel "+bounds(q.legs[i]?.duration ?? null,n=>n+" min"),
+        "Arrival "+bounds(s.arrival,at)+" · Start "+bounds(s.start,at)+" · Finish "+bounds(s.completion,at)+
+          " · Break "+q.stops[i]?.breakAfter+" min",
+        visit?hoursText(visit.hours,r.date):r.schedule.evidence
+          .filter(e=>e.path==="stops["+i+"].hours" || e.path==="stops["+i+"].duration")
+          .map(e=>label(e.path)+" · "+classifications[e.kind]).join(" / "),
+      ];
+    }),
+    "Return travel "+bounds(q.legs.at(-1)?.duration ?? null,n=>n+" min")+" · Projected return "+bounds(r.returnAt,at),
+    gaps?.length?"Unconfirmed departure windows · Journeys "+gaps.join(", ")+". Times and fares excluded.":"",
+    "\nFindings",
+    ...issues.map(f=>issue(f.code,f.status,label(f.path))+
+      (f.overrunPaise!==undefined || f.lateMinutes!==undefined ? " · "+explain({...f,reason:"Review timing or cost"}) : "")),
+    issues.length?"":"No unresolved checks or conflicts.",
+  ];
+}
+
+export function Report(props: Props & { assistance?: React.ReactNode; children?: React.ReactNode; windows?:number[] | undefined; optimization?:string | undefined }) {
   const { result, request } = props;
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const overall = verdicts[result.verdict];
@@ -198,7 +237,7 @@ export function Report(props: Props & { assistance?: React.ReactNode; children?:
       {props.windows && (props.windows.length ? <p role="alert" className="uncertain">
         Reconfirm departure windows for {props.windows.map(n=>"journey "+n).join(", ")}.
         These fares and times are excluded. Review Journeys & expenses in order and check the trip again.
-      </p> : <p className="checked"><strong>{props.optimized ? "Optimized itinerary · Fresh audit complete" : "Updated trip checked"}</strong> · All departure windows checked.</p>)}
+      </p> : <p className="checked"><strong>{props.optimization ? "Optimized itinerary · Fresh audit complete" : "Updated trip checked"}</strong> · All departure windows checked.</p>)}
       <p>{overall.note}{props.mode === "catalogue" && " Your travel times and fares have not been independently verified."}</p>
       {props.mode === "guest" && <p className="assumption-note"><strong>Based on your assumptions only.</strong>{" "}
         Places, operating restrictions, costs and travel times have not been independently verified.</p>}
@@ -223,6 +262,9 @@ export function Report(props: Props & { assistance?: React.ReactNode; children?:
         <p className="hint">If Adjust a visit is available, you can try delaying one start.
           {request.stops.length <= 8 && " To compare trips that skip optional stops, open Optimize my trip."}</p>
       </>}
+      <p className="hint">{result.costComplete?"The estimate includes all submitted costs. Actual prices may vary.":
+        "This subtotal excludes unknown costs. The trip could cost more."}</p>
+      <Export lines={reportLines(props,props.windows)} search={props.optimization}/>
       {props.assistance}
     </div>
     {props.children}

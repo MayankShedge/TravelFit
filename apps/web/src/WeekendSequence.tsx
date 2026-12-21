@@ -4,7 +4,7 @@ import { weekendConnections, weekendMoves, weekendSequenceRequest, type Movement
 import { ApiFailure, type createClient } from "./client";
 import { estimate, type Estimate } from "./draft";
 import { EstimateFields } from "./Fields";
-import { bounds, money } from "./presentation";
+import { bounds, money, searchNote } from "./presentation";
 import { Button } from "./ui";
 import { estimateReaders, type Errors } from "./validate";
 import { validateWeekend, type WeekendDraft } from "./weekendDraft";
@@ -12,7 +12,7 @@ import { replayOrder } from "./weekendOrder";
 import { place, time } from "./WeekendReport";
 
 type Props={draft:WeekendDraft;original:MultiDayAuditResponse;api:ReturnType<typeof createClient>;
-  apply:(draft:WeekendDraft,audit:MultiDayAuditResponse)=>void};
+  apply:(draft:WeekendDraft,audit:MultiDayAuditResponse,note:string)=>void};
 type Estimates=Record<string,{minutes:Estimate;fare:Estimate}>;
 type Preview={input:WeekendSequenceRequest;data:WeekendSequenceResponse};
 const titles={proven_optimum:"Best order under your estimates",best_known:"Best checked order so far",
@@ -64,7 +64,7 @@ export function WeekendSequence({draft,original,api,apply}:Props) {
         const fresh=await api.multiDay(request,controller.signal);
         if(current.current!==controller) return;
         if(JSON.stringify(fresh.data)!==JSON.stringify(recommendation)) throw new Error("Audit changed");
-        apply(next,fresh.data);
+        apply(next,fresh.data,searchNote(ticket.data));
         return;
       }
       const {data}=await api.sequenceWeekend(body,controller.signal);
@@ -122,6 +122,7 @@ export function WeekendSequence({draft,original,api,apply}:Props) {
     {message && <p role="alert">{message}</p>}
     {preview && <div ref={output} tabIndex={-1} className="wk-comparison">
       <h3>{titles[preview.data.status]}</h3>
+      <p>{searchNote(preview.data)}</p>
       <p>{preview.data.search.evaluated} of {preview.data.search.eligible} orders examined · {preview.data.search.audits} audited</p>
       {!preview.data.search.complete && <p>Search limit reached. {preview.data.search.unvisited} orders remain unchecked.</p>}
       {preview.data.search.evidenceLimited && <p>Orders missing connections · {preview.data.search.missing}. Audits with unresolved evidence · {preview.data.search.uncertain}.</p>}

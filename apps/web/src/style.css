@@ -85,3 +85,18 @@ dd { text-transform: capitalize; font-weight: 600; }
   .card-title, summary { padding: 16px; }
   .card-title h3 { font-size: 17px; }
 }
+
+.audit-export { margin-top: 1rem; }
+.audit-export .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .6rem; }
+.print-audit { display: none; }
+@media print {
+  #root { display: none; }
+  body { background: white; }
+  .print-audit {
+    display: block; color: black; font: 11pt/1.5 system-ui, sans-serif;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .print-audit::first-line { font-size: 15pt; font-weight: bold; }
+}
+.sample-guide { margin-top: .8rem; color: var(--color-muted); font-size: .95rem; }
+.sample-guide button { color: var(--color-forest); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-block: 6px; }

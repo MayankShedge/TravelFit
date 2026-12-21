@@ -8,7 +8,7 @@ import type { EditorState } from "./editorState";
 import { EstimateFields, Field } from "./Fields";
 import { pairKey, points, reconstruct, relevant, submission, sequenceSubmission, uncovered,
   type Pair, type Options, type Window } from "./optimizationState";
-import { bounds, clock, labels, money } from "./presentation";
+import { bounds, clock, labels, money, searchNote } from "./presentation";
 import { Button, Icon } from "./ui";
 import "./optimization.css";
 
@@ -17,7 +17,7 @@ type Props=Pick<EditorState,"draft"|"revision"> & {
   audit:Extract<EditorState["audit"],{mode:"guest"}>;
   options:Options;
   change:(options:Options)=>void;
-  commit:(candidate:NonNullable<ReturnType<typeof reconstruct>>,audit:GuestAuditResponse)=>void;
+  commit:(candidate:NonNullable<ReturnType<typeof reconstruct>>,audit:GuestAuditResponse,note:string)=>void;
 };
 type Preview={result:GuestOptimizationResponse|GuestSequenceResponse; body:string; revision:number; generation:number};
 const blank:Window=["",""];
@@ -150,7 +150,7 @@ export function Optimization({api,audit,draft,revision,options:selection,change,
         setError("The fresh audit differs from this suggestion. Review your assumptions and preview again.");
         return;
       }
-      commit(candidate,data);
+      commit(candidate,data,searchNote(ticket.result));
     } catch (cause) {
       if (!signal.aborted) setError(failure(cause));
     } finally {
@@ -280,6 +280,7 @@ export function Optimization({api,audit,draft,revision,options:selection,change,
           <p className="caption">Trip preview · {trip.date} · IST</p>
           <h3 role="status">{sequencing && result.status==="proven_optimum" ? "Best order under your estimates" :
             sequencing && result.status==="proven_infeasible" ? "No permitted order meets your requirements" : titles[result.status]}</h3>
+          <p>{searchNote(result)}</p>
           {result.optimizationVersion==="sequence-1" ? <>
             <p>All visits kept at fixed slots. We prefer lower maximum expense, then earlier latest return, then original order. Numbers identify original visits.</p>
             <p>{result.search.evaluated} of {result.search.eligible} permitted orders checked · {result.search.unvisited} unchecked</p>

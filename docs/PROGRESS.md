@@ -1,5 +1,15 @@
 # TravelFit session handoff
 
+**21 December 2026 · 11.2 approved · 11.3 ready for review**
+
+D159. The 11.2 checkpoint is now `8e33bae`. Day and weekend shortcuts focus existing sample loaders without replacing drafts. Reports explain verdicts, partial costs and accepted search limits. Print / Save as PDF and UTF-8 text download share one browser-only report. Draft edits remove exports. The catalogue regression caught and now excludes fixture version suffixes in synthetic names.
+
+Local verification passed 124 distinct cases (74 web, 50 Chrome across 3 export, 15 custom/report, 10 weekend audit, 4 weekend sequencing, 12 selection, 2 coverage and 4 single-day sequencing), workspace TypeScript, production preview build and Git whitespace checks. Chrome generated PDF bytes and the print layout matched the downloaded text. Native save dialogs and other browser engines remain unverified.
+
+Await 11.3 approval. Documentation and demo alignment remain for 11.4. Consolidated verification, hosted acceptance, F04 and freeze remain for 11.5. No hosted work or public release.
+
+### Previous checkpoint
+
 **21 December 2026 · Phase 10 and 11.1 approved · 11.2 ready for review**
 
 [D157–D158](DECISIONS.md) set the compact deterministic MVP and 25 December freeze. Owner reports restricted Render deployment of Phase 10. Hosted functional acceptance and security sign-off remain separate and pending. No public release.

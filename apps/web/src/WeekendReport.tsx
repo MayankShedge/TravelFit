@@ -1,4 +1,5 @@
-import type { MultiDayAuditResponse } from "@travelfit/contracts";
+import { Export, heading, hoursText, issue, spending } from "./Export";
+import type { MultiDayAuditResponse, MultiDayItinerary } from "@travelfit/contracts";
 import { bounds, money, verdicts } from "./presentation";
 import { dateAt, type WeekendDraft } from "./weekendDraft";
 import { Status } from "./ui";
@@ -36,7 +37,42 @@ function target(d:WeekendDraft,{path,code}:Finding) {
 // Format projected epoch minutes even when a late return exceeds the selected dates.
 export const time=(minute:number)=>new Date((minute+330)*60000).toISOString().replace("T"," ").split(".")[0]!.slice(0,-3);
 
-export function WeekendReport({draft:d,result:r,focus}:{draft:WeekendDraft;result:MultiDayAuditResponse;focus:(key:string)=>void}) {
+type Props={draft:WeekendDraft;result:MultiDayAuditResponse;input:MultiDayItinerary;
+  focus:(key:string)=>void;optimization:string|undefined};
+
+function weekendLines({draft:d,result:r,input}:Props) {
+  const {schedule,budget}=r;
+  const stamp=(v:string)=>v.slice(0,16).replace("T"," ");
+  return [
+    ...heading(d.date+" to "+budget.daily.at(-1)!.date,d.synthetic,r.verdict),
+    "\nBudget",
+    ...[budget.cumulative,...budget.daily].map(row=>(row.date ?? "Whole trip")+" · "+spending(row)+" · "+verdicts[row.verdict].title),
+    ...budget.charges.map(c=>(c.date ?? "Date unresolved")+" · "+place(d,c.path)+" · "+bounds(c.supportedPaise,money)),
+    "Each supported charge counts once for the trip. Daily totals exclude charges with unresolved dates.",
+    "\nSchedule · "+verdicts[schedule.verdict].title,
+    ...schedule.journeys.flatMap((j,i)=>{
+      const visit=schedule.visits[i], stop=input.stops[i], leg=input.legs[i]!;
+      return [
+        place(d,j.from+">"+j.to)+" · Planned departure "+stamp(leg.depart),
+        "Depart "+bounds(j.departure,time)+" · Arrive "+bounds(j.arrival,time),
+        "Quote window · "+(leg.departures?.map(stamp).join(" – ") ?? "Unknown"),
+        ...(visit && stop?["Planned start "+stamp(stop.start)+" · Start "+bounds(visit.start,time)+
+          " · Finish "+bounds(visit.completion,time)+" · Break "+stop.breakAfter+" min",
+          hoursText(stop.hours,stop.start.slice(0,10))]:[]),
+      ];
+    }),
+    "Projected return "+bounds(schedule.returnAt,time)+" · Deadline "+time(schedule.deadline),
+    "\nOvernight arrangements",
+    ...r.overnights.map((n,i)=>budget.daily[i]!.date+" · "+(!n?"Unknown":n.kind==="journey"?
+      place(d,n.from+">"+n.to)+" · No separate overnight fare":"Stay "+stamp(n.start)+" → "+stamp(n.end))),
+    "\nFindings",
+    ...r.findings.map(f=>issue(f.code,f.status,(f.date?f.date+" · ":"")+place(d,f.path))),
+    r.findings.length?"":"No unresolved checks or conflicts.",
+  ];
+}
+
+export function WeekendReport(props:Props) {
+  const {draft:d,result:r,focus}=props;
   const summary=verdicts[r.verdict];
   const {schedule,budget}=r;
   function total(row:typeof budget.daily[number] | typeof budget.cumulative) {
@@ -56,6 +92,9 @@ export function WeekendReport({draft:d,result:r,focus}:{draft:WeekendDraft;resul
     {budget.charges.some(c=>!c.date) && <p className="example-note">Some charges have no confirmed date.
       Supported amounts count once in the whole trip. Daily subtotals exclude unassigned charges. Don’t add them together to estimate the trip total.</p>}
     {!budget.cumulative.costComplete && <p className="hint">Unknown prices or overnight arrangements leave the subtotal incomplete.</p>}
+    {d.synthetic && <p>Synthetic example · Fictional inputs, possibly edited.</p>}
+    <p className="hint">Totals include all submitted costs. Known subtotals exclude unresolved amounts and may rise.</p>
+    <Export lines={weekendLines(props)} search={props.optimization}/>
     <h3>Overnight arrangements</h3>
     {r.overnights.map((n,i)=><p key={i}>{dateAt(d.date,i)} · {!n?"Unknown":n.kind==="journey"?
       place(d,n.from+">"+n.to)+" · No separate overnight fare":

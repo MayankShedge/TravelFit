@@ -89,6 +89,7 @@ test("320px missing alternatives, qualified preview and explicit fresh replay",a
   expect(next.stops.map(s=>s.id)).toEqual(["v3","v1","v2"]);
   expect(next.overnights[0]).toMatchObject({kind:"stay",costPaise:[0,0]});
   await expect(p.getByLabel("Place name").first()).toHaveValue("Moon lake");
+  await expect(p.locator(".audit-export")).toContainText("Accepted optimization · Best within permitted choices");
   await expectReset(p);
   await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Meets the checked requirements");
 });
@@ -129,6 +130,7 @@ test("three-day sequencing retains both stays and day three return through keybo
   expect(plan.overnights).toMatchObject([{kind:"stay",costPaise:[0,0]},{kind:"stay",costPaise:[1000,1000]}]);
   expect(plan.deadline).toBe("2027-01-04T17:00+05:30");
   await expect(p.getByLabel("Place name").first()).toHaveValue("Moon lake");
+  await expect(p.locator(".audit-export")).toContainText("Accepted optimization · Best within permitted choices");
   await expectReset(p);
   await expect(p.getByRole("region",{name:"Multi-day audit"})).toContainText("Meets the checked requirements");
 });
