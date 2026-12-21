@@ -16,13 +16,34 @@
 | Table | Guarantees and service responsibilities |
 |---|---|
 | users | Generated UUID, unique lower-case email, bounded Argon2id hash field, verification timestamp. Format checks do not hash passwords or prove email ownership. |
-| sessions | 32-byte digest key, last activity and absolute expiry within 720 hours. Index by user and activity, plus expiry. Future service enforces seven-day idle expiry, session count and revocation. |
+| sessions | 32-byte digest key, last activity and absolute expiry within 720 hours. Index by user and activity, plus expiry. Task 12.3 enforces seven-day idle expiry, session count and revocation. |
 | account_tokens | Unique 32-byte digest, verification ≤24 h or recovery ≤20 min. One unconsumed row per user and purpose. Replace expired rows explicitly. Consumption must atomically check purpose, expiry and unused status. |
 | saved_trips | UUID, immutable owner and kind, title, positive format version, nonempty JSONB object ≤65,536 bytes in PostgreSQL text form, DB-managed revision and timestamps. Index by owner, newest update and ID. All three child tables cascade on user deletion. |
 
 [Pool](../apps/api/src/accounts/database.ts) uses two local sockets, four waiters, 2 s acquisition and statement limits, 5 s idle transaction timeout and 10 s idle connection timeout. Each transaction pins a client and sets a transaction-local user UUID or an empty value. [Forced row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) checks the verified owner on reads, edits, inserts and deletes. The ALL policy reuses USING for [write checks](https://www.postgresql.org/docs/18/sql-createpolicy.html). Rollback failure discards the client. Account SQL must remain parameterized. A role able to run arbitrary SQL could change the principal setting. Only trusted server session resolution may supply it.
 
 **Pending service work.** Require explicit owner predicates and expected revision on update/delete. A stale revision must never overwrite newer work. Validate an allowlisted input envelope on save and load, preserving dates, occurrence IDs, synthetic labels, original quotes, windows and invalidation state. Exclude credentials, reports, permissions and previews. Re-audit before displaying current findings. SQL shape checks alone do not validate itineraries. No production account pool or TLS provisioning in 12.2.
+
+## Authentication and session management
+
+**12.3 · Local opt-in only.** [Routes and approved limits](API.md#local-authentication). [Password module](../apps/api/src/accounts/password.ts) uses [Node 24 asynchronous Argon2id](https://nodejs.org/docs/latest-v24.x/api/crypto.html#cryptoargon2algorithm-parameters-callback) with a fixed PHC v19 profile, 19,456 KiB, two passes, one lane, random 16-byte salt and 32-byte tag. See [OWASP password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Only canonical encodings with that cost are accepted. Missing or malformed credentials still pay for one derivation and constant-time tag comparison. Duplicate registration hashes before conflict-safe insert. One active hash per process and no wait queue. No row locks or pooled connections during hashing.
+
+[Session service](../apps/api/src/accounts/sessions.ts) locks the user row and rechecks the hash after verification. One transaction removes the previous cookie digest, removes expired sessions for that owner, retains four most recently active and inserts the new fifth or earlier session. Only SHA-256 digests of random 256-bit bearer values enter PostgreSQL. Each successful login also cleans a materialized batch of up to 16 absolutely expired sessions across users. Activity reads check both seven-day idle and 30-day absolute expiry. Last activity persists at most once per five minutes, so idle expiry can be conservative by that interval. Logout deletes before acknowledging success. Future password change or reset must revoke **all** sessions atomically.
+
+[Browser protection](../apps/api/src/accounts/csrf.ts) uses a 15-minute HMAC proof bound to either a random HttpOnly pre-auth cookie or the current session. Successful login discards the pre-auth cookie. HTTPS uses Secure, HttpOnly, SameSite=Lax, Path=/, no Domain and `__Host-travelfit_session`. Local HTTP uses separate loopback-only names without Secure. No session identifiers in JSON or logs. [CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+
+Each limiter holds at most 1,024 keys. Email keys and the bounded logout replay cache use keyed digests. Process restart resets counters, replay memory and CSRF signing material. Database sessions persist and require a fresh CSRF proof. No distributed quota or guarantee of identical end-to-end request timing. Verification, recovery, password changes and deletion remain pending. Unverified sessions cannot save trips. Only synthetic local testing is appropriate until the verification flow addresses account pre-registration and security gates pass.
+
+### Local password and sequencing measurements
+
+Node 24.24.0, Apple M4, [synthetic benchmark](../apps/api/test/auth.benchmark.ts), 15 samples per condition. Alternating solo and overlapping requests, 2,048-node eight-visit HTTP sequencing, loopback in the same process, original admission limits. Password verification median/max 11.74/12.30 ms alone and 22.89/26.71 ms paired. Sequencing median/max 22.63/26.79 ms alone and 23.03/26.93 ms paired. Maximum 1 ms timer gaps 26.59 and 26.61 ms respectively. Sampled RSS 86.6 MiB before hashing, 107.3 MiB peak during isolated hashing and 188.5 MiB peak across the run. Whole-process samples include runtime and test client. Synchronous sequencing can delay native completion callbacks. No Render capacity inference.
+
+```sh
+nvm use
+npm run build -w @travelfit/contracts
+node_modules/.bin/tsc -p apps/api/tsconfig.json --rootDir . --noEmit false --noEmitOnError --outDir dist/auth123
+node dist/auth123/apps/api/test/auth.benchmark.js
+```
 
 ### Historical first slice
 

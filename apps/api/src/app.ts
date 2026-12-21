@@ -20,11 +20,12 @@ const OPTIMIZATION_BODY = 24 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "sequence" | "extraction" | "other";
+  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "sequence" | "extraction" | "auth" | "other";
   status: number;
   elapsedMs: number;
 }
 interface Services {
+  auth?: RequestHandler;
   ingress?: RequestHandler;
   assets?: RequestHandler;
   references?: Lookup;
@@ -51,7 +52,7 @@ function parseFailure(error: { type?: string }): Code {
   }
 }
 
-export function createApp({ ingress, assets, references, ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
+export function createApp({ ingress, auth, assets, references, ready, log, origin, catalogue, audit, now, guestClock, extraction }: Services) {
   const app = express();
   app.disable("x-powered-by");
   app.disable("etag");
@@ -96,6 +97,7 @@ export function createApp({ ingress, assets, references, ready, log, origin, cat
   });
 
   if (ingress) app.use(ingress);
+  if (auth) app.use("/api/v1/auth", auth);
   if (assets) app.get("/api/v1/health/ready", rateGuard("ready", now));
 
   app.use("/api/v1", (req, res, next) => {

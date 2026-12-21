@@ -2,6 +2,7 @@ import { multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary } from
 import { z } from "zod";
 import { catalogueId, connection, guestStop, leg, localTime, money, range, stop, times } from "./itinerary-fields.js";
 export { catalogueId } from "./itinerary-fields.js";
+export * from "./auth.js";
 export { multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary, type MultiDayAuditResponse } from "./multi-day.js";
 
 export const catalogueQuery = z.strictObject({ version: catalogueId.optional() });
@@ -37,6 +38,7 @@ export const apiError = z.strictObject({
     "INTERNAL_ERROR", "NOT_READY", "REQUEST_TIMEOUT", "INVALID_VERSION",
     "RELEASE_UNAVAILABLE", "RATE_LIMITED", "DATABASE_UNAVAILABLE", "INVALID_ITINERARY", "AUDIT_BUSY",
     "INVALID_EXTRACTION", "EXTRACTION_DISABLED", "EXTRACTION_BUSY", "EXTRACTION_FAILED",
+    "INVALID_CREDENTIALS", "AUTH_FORBIDDEN", "AUTH_BUSY",
   ]),
   message: label,
   requestId: z.uuid(),

@@ -6,11 +6,11 @@ const MAX_CLIENTS = 1024;
 
 // Each key holds at most 60 accepted timestamps. Map order follows the last
 // accepted read, so expired clients can be reclaimed from the front on demand.
-export function rollingLimiter(now: () => number = () => performance.now(), limit = 60) {
+export function rollingLimiter(now: () => number = () => performance.now(), limit = 60, windowMs = WINDOW_MS) {
   const clients = new Map<string, number[]>();
   return function retryAfter(client: string): number {
     const time = now();
-    const cutoff = time - WINDOW_MS;
+    const cutoff = time - windowMs;
     const seconds = (stamp: number) => Math.ceil((stamp - cutoff) / 1000);
 
     for (const [key, reads] of clients) {

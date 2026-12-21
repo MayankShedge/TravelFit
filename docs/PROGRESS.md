@@ -1,6 +1,14 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.1 approved · 12.2 implemented locally, awaiting review**
+**21 December 2026 · 12.2 approved · 12.3 implemented locally, awaiting review**
+
+`feature/authentication` from `69b992f`. D164. [Opt-in endpoints and thresholds](API.md#local-authentication), [implementation and benchmark](LLD.md#authentication-and-session-management). The compiled local server returned 404 by default and 200 with opt-in for session bootstrap. Liveness passed both times. No account routes in the hosted entry point. No frontend, email delivery, account verification, migrations, dependency or deployment changes.
+
+**143 distinct targeted passes** including 8 contract, 119 API/security/guest, 9 account isolation and 7 authentication database tests. TypeScript workspace and API build passed. A cleanup probe once saw zero remaining where one was expected. Materialized the bounded batch, checked its initial 17-row fixture and verified one remained in the focused rerun and final database run. The original cause was not independently established. The [HTTP database tests](../apps/api/test/auth.db.test.ts) temporarily commit synthetic records on test only, then delete their own random users. Final local test users and sessions both zero. The 866-case Phase 11 baseline was not repeated.
+
+**Stop before 12.4.** Keep hosted authentication disabled and Basic protection intact. Public beta and freeze approval remain gated on later security and hosted verification. PostgreSQL 18 account execution, production TLS/credentials, hosted capacity and F04 remain open.
+
+## 12.2 baseline · approved
 
 Branch `feature/authentication` from `631f70b`. D162–D163. [Local setup](../db/local/README.md#account-isolation--task-122) and [database design](LLD.md#account-database-foundation). Local PostgreSQL 17.12 only. New role-specific socket rules precede trust. Original local HBA backed up privately before validation and reload. Both account logins rejected incorrect passwords, the other environment, postgres and TCP. Four new tables per database, zero users. Catalogue readers passed both checks.
 
@@ -8,7 +16,7 @@ Forced failure after 004 on test left zero account relations and three ledger en
 
 **Email evaluation only.** [Brevo Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan) advertises 300/day and [transactional HTTPS](https://developers.brevo.com/docs/send-a-transactional-email). [Resend Free](https://resend.com/pricing) lists 100/day and 3,000/month with [domain verification](https://resend.com/docs/dashboard/domains/introduction). Prefer Brevo only if TravelFit can use a verified sender, separate credentials and an isolated free allowance. Never assume a separate key isolates quota. Otherwise consider an independent Resend setup with an existing domain. No provider selected, account accessed, quota consumed or paid fallback enabled.
 
-**Stop before 12.3.** Account authentication remains disconnected. No hosted changes. PostgreSQL 18 execution, production credentials and TLS checks for accounts, service authorization, final regressions and F04 remain open. Keep Basic restrictions. No public release or freeze signoff.
+At the 12.2 checkpoint account authentication was disconnected. No hosted changes, public release or freeze signoff.
 
 ## Phase 11 baseline · 11.5 local verification passed
 
