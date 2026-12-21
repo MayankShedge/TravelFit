@@ -1,6 +1,6 @@
 # TravelFit product requirements
 
-**Compact portfolio MVP · D157–D160 and D162.** Phase 11 is the guest baseline. [Phase 12](ROADMAP.md#phase-12) adds optional accounts and private day/weekend saves. Local opt-in covers authentication, lifecycle and [private trip APIs](API.md#saved-trips) with offline email tests. Saved drafts preserve unknown and invalidated estimates and require re-auditing. A local account dialog supports registration, sign-in, recovery and account management. Live delivery, dashboard and guest save controls remain pending. Earlier personas and journeys describe needs beyond this build. Primary validation remains pending.
+**Compact portfolio MVP · D157–D160 and D162.** Phase 11 is the guest baseline. [Phase 12](ROADMAP.md#phase-12) adds optional accounts and private day/weekend saves. Local opt-in covers authentication, lifecycle and [private trip APIs](API.md#saved-trips) with offline email tests. Saved drafts preserve unknown and invalidated estimates and require re-auditing. A local account dialog supports registration, sign-in, recovery and account management. Verified users can explicitly save guest inputs and resume through My trips. Reopening requires a fresh audit. Live delivery and hosted security acceptance remain pending. Earlier personas and journeys describe needs beyond this build. Primary validation remains pending.
 
 ## Problem and audience
 

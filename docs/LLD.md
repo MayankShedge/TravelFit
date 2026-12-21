@@ -26,11 +26,27 @@
 
 **12.5 · Local opt-in.** The [version 1 contract](../packages/contracts/src/trips.ts) allows blank fields and unfinished itineraries with bounded, structurally valid inputs. Keep exact decimal text, inactive high values, explicit zeros and unknown modes. Store stable occurrence IDs and counters, directed adjacent journeys, confirmed calendar windows, synthetic markers and dated assumptions. Weekend dates derive from start date plus ordered day offsets in Asia/Kolkata. Retain daily and total budgets, overnight edges, rollover flags, pending date review and invalidated windows. Reject mismatched endpoints, stale format versions and extra fields.
 
-[Editor conversion](../apps/web/src/savedDraft.ts) stores release, place and entrance identities or landmark ID and revision. On restore provide freshly validated source responses. Missing references return `unavailable`, changed versions, entrances or landmark identity return `changed`. Neither builds a usable draft. A resolved draft still needs an idle editor and fresh audit. Reapply departure coverage and pending-date checks, leave cleared estimates inactive and resolve evidence expiry at audit time. No report, session, permission, preview or prior audit authority survives. Dashboard integration remains pending.
+[Editor conversion](../apps/web/src/savedDraft.ts) stores release, place and entrance identities or landmark ID and revision. On restore provide freshly validated source responses. Missing references return `unavailable`, changed versions, entrances or landmark identity return `changed`. Neither builds a usable draft. A resolved draft still needs an idle editor and fresh audit. Reapply departure coverage and pending-date checks, leave cleared estimates inactive and resolve evidence expiry at audit time. No report, session, permission, preview or prior audit authority survives.
 
 The [controller](../apps/api/src/accounts/trip-controller.ts) checks origin, cookie shape, CSRF on writes and [request limits](API.md#saved-trips). The [service](../apps/api/src/accounts/trips.ts) locks the session's user, rechecks the live session under lock, checks verification and account quota, then sets the transaction-local owner. Owner predicates supplement forced RLS. This serializes a single owner's operations, including the count before insert, at the cost of same-owner concurrency. UPDATE and DELETE match the expected revision in SQL. The existing trigger advances it. Immutable creation timestamp with microseconds and UUID give stable pagination across edits. A maximum of 20 rows per account keeps the sort bounded.
 
 [Ten-visit fixtures](../packages/contracts/test/trips.fixture.ts), each with 11 journeys and 100-character multilingual names, measured 15,912 / 16,672 bytes for one day and 10,490 / 11,436 bytes for three days (compact JSON / PostgreSQL JSONB text). These are representative measurements. [HTTP and database tests](../apps/api/test/trips.db.test.ts) also check exact and over-limit boundaries, race outcomes, isolation and unsupported stored versions. [Restore tests](../apps/web/test/savedDraft.test.ts) cover evidence and fresh editor state.
+
+## Private dashboard
+
+**12.7 · Local opt-in.** [Setup](API.md#local-authentication). Edit a guest day or weekend, sign in to a verified account, then choose **Save trip**, enter a title and confirm. Authentication alone never uploads the draft. **My trips** shows five summaries at a time and usage out of 20. Create a private day or weekend, reopen with **Resume**, edit and choose **Update trip** or **Save a copy**. Deletion requires confirmation. Exact `/dashboard` and `/trips/<uuid>` serve the app shell behind existing preview protections. Account data still requires separate verified API access.
+
+[Dashboard](../apps/web/src/Trips.tsx) snapshots the visible editor only on save. A private editor remounts on each validated restoration, clearing prior audits, export state and optimization permissions. Guest editors stay mounted separately. Review the trip and run a fresh audit. A stale revision keeps local edits available for a copy. Reload, logout or session loss can discard unsaved private edits. Guest drafts remain in the tab until reload.
+
+[Trip requests](../apps/web/src/tripClient.ts) are same-origin, no-store, deadline-bound and session-proof-bound. Dismissal and owner changes cancel pending requests. Compare draft identity before applying a restore. A cancelled write may already have committed, so refresh the list before retrying. The account dialog broadcasts session changes without credentials to same-origin tabs. Server revocation is discovered on a subsequent request.
+
+[Compiled Chrome tests](../apps/web/test/dashboard.local.ts) create synthetic accounts through the existing test service and mock verification links in travelfit_test. No live provider. With local test DB access, run from the root using the pinned Node version.
+
+```sh
+npm run build -w @travelfit/api
+npm run build -w @travelfit/web
+(cd apps/web && ../../node_modules/.bin/playwright test --config dashboard.config.ts)
+```
 
 ## Authentication frontend
 

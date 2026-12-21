@@ -20,7 +20,7 @@ A valid audit returns 200 even for conflicts. A preview is stateless. Guest rout
 
 ## Local authentication
 
-Tasks 12.3–12.6 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No live delivery or dashboard.
+Tasks 12.3–12.7 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No live delivery.
 
 For the [account dialog](../apps/web/src/Account.tsx), run from the repository root with the standard relative API build and local test database.
 
@@ -74,17 +74,17 @@ IP counters run before parsing. Unknown and existing emails use identical rules.
 
 ## Saved trips
 
-Local opt-in under `/api/v1/trips` with the [same origin and cookie policy](#local-authentication). Require a live verified session on every operation and session-bound CSRF on all writes. No owner field. No-store responses. See [strict schemas](../packages/contracts/src/trips.ts).
+Local opt-in under `/api/v1/trips` with the [same origin and cookie policy](#local-authentication). Require a live verified session on every operation and session-bound CSRF on all writes. Dashboard reads also send the session proof in `X-CSRF-Token`. When present it must match the active cookie. No owner field. No-store responses. See [strict schemas](../packages/contracts/src/trips.ts).
 
 | Method and suffix | Input | Success |
 |---|---|---|
-| GET collection | Optional `limit` 1–10 (default 10), URL-encoded `cursor` from the last response | 200 with metadata-only `items` and nullable `nextCursor`, newest creation first, UUID descending for ties |
+| GET collection | Optional `limit` 1–10 (default 10), URL-encoded `cursor` from the last response | 200 with owner-wide `total`, metadata-only `items` and nullable `nextCursor`, newest creation first, UUID descending for ties |
 | POST collection | Trimmed title (1–120 characters) and `inputs` | 201 full record at revision 1 |
 | GET /:id | UUID only | 200 full record |
 | PUT /:id | Full replacement title and inputs of the same kind, plus `expectedRevision` | 200 full record with incremented revision |
 | DELETE /:id | JSON with `expectedRevision` only | 204 empty |
 
-Metadata includes id, title, kind, schemaVersion, synthetic, revision, createdAt and updatedAt. Full records add `inputs` and `requiresAudit: true`. Inputs require `schemaVersion: 1` and `kind` of `single_day` or `multi_day`. Use [editor conversion](../apps/web/src/savedDraft.ts) and [fictional fixtures](../packages/contracts/test/trips.fixture.ts). No audit results, previews or permissions.
+Metadata includes id, title, kind, schemaVersion, synthetic, revision, createdAt and updatedAt. List rows additionally expose `date` (blank when unset) and `dayCount` (1–3). Full records add `inputs` and `requiresAudit: true`. Inputs require `schemaVersion: 1` and `kind` of `single_day` or `multi_day`. Use [editor conversion](../apps/web/src/savedDraft.ts) and [fictional fixtures](../packages/contracts/test/trips.fixture.ts). No audit results, previews or permissions.
 
 66 KiB maximum uncompressed JSON body including envelope and whitespace. Compact UTF-8 inputs and rendered PostgreSQL JSONB must each fit 64 KiB. No other query fields. Malformed request 400, missing/expired session 401, unverified or failed browser checks 403, missing or foreign UUID 404. On 409 distinguish `TRIP_CONFLICT` (reload before editing), `TRIP_LIMIT` (20 per owner) and `TRIP_VERSION` (unsupported format). Oversize 413, unsupported media 415, invalid itinerary 422, account throttling 429 with Retry-After and unavailable storage 503.
 

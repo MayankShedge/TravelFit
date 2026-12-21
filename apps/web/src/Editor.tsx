@@ -31,12 +31,15 @@ type Props = {
   api: ReturnType<typeof createClient>;
   initial: CatalogueResponse | null;
   visible: boolean;
+  restored?: Draft;
+  capture?: (draft:Draft)=>void;
   latest?: CatalogueResponse | undefined;
   refresh?: () => void;
 };
 
-export function Editor({ api, initial, latest, refresh, visible }: Props) {
-  const [{ draft, revision, audit, checked }, dispatch] = useReducer(editorReducer, initial, data => start(blank(data)));
+export function Editor({ api, initial, latest, refresh, visible, restored, capture }: Props) {
+  const [{ draft, revision, audit, checked }, dispatch] = useReducer(editorReducer, initial, data => start(restored ?? blank(data)));
+  useLayoutEffect(()=>{ if(visible) capture?.(draft); },[visible,capture,draft]);
   const [options, setOptions] = useState(emptyOptions);
   const [optimization,setOptimization] = useState<string>();
   const [accepted, setAccepted] = useState(false);
@@ -149,7 +152,7 @@ export function Editor({ api, initial, latest, refresh, visible }: Props) {
     <div className="row-title">
       <h2>Your itinerary</h2>
       {example && <button id={release?undefined:"day-example"} type="button" className="outline-action"
-        onClick={() => revision === 0 ? edit(example) : setConfirmDemo(true)}>{release ? "Load four-stop demo" : "Load illustrative example"}</button>}
+        onClick={() => revision === 0 && !restored ? edit(example) : setConfirmDemo(true)}>{release ? "Load four-stop demo" : "Load illustrative example"}</button>}
     </div>
     {confirmDemo && example && <div className="feedback">
       <p>Replace your current entries with the four-stop example?</p>

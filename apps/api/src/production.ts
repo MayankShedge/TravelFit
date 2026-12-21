@@ -104,7 +104,8 @@ export function webAssets(root: string): RequestHandler {
       return res.type(req.path.endsWith(".js") ? "js" : "css").send(file);
     }
     if (req.path !== "/" && req.path !== "/index.html" &&
-        !((req.path === "/audit" || req.path === "/account") && req.accepts("html"))) return next();
+        !((["/audit","/account","/dashboard"].includes(req.path) ||
+          /^\/trips\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(req.path)) && req.accepts("html"))) return next();
     res.set({
       "Cache-Control":"private, no-cache",
       "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",

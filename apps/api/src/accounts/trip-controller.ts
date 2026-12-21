@@ -18,6 +18,9 @@ export function tripHandler(service:ReturnType<typeof tripService>, security:Ret
     if (!cookies?.token) return fail(res,"SESSION_REQUIRED");
     res.locals.sessionToken=cookies.token;
     if (req.method==="GET") {
+      // Dashboard reads bind the displayed account to the cookie, even across tab switches.
+      const proof=req.get("X-CSRF-Token");
+      if (proof!==undefined && !security.accepts(proof,cookies.token)) return fail(res,"AUTH_FORBIDDEN");
       if (Number(req.get("Content-Length") ?? 0) || req.get("Transfer-Encoding")) return fail(res,"MALFORMED_REQUEST");
       return next();
     }

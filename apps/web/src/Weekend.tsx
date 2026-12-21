@@ -1,5 +1,5 @@
 import { WeekendSequence } from "./WeekendSequence";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import type { MultiDayAuditResponse } from "@travelfit/contracts";
 import { ApiFailure, type createClient } from "./client";
 import { EstimateFields, Field, GuestFields } from "./Fields";
@@ -13,8 +13,10 @@ function replace<T>(rows:T[],i:number,patch:Partial<T>) {
   return rows.map((row,j)=>j===i ? {...row,...patch} : row);
 }
 
-export function Weekend({api,visible}:{api:ReturnType<typeof createClient>;visible:boolean}) {
-  const [d,set]=useState(blankWeekend);
+export function Weekend({api,visible,restored,capture}:{api:ReturnType<typeof createClient>;visible:boolean;
+  restored?:WeekendDraft; capture?:(draft:WeekendDraft)=>void}) {
+  const [d,set]=useState(()=>restored ?? blankWeekend());
+  useLayoutEffect(()=>{ if(visible) capture?.(d); },[visible,capture,d]);
   const [optimization,setOptimization]=useState<string>();
   const [revision,advance]=useState(0);
   const [checked,check]=useState(false);

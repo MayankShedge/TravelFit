@@ -46,6 +46,8 @@ it("round-trips maximum single and multi-day JSONB, lists metadata only and dele
     const url=path+"/"+created.id;
     const list=tripList.parse((await f.http.get(path).set(h).expect(200)).body);
     expect(list.items).toHaveLength(1);
+    expect(list.total).toBe(1);
+    expect(list.items[0]).toMatchObject({date:body.inputs.date,dayCount:body===day?1:3});
     expect(list.items[0]).not.toHaveProperty("inputs");
     expect((await f.http.get(url).set(h).expect(200)).body).toEqual(created);
     const updated=await f.http.put(url).set(h).send({...body,title:"Edited",expectedRevision:1}).expect(200);
@@ -99,6 +101,7 @@ it("rejects origin, CSRF and cross-session proof violations for all writes",asyn
   await f.http.get(path).set(a.h).set("Origin","https://other.example").expect(403);
   await f.http.post(path).set(a.h).unset("Origin").send(day).expect(403);
   await f.http.post(path).set(a.h).unset("X-CSRF-Token").send(day).expect(403);
+  await f.http.get(path).set(a.h).set("X-CSRF-Token",other["X-CSRF-Token"]).expect(403);
   await f.http.put(url).set(a.h).set("X-CSRF-Token",other["X-CSRF-Token"]).send(next).expect(403);
   await f.http.delete(url).set(a.h).unset("X-CSRF-Token").send({expectedRevision:1}).expect(403);
 });

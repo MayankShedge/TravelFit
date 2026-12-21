@@ -1,12 +1,20 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.5 approved · 12.6 implemented locally, awaiting review**
+**21 December 2026 · 12.6 approved · 12.7 implemented locally, awaiting review**
+
+`feature/authentication` from `8885820`. D169. [Private dashboard and local checks](LLD.md#private-dashboard), [list contract](API.md#saved-trips). Explicit guest saves, day/weekend CRUD, quota and pagination, restored evidence and fresh audit. No new dependencies, migrations, hosted changes or real mail.
+
+**119 distinct focused passes** across 59 contract/web, 36 HTTP, 12 trip database and 12 Chrome cases. Three compiled dashboard workflows exercised independent browser contexts, stale update preservation, cancellation, deletion, account switching, expiry, fresh audits and six trips across two pages. Nine authentication/guest browser regressions passed. Both builds and workspace typecheck passed. Enabled JS resolution in web test types for the existing local test DB helper. No full release run.
+
+**Stop before 12.8.** Keep Basic restrictions and hosted accounts disabled. Require global email quota enforcement, restart-safe abuse assessment, cleanup review, provider privacy, hosted role/TLS, capacity and F04 verification before activation. Keep ₹0 mandatory cost and the 25 December freeze target.
+
+## 12.6 baseline · approved
 
 `feature/authentication` from `2ee3588`. D168. [Local setup](API.md#local-authentication) and [authentication frontend](LLD.md#authentication-frontend). Registration, sign-in/out, account status, verification/resend, recovery/reset, change and deletion share one dialog. Existing editors remain mounted. No new dependencies or hosted operations.
 
 **88 distinct focused passes** across 36 contract/web, 43 HTTP and 9 Chrome tests (7 account scenarios with mocked auth, 2 guest acceptance). Corrected one reset test that expected verification wording. Workspace typecheck and both builds passed. One separate compiled Chrome rehearsal used a temporary fictional account in travelfit_test for real registration, login, reload, unverified status and deletion. No full suite or live delivery.
 
-**Stop before 12.7.** Dashboard and guest handoff pending. Keep Basic protection and hosted account APIs disabled. Preserve the 12.8 global quota, restart-safety, cleanup review and hosted acceptance gates below.
+At 12.6, dashboard and guest handoff were pending. Keep Basic protection and hosted account APIs disabled. Preserve the 12.8 global quota, restart-safety, cleanup review and hosted acceptance gates below.
 
 ## 12.5 baseline · approved
 

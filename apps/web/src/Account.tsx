@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type FormEvent } from "react";
 import { AccountFailure, forms, session, submitAccount, takeLink, type Action, type Link, type Session } from "./authClient";
 import { Button } from "./ui";
 
@@ -20,7 +20,9 @@ function message(error:unknown) {
   return "Account service unavailable. You can continue planning as a guest.";
 }
 
-export function Account() {
+type Props={ onSession:(value:Session|undefined)=>void; trigger:React.RefObject<((expired?:boolean)=>void)|null> };
+export function Account({onSession,trigger}:Props) {
+  const channel=useRef<BroadcastChannel|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const generation=useRef(0);
@@ -44,25 +46,27 @@ export function Account() {
       const current=await session();
       if(id!==generation.current) return;
       setDisabled(false);
-      setUser(current);
+      setUser(current); onSession(current);
       show(link.current?.action ?? (current.authenticated ? "account" : "login"),info);
       if(link.current && !link.current.token) setError("Invalid link. Request a new one.");
     } catch(e) {
       if(id!==generation.current) return;
       setDisabled(e instanceof AccountFailure && e.status===404);
       setUser(undefined);
+      if(e instanceof AccountFailure && e.status===404) onSession(undefined);
       setError(message(e));
     } finally {
       if(id===generation.current) setBusy(false);
     }
   }
-  function enter(incoming?:Link) {
+  function enter(incoming?:Link,info="") {
     link.current=incoming;
     setOpen(true);
     setNotice("");
     setUser(undefined);
-    void refresh();
+    void refresh(info);
   }
+  useImperativeHandle(trigger,()=>expired=>enter(undefined,expired ? "Your session expired or changed. Sign in again to access your trips." : ""));
   function close() {
     if(busy) return;
     link.current=undefined;
@@ -76,6 +80,12 @@ export function Account() {
       if(incoming) enter(incoming);
     };
     window.addEventListener("hashchange",hash);
+    const bus=typeof BroadcastChannel==="function" ? new BroadcastChannel("travelfit-session") : null;
+    channel.current=bus;
+    if(bus) bus.onmessage=()=>{
+      onSession(undefined); setUser(undefined);
+      void refresh("Account session changed.");
+    };
     let active=true;
     queueMicrotask(()=>{
       if(!active) return;
@@ -84,7 +94,7 @@ export function Account() {
       if(incoming || location.pathname==="/account") enter(incoming);
       else void refresh();
     });
-    return ()=>{ active=false; generation.current++; window.removeEventListener("hashchange",hash); };
+    return ()=>{ bus?.close(); active=false; generation.current++; window.removeEventListener("hashchange",hash); };
   },[]);
   useEffect(()=>{
     if(!open) return;
@@ -118,9 +128,10 @@ export function Account() {
       if("accepted" in result) {
         show(user.authenticated ? "account" : "login","If eligible, you’ll receive an email with next steps. Local testing does not deliver mail.");
       } else if(result.authenticated) {
-        setUser(result); show("account","Signed in.");
+        setUser(result); onSession(result); channel.current?.postMessage("changed"); show("account","Signed in.");
       } else {
         link.current=undefined;
+        onSession(undefined); channel.current?.postMessage('changed');
         setUser(undefined);
         await refresh(view==="delete" ? "Account deleted." : view==="logout" ? "Signed out." :
           view==="verify" ? "Email verified. Sign in with your new password." : "Password updated. Sign in again.");

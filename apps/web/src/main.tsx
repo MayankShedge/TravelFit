@@ -1,4 +1,6 @@
-import { StrictMode, useEffect, useReducer, useState } from "react";
+import { Trips, type Editable } from "./Trips";
+import type { Session } from "./authClient";
+import { StrictMode, useCallback, useRef, useEffect, useReducer, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiFailure, createClient } from "./client";
 import { initial, reducer, type State } from "./state";
@@ -43,6 +45,15 @@ function Notice({ state }: { state: State }) {
 
 function AuditPage() {
   const [state, dispatch] = useReducer(reducer, initial);
+  const [user,setUser]=useState<Session>();
+  const account=useRef<((expired?:boolean)=>void)|null>(null);
+  const draft=useRef<Editable|null>(null);
+  const capture=useCallback((value:Editable)=>{draft.current=value;},[]);
+  const [privateOpen,setPrivateOpen]=useState(false);
+  const onSession=useCallback((value:Session|undefined)=>{
+    setUser(value);
+    if(!value?.authenticated || !value.verified) setPrivateOpen(false);
+  },[]);
   const [weekend, setWeekend] = useState(false);
   const [custom, setCustom] = useState(false);
   const [first, setFirst] = useState<CatalogueResponse>();
@@ -87,10 +98,10 @@ function AuditPage() {
         <div className="ml-auto" role="status" aria-label={custom || weekend ? "Draft storage" : "Catalogue connection"}>
           {custom || weekend ? <Status tone="checked">In memory</Status> : <Connection phase={phase} />}
         </div>
-        <Account />
+        <Account onSession={onSession} trigger={account} />
       </div>
     </header>
-    {!weekend && !custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
+    {!privateOpen && !weekend && !custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">
       <strong><Icon name="demo" />Synthetic demo</strong>
       <span>Fictional places · Fixed test time</span>
     </aside>}
@@ -101,6 +112,11 @@ function AuditPage() {
           <p>Check a one-day or weekend itinerary against your budget, opening hours and return deadline. Compare changes before accepting them.</p>
         </div>
       </div>
+      {user && <Trips key={user.authenticated ? user.email : "guest"} user={user} api={api}
+        draft={draft} capture={capture} onSession={onSession} onPrivate={setPrivateOpen}
+        signIn={expired=>account.current?.(expired)} slot={weekend?"weekend":custom?"custom":"catalogue"}
+        available={weekend || custom || !!first} />}
+      {!privateOpen && <>
       <div className="wrap mode-row">
         <div role="group" aria-label="Trip length" className="mode-switch">
           <button type="button" aria-pressed={!weekend} onClick={() => setWeekend(false)}>Single day</button>
@@ -118,12 +134,13 @@ function AuditPage() {
           <>Explore a synthetic trip · <button type="button" onClick={()=>exampleEditor(false)}>Four-stop day trip</button>
             {" or "}<button type="button" onClick={()=>exampleEditor(true)}>Overnight weekend</button></>}
       </p>
-      <Weekend api={api} visible={weekend} />
-      <Editor api={api} initial={null} visible={!weekend && custom} />
-      {first && <Editor api={api} initial={first} visible={!weekend && !custom}
+      </>}
+      <Weekend api={api} capture={capture} visible={!privateOpen && weekend} />
+      <Editor api={api} initial={null} capture={capture} visible={!privateOpen && !weekend && custom} />
+      {first && <Editor api={api} initial={first} capture={capture} visible={!privateOpen && !weekend && !custom}
         latest={phase === "populated" || phase === "empty" ? state.catalogue : undefined}
         refresh={() => dispatch({ type: "refresh" })} />}
-      {!weekend && !custom && <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
+      {!privateOpen && !weekend && !custom && <section id="catalogue" aria-labelledby="heading" className="wrap py-9">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="heading">Destination catalogue</h2>
           <Button disabled={phase === "loading"} onClick={() => dispatch({ type: "refresh" })}>

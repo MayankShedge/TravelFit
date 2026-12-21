@@ -57,14 +57,14 @@ it("refuses incomplete builds and symlinked assets", () => {
 
 it("isolates page policy, immutable assets, API errors and private paths", async () => {
   const http = request(createApp({ingress,assets,ready,log}));
-  for (const path of ["/","/audit","/account","/index.html"]) {
+  for (const path of ["/","/audit","/account","/dashboard","/trips/12345678-1234-4123-8123-123456789012","/index.html"]) {
     await http.get(path).set(edge).expect(200).expect("Content-Type",/html/).expect("Cache-Control","private, no-cache")
       .expect("Content-Security-Policy",/script-src 'self'/).expect("X-Frame-Options","DENY")
       .expect("Permissions-Policy",/geolocation=\(\)/).expect("Strict-Transport-Security",/max-age/)
       .expect("Referrer-Policy","no-referrer").expect("X-Content-Type-Options","nosniff");
   }
   for (const path of [js,css]) await http.get(path).set(edge).expect(200).expect("Cache-Control",/immutable/);
-  for (const path of ["/api","/api/v1/missing","/API/unknown","/.env","/.git/config","/package.json",
+  for (const path of ["/trips/private","/dashboard/other","/trips/../private","/api","/api/v1/missing","/API/unknown","/.env","/.git/config","/package.json",
     "/assets/index-private9.js",js+".map","/assets/%2e%2e%2f.env","/docs/DATA_PILOT.md"]) {
     await http.get(path).set(edge).set("Accept","text/html").expect(404).expect("Content-Type",/json/)
       .expect("Cache-Control",/no-store/).expect("Content-Security-Policy",/^default-src 'none'; frame/);

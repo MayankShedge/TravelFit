@@ -28,14 +28,17 @@ const detail = summary + ',inputs,true AS "requiresAudit"';
 async function execute(db: Transaction, owner: string, cmd: Command): Promise<Result> {
   if (cmd.op==="list") {
     const {limit,cursor}=cmd.page;
-    const {rows}=await db.query(`SELECT ${summary} FROM accounts.saved_trips
+    const {rows}=await db.query(`SELECT ${summary},inputs->>'date' AS date,
+      CASE WHEN kind='single_day' THEN 1 ELSE jsonb_array_length(inputs->'days') END AS "dayCount"
+      FROM accounts.saved_trips
       WHERE owner_id=$1 AND ($2::timestamptz IS NULL OR (created_at,id)<($2::timestamptz,$3::uuid))
       ORDER BY created_at DESC,id DESC LIMIT $4`,[owner,cursor?.createdAt ?? null,cursor?.id ?? null,limit+1]);
     if (rows.some(row=>row.schemaVersion!==1)) return {error:"TRIP_VERSION"};
     const items=rows.slice(0,limit);
     const last=items.at(-1);
     const nextCursor=rows.length>limit ? last.createdAt+"~"+last.id : null;
-    return {status:200,data:tripList.parse({items,nextCursor})};
+    const {rows:[count]}=await db.query("SELECT count(*)::int AS n FROM accounts.saved_trips WHERE owner_id=$1",[owner]);
+    return {status:200,data:tripList.parse({items,nextCursor,total:count.n})};
   }
 
   if (cmd.op!=="create") {

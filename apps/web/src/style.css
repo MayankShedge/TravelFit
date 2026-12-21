@@ -116,3 +116,13 @@ header .wrap:has(.account-open) { flex-wrap: wrap; column-gap: 16px; }
   header .wrap:has(.account-open) { column-gap: 8px; row-gap: 0; padding-block: 6px; }
   header .account-open { margin-left: auto; }
 }
+
+.trip-bar, .trip-actions { display:flex; gap: 8px 18px; align-items:center; flex-wrap:wrap; }
+.trip-bar { padding-block: 14px; font-size: .95rem; }
+.trip-bar strong, .trips article { min-width:0; }
+.trips { width:min(560px,92vw); }
+.trips article { border-top:1px solid #dde8e1; padding-top:12px; }
+.trips h3 { font-weight:650; }
+.trips article p { margin-block:4px; }
+.trips .conflict { color:#a32f26; }
+.trips button:disabled { cursor:wait; opacity:.65; }

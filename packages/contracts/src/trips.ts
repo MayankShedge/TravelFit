@@ -106,7 +106,9 @@ const summary = position.extend({
 export const savedTrip = summary.extend({inputs:tripInputs,requiresAudit:z.literal(true)})
   .refine(t=>t.kind===t.inputs.kind && t.synthetic===isSynthetic(t.inputs));
 export const tripList = z.strictObject({
-  items:z.array(summary).max(10),nextCursor:z.string().max(72).refine(value=>tripPage.safeParse({cursor:value}).success).nullable(),
+  total:z.int().min(0).max(TRIP_LIMIT),
+  items:z.array(summary.extend({date,dayCount:z.int().min(1).max(3)})
+    .refine(item=>(item.kind==="single_day")===(item.dayCount===1))).max(10),nextCursor:z.string().max(72).refine(value=>tripPage.safeParse({cursor:value}).success).nullable(),
 });
 export function isSynthetic(d: TripInputs) {
   return d.kind==="multi_day" ? d.synthetic : d.illustrative || d.release?.dataset==="synthetic";
