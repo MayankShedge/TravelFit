@@ -5,6 +5,7 @@ import { initial, reducer, type State } from "./state";
 import { Button, Card, Icon, Status } from "./ui";
 import { Catalogue } from "./Catalogue";
 import "./style.css";
+import { Account } from "./Account";
 import { Weekend } from "./Weekend";
 import { Editor } from "./Editor";
 import type { CatalogueResponse } from "@travelfit/contracts";
@@ -86,6 +87,7 @@ function AuditPage() {
         <div className="ml-auto" role="status" aria-label={custom || weekend ? "Draft storage" : "Catalogue connection"}>
           {custom || weekend ? <Status tone="checked">In memory</Status> : <Connection phase={phase} />}
         </div>
+        <Account />
       </div>
     </header>
     {!weekend && !custom && (state.synthetic || first?.dataset === "synthetic") && <aside className="banner">

@@ -1,12 +1,20 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.4 approved · 12.5 implemented locally, awaiting review**
+**21 December 2026 · 12.5 approved · 12.6 implemented locally, awaiting review**
+
+`feature/authentication` from `2ee3588`. D168. [Local setup](API.md#local-authentication) and [authentication frontend](LLD.md#authentication-frontend). Registration, sign-in/out, account status, verification/resend, recovery/reset, change and deletion share one dialog. Existing editors remain mounted. No new dependencies or hosted operations.
+
+**88 distinct focused passes** across 36 contract/web, 43 HTTP and 9 Chrome tests (7 account scenarios with mocked auth, 2 guest acceptance). Corrected one reset test that expected verification wording. Workspace typecheck and both builds passed. One separate compiled Chrome rehearsal used a temporary fictional account in travelfit_test for real registration, login, reload, unverified status and deletion. No full suite or live delivery.
+
+**Stop before 12.7.** Dashboard and guest handoff pending. Keep Basic protection and hosted account APIs disabled. Preserve the 12.8 global quota, restart-safety, cleanup review and hosted acceptance gates below.
+
+## 12.5 baseline · approved
 
 `feature/authentication` from `308177f`. D166–D167. [Verified-owner trip API](API.md#saved-trips) and [draft storage and restoration](LLD.md#saved-itinerary-persistence). Reused migration 004 and isolated account pool. No screens, dependencies, hosted changes or delivery. Authentication remains opt-in locally and disabled on the restricted preview.
 
 **235 distinct focused passes** across 36 contracts, 45 web, 112 API/security/guest and 42 database cases (9 isolation, 7 sessions, 14 lifecycle, 12 trips). Workspace typecheck, Git whitespace and 22 new internal links passed. Fixed test harness errors in streamed body construction and account recreation. Verified both ten-visit shapes, same-owner races, access denial, revision conflicts, expiry, restored evidence and guest outage isolation. Final local test users, sessions and tokens all zero. No release-suite rerun.
 
-**Stop before 12.6.** No live provider configuration. Global email ceilings approved but inactive. Require enforcement and restart-safe abuse-control assessment before 12.8 hosted activation. Carry forward process-local throttling, unresolved 12.3 cleanup root cause, tracking/retention, production TLS/roles, PG18, capacity and F04. Keep Basic restrictions, ₹0 mandatory cost and the 25 December freeze target.
+At 12.5 there was no live provider configuration. Global email ceilings approved but inactive. Require enforcement and restart-safe abuse-control assessment before 12.8 hosted activation. Carry forward process-local throttling, unresolved 12.3 cleanup root cause, tracking/retention, production TLS/roles, PG18, capacity and F04. Keep Basic restrictions, ₹0 mandatory cost and the 25 December freeze target.
 
 ## 12.4 baseline · approved
 

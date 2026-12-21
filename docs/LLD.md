@@ -32,6 +32,14 @@ The [controller](../apps/api/src/accounts/trip-controller.ts) checks origin, coo
 
 [Ten-visit fixtures](../packages/contracts/test/trips.fixture.ts), each with 11 journeys and 100-character multilingual names, measured 15,912 / 16,672 bytes for one day and 10,490 / 11,436 bytes for three days (compact JSON / PostgreSQL JSONB text). These are representative measurements. [HTTP and database tests](../apps/api/test/trips.db.test.ts) also check exact and over-limit boundaries, race outcomes, isolation and unsupported stored versions. [Restore tests](../apps/web/test/savedDraft.test.ts) cover evidence and fresh editor state.
 
+## Authentication frontend
+
+**12.6 · Local opt-in.** [Setup](API.md#local-authentication). The [dialog](../apps/web/src/Account.tsx) lives alongside the auditor. Opening or closing it leaves the current editors mounted. A full navigation or reload still loses in-memory drafts. Exact `/account` serves the same HTML under existing Basic and CSP controls in the restricted preview. Hosted account APIs remain absent.
+
+The [client](../apps/web/src/authClient.ts) uses relative same-origin requests, cookies, redirect rejection, no-store, an eight-second timeout and shared request/response schemas. Read session status at startup and on opening. Ignore stale responses. Session 404 hides the entry. Network errors allow guest use and manual retry. Mutations use in-memory CSRF proof. A 403 refreshes session state without replaying the action. Credentials stay in form inputs until submission or dismissal. Only the server issues session cookies.
+
+Strip verification and reset fragments before initial session discovery. No automatic consumption. Discard the token on dismissal, leaving the flow or success. Use explicit confirmation for deletion. Password changes and link consumption return to sign-in. [Chrome tests](../apps/web/test/auth.spec.ts) simulate the account API, including expiry and outages. Real delivery and hosted behaviour remain unverified.
+
 ## Authentication and session management
 
 **12.3 · Local opt-in only.** [Routes and approved limits](API.md#local-authentication). [Password module](../apps/api/src/accounts/password.ts) uses [Node 24 asynchronous Argon2id](https://nodejs.org/docs/latest-v24.x/api/crypto.html#cryptoargon2algorithm-parameters-callback) with a fixed PHC v19 profile, 19,456 KiB, two passes, one lane, random 16-byte salt and 32-byte tag. See [OWASP password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Only canonical encodings with that cost are accepted. Missing or malformed credentials still pay for one derivation and constant-time tag comparison. Duplicate registration hashes before conflict-safe insert. One active hash per process and no wait queue. No row locks or pooled connections during hashing.

@@ -20,7 +20,16 @@ A valid audit returns 200 even for conflicts. A preview is stateless. Guest rout
 
 ## Local authentication
 
-Tasks 12.3–12.5 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No public mailbox, live delivery, account UI or dashboard.
+Tasks 12.3–12.6 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No live delivery or dashboard.
+
+For the [account dialog](../apps/web/src/Account.tsx), run from the repository root with the standard relative API build and local test database.
+
+```sh
+npm run build -w @travelfit/web
+NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 TRAVELFIT_LOCAL_WEB=1 npm start -w @travelfit/api
+```
+
+Open `http://127.0.0.1:3000/account` or select Sign in from the auditor. The API snapshots the built files on startup. Rebuild and restart after edits. Keep the same tab open for unsaved drafts. Local registration does not deliver verification mail. Test links only through the [offline browser fixtures](../apps/web/test/auth.spec.ts).
 
 Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser GET may omit Origin with `Sec-Fetch-Site: same-origin`. No cross-origin access or query strings. Strict [contracts](../packages/contracts/src/auth.ts), 2 KiB maximum uncompressed JSON for POST and DELETE. Keep cookies in the browser cookie jar. Use the current response's `csrfToken` in `X-CSRF-Token` for mutations. Refresh via GET after expiration, process restart or session change. Never place secrets in request URLs or browser storage.
 
@@ -38,7 +47,7 @@ Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser
 
 **DELETE /api/v1/account** is outside the auth prefix. Require a live session, `currentPassword` and literal `confirmation: "DELETE"`. Successful deletion removes user, sessions, tokens and trips together. All four successful lifecycle mutations return 200 with authenticated false and clear the local session cookie. Reauthenticate to continue. New passwords must differ from the old one.
 
-Verification and recovery links use fragments on the configured application origin. No GET consumes them. Future UI must remove the fragment from history immediately, keep its value in memory, obtain a CSRF proof and submit only after explicit confirmation. Invalid, expired, replaced or already used links return generic 403. Registration and link requests acknowledge requests independently of delivery status.
+Verification and recovery links use fragments on the configured application origin. No GET consumes them. The UI removes the fragment from the current history entry on startup or hash change, keeps the token in memory and submits it with CSRF proof only on explicit confirmation. Verification requires a fresh password different from the registration password. Invalid, expired, replaced or already used links return generic 403. Registration and link requests acknowledge requests independently of delivery status.
 
 Normalize email by trimming and lowercasing. Passwords accept 15–128 Unicode code points without trimming or truncation. Malformed input 400, origin or CSRF rejection 403, oversize 413, media error 415, throttling 429 and unavailable storage or hash capacity 503. Quota and hash contention include Retry-After in seconds.
 

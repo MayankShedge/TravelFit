@@ -25,11 +25,11 @@ flowchart LR
 - The engine receives explicit evidence and time inputs. Directed estimates have no automatic reverse. Unknown evidence limits projections and proof. Supplied estimates do not establish operator availability.
 - The database supports catalogue and spatial lookups. A running guest workflow needs no SQL, inference, geocoder or routing service. See [failure boundaries](DEPLOYMENT.md#release-gates).
 
-## Account boundary · D162–D167
+## Account boundary · D162–D168
 
 The approved extension keeps the same Express service and PostgreSQL database. [Local authentication](API.md#local-authentication) is opt-in through the loopback entry point only. Express dispatches the separate auth router after ingress and before guest CORS. Only account operations open the [local account pool](../apps/api/src/accounts/database.ts). The restricted preview keeps the Basic gate and has no account routes. Catalogue reads retain their original read-only role. Guest evaluation remains independent of accounts.
 
-Opaque server sessions allow central revocation. The [lifecycle service](../apps/api/src/accounts/lifecycle.ts) changes credentials and revokes sessions in one transaction. Mail is dispatched only after commit using an injected adapter. The local entry point discards mock messages and never constructs a live provider. The local [trip service](LLD.md#saved-itinerary-persistence) uses verified session ownership, transaction-local row security and optimistic revisions. Save only versioned editor inputs. Reopening requires fresh evidence checks and a new audit. Dashboard and explicit save controls are pending. Account storage grants no catalogue rights. See [database safeguards](LLD.md#account-database-foundation).
+The [account dialog](LLD.md#authentication-frontend) runs independently of the mounted guest editors. Opaque server sessions allow central revocation. The [lifecycle service](../apps/api/src/accounts/lifecycle.ts) changes credentials and revokes sessions in one transaction. Mail is dispatched only after commit using an injected adapter. The local entry point discards mock messages and never constructs a live provider. The local [trip service](LLD.md#saved-itinerary-persistence) uses verified session ownership, transaction-local row security and optimistic revisions. Save only versioned editor inputs. Reopening requires fresh evidence checks and a new audit. Dashboard and explicit save controls are pending. Account storage grants no catalogue rights. See [database safeguards](LLD.md#account-database-foundation).
 
 ## Temporary guest path · D76
 

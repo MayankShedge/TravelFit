@@ -100,3 +100,19 @@ dd { text-transform: capitalize; font-weight: 600; }
 }
 .sample-guide { margin-top: .8rem; color: var(--color-muted); font-size: .95rem; }
 .sample-guide button { color: var(--color-forest); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-block: 6px; }
+
+header .wrap:has(.account-open) { flex-wrap: wrap; column-gap: 16px; }
+.account-link { cursor: pointer; color: var(--color-forest); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; font-weight: 600; }
+.account-dialog { margin: auto; padding: clamp(16px, 4vw, 28px); width: min(430px, 92vw); max-height: 90dvh; border-radius: 18px; color: inherit; }
+.account-dialog::backdrop { background: rgb(4 36 29 / .55); }
+.account-dialog :is(fieldset,form,label) { display: grid; gap: 12px; min-width: 0; }
+.account-dialog label { gap: 4px; font-weight: 600; }
+.account-dialog fieldset { gap: 4px; }
+.account-dialog p:not(:empty) { margin-block: 12px; }
+.account-dialog input { border: 1px solid #879e93; padding: 10px; width: 100%; min-width: 0; border-radius: 8px; font-weight: 400; }
+.account-dialog .button { justify-content: center; }
+.account-dialog small { font-weight: 400; }
+@media (max-width: 530px) {
+  header .wrap:has(.account-open) { column-gap: 8px; row-gap: 0; padding-block: 6px; }
+  header .account-open { margin-left: auto; }
+}

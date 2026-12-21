@@ -57,7 +57,7 @@ it("refuses incomplete builds and symlinked assets", () => {
 
 it("isolates page policy, immutable assets, API errors and private paths", async () => {
   const http = request(createApp({ingress,assets,ready,log}));
-  for (const path of ["/","/audit","/index.html"]) {
+  for (const path of ["/","/audit","/account","/index.html"]) {
     await http.get(path).set(edge).expect(200).expect("Content-Type",/html/).expect("Cache-Control","private, no-cache")
       .expect("Content-Security-Policy",/script-src 'self'/).expect("X-Frame-Options","DENY")
       .expect("Permissions-Policy",/geolocation=\(\)/).expect("Strict-Transport-Security",/max-age/)
@@ -69,6 +69,10 @@ it("isolates page policy, immutable assets, API errors and private paths", async
     await http.get(path).set(edge).set("Accept","text/html").expect(404).expect("Content-Type",/json/)
       .expect("Cache-Control",/no-store/).expect("Content-Security-Policy",/^default-src 'none'; frame/);
   }
+  await http.get("/account/private").set(edge).expect(404);
+  await http.get("/account").set(edge).set("Accept","application/json").expect(404);
+  await http.get("/account").set(edge).unset("Authorization").expect(401);
+  await http.post("/account").set(edge).expect(404);
   await http.post("/audit").set(edge).expect(404);
 });
 

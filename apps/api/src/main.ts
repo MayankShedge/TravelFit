@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import { webAssets } from "./production.js";
 import { watchShutdown } from "./shutdown.js";
 import { createAuditService } from "./audits/service.js";
 import { createCatalogueService } from "./catalogue/service.js";
@@ -29,6 +31,7 @@ async function main() {
   }, 60_000).unref() : undefined;
   const app = createApp({
     ...(auth ? { auth } : {}),
+    ...(auth && process.env.TRAVELFIT_LOCAL_WEB === "1" ? { assets:webAssets(resolve("../web/dist")) } : {}),
     references: catalogue.references,
     audit: createAuditService(catalogue),
     origin: config.origin, ready: catalogue.isReady, catalogue: createCatalogueService(catalogue),
