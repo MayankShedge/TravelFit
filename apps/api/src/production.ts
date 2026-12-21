@@ -21,6 +21,14 @@ export function address(raw: string | undefined) {
   }).join(".");
 }
 
+const hostedAuth = z.object({
+  TRAVELFIT_HOSTED_AUTH: z.literal("enabled"),
+  TRAVELFIT_ACCOUNTS_PASSWORD: z.string().min(16).max(1024).regex(/^[!-~]+$/),
+  TRAVELFIT_BREVO_API_KEY: z.string().min(20).max(1024).regex(/^[!-~]+$/),
+  TRAVELFIT_BREVO_SENDER: z.email().max(254),
+  TRAVELFIT_BREVO_TRACKING_DISABLED: z.literal("true"),
+});
+
 const production = z.object({
   NODE_ENV: z.literal("production"),
   PORT: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.int().max(65535)),
@@ -44,7 +52,18 @@ export function productionConfig(env: NodeJS.ProcessEnv) {
     throw new StartupFailure("Invalid production settings. Check PORT, Render origin, preview access and direct database settings.");
   }
   const cfg = result.data;
+  const requested = Object.keys(env).some(k => Object.hasOwn(hostedAuth.shape,k));
+  const auth = requested ? hostedAuth.safeParse(env) : undefined;
+  if (auth && (!auth.success || new Set([cfg.TRAVELFIT_DB_PASSWORD,cfg.TRAVELFIT_PREVIEW_PASSWORD,
+      auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,auth.data.TRAVELFIT_BREVO_API_KEY]).size !== 4)) {
+    throw new StartupFailure("Invalid production settings. Check restricted account and mail configuration.");
+  }
   return {
+    ...(auth ? { accounts: {
+      host:cfg.TRAVELFIT_DB_HOST, password:auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,
+      sender:auth.data.TRAVELFIT_BREVO_SENDER, apiKey:auth.data.TRAVELFIT_BREVO_API_KEY,
+      trackingDisabled:true as const,
+    }} : {}),
     host: "0.0.0.0", port: cfg.PORT,
     ingress: { origin: cfg.RENDER_EXTERNAL_URL, password: cfg.TRAVELFIT_PREVIEW_PASSWORD },
     database: { host: cfg.TRAVELFIT_DB_HOST, password: cfg.TRAVELFIT_DB_PASSWORD },

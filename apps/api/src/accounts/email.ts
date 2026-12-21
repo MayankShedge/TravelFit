@@ -9,7 +9,7 @@ export function mockMail(receive: (message: Message) => void = () => {}): MailAd
   return async message => { receive(message); };
 }
 
-// No environment discovery, live transport or automatic fallback in application startup.
+// Only explicitly configured hosted accounts supply the live transport. No fallback.
 // Require operator confirmation that rewriting/tracking is disabled before use.
 export function brevoMail(config: { sender: string; apiKey: string; trackingDisabled: boolean },
   transport: typeof fetch): MailAdapter {

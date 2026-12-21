@@ -56,25 +56,33 @@ function reason(error: unknown, code: string) {
   return "unclassified";
 }
 
+export function verifiedTLS(host: string): PoolConfig["ssl"] {
+  return { rejectUnauthorized: true, servername: host, minVersion: "TLSv1.2",
+      checkServerIdentity: (_, cert) => checkServerIdentity(host,cert) };
+}
+
+export function verifyTransport(client: Parameters<NonNullable<PoolConfig["onConnect"]>>[0], host: string) {
+  // pg exposes the live Node transport on Client, while onConnect is typed
+  // as ClientBase. pg_stat_ssl only describes the backend side of a proxy.
+  const socket = (client as Client).connection?.stream;
+  if (!(socket instanceof TLSSocket) || socket.destroyed || socket.encrypted !== true ||
+      socket.authorized !== true || !["TLSv1.2","TLSv1.3"].includes(socket.getProtocol() ?? "")) {
+    throw new SessionFailure("client_tls");
+  }
+  const cert = socket.getPeerCertificate();
+  if (!cert || checkServerIdentity(host,cert)) throw new SessionFailure("client_hostname");
+}
+
 export function poolSettings({host,password}: {host:string; password:string}): PoolConfig {
   const database = "travelfit_preview";
   const user = "travelfit_preview_app";
   return {
     host, password, database, user, port: 5432,
-    ssl: { rejectUnauthorized: true, servername: host, minVersion: "TLSv1.2",
-      checkServerIdentity: (_, cert) => checkServerIdentity(host,cert) },
+    ssl: verifiedTLS(host),
     max: 4, idleTimeoutMillis: 10000, connectionTimeoutMillis: 1800,
     statement_timeout: 1000, query_timeout: 1500,
     async onConnect(client) {
-      // pg exposes the live Node transport on Client, while onConnect is typed
-      // as ClientBase. pg_stat_ssl only describes the backend side of a proxy.
-      const socket = (client as Client).connection?.stream;
-      if (!(socket instanceof TLSSocket) || socket.destroyed || socket.encrypted !== true ||
-          socket.authorized !== true || !["TLSv1.2","TLSv1.3"].includes(socket.getProtocol() ?? "")) {
-        throw new SessionFailure("client_tls");
-      }
-      const cert = socket.getPeerCertificate();
-      if (!cert || checkServerIdentity(host,cert)) throw new SessionFailure("client_hostname");
+      verifyTransport(client,host);
       const result = await client.query(sessionCheck,[database,user]);
       if (result.rows.length !== 1) throw new SessionFailure("identity");
       for (const check of checks) {

@@ -1,6 +1,12 @@
 # TravelFit session handoff
 
-**22 December 2026 · 12.8A approved · 12.8B local verification passed, awaiting review**
+**22 December 2026 · 12.8B approved · 12.8C.1 awaiting review**
+
+D172 · feature/authentication from `ae37d0623227dcb457cd95132a6056897bc04096`. [Restricted opt-in and incremental upgrade](DEPLOYMENT.md#phase-12-activation-gate) prepared locally. 68 distinct targeted passes (57 account grants, production, lifecycle, auth and guest HTTP, 8 durable quota and mock registration, 3 SQL). Workspace typecheck, API and production preview builds and whitespace checks passed. Unconfigured compiled entry rejected startup. No full rerun.
+
+No hosted access, credentials configured, real email, merge or deployment. The complete PG18 transaction, hosted TLS, sender settings, delivery, restart behaviour, F04 and rollback remain unverified. Await separate approval before hosted work. Restricted only, ₹0 mandatory recurring cost.
+
+## 12.8B · approved
 
 D171 · `feature/authentication` at `63b0a7e88731a54df1e4b97e48aabeacd5a359dd` on Node 24.24.0. **962 distinct passes** across contracts 61, engine 248, API 383, web 80, SQL 14, database integrations 90, Chrome 81 and separate compiled dashboard 5. All 81 listed browser names matched once. Eleven compiled Basic rehearsals repeated existing cases. Workspace type checks, API and production preview builds, Git checks and npm audit passed (zero reported vulnerabilities). PostgreSQL 17.12 travelfit_test ledger matched all five migration files. Isolation, rollback, durable 5/minute, 20/hour and 50/day mail attempts, credential throttling, lifecycle, private saves, cleanup, evidence and guest regressions passed locally with mock delivery.
 

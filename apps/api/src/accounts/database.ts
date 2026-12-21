@@ -1,4 +1,6 @@
-import { Pool, type PoolClient } from "pg";
+import { verifiedTLS, verifyTransport } from "../catalogue/hosted.js";
+import { accountPolicy } from "./policy.mjs";
+import { Pool, type PoolClient, type PoolConfig } from "pg";
 import { localConfig } from "../../../../db/local/connection.mjs";
 
 const unavailable = () => new Error("ACCOUNT_DATABASE_UNAVAILABLE");
@@ -17,11 +19,34 @@ export function openAccountDatabase(target: "test" | "dev") {
   } catch {
     throw unavailable();
   }
+  return accountPool(config);
+}
+
+export function hostedAccountSettings(host:string, password:string): PoolConfig {
+  return {
+    host, password, port:5432, database:"travelfit_preview", user:"travelfit_preview_accounts",
+    ssl:verifiedTLS(host), query_timeout:3000,
+    async onConnect(client) {
+      verifyTransport(client,host);
+      const result = await client.query(`SELECT current_database()='travelfit_preview'
+        AND session_user=current_user AND current_setting('server_version_num')::int/10000=18
+        AND p.allowed AS verified FROM (${accountPolicy}) p`);
+      if (result.rows.length !== 1 || result.rows[0]?.verified !== true) throw unavailable();
+    },
+  };
+}
+
+export function openHostedAccounts(host:string,password:string) {
+  return accountPool(hostedAccountSettings(host,password));
+}
+
+function accountPool(config:PoolConfig) {
   const { database, user } = config;
   const pool = new Pool({
     ...config, max: 2, connectionTimeoutMillis: 2000, idleTimeoutMillis: 10000,
     statement_timeout: 2000, idle_in_transaction_session_timeout: 5000,
     async onConnect(client) {
+      if (config.onConnect) return config.onConnect(client);
       const { rows: [row] } = await client.query(`
         SELECT current_database() = $1 AND session_user = $2 AND current_user = $2
           AND inet_server_addr() IS NULL AND NOT rolsuper AND NOT rolbypassrls

@@ -171,3 +171,10 @@ test("pool admits two active transactions and at most four waiters", async () =>
     await Promise.all(work);
   }
 });
+
+test("hosted privilege predicate accepts exactly the migrated local account grants",async()=>{
+  const {accountPolicy}=await import("../src/accounts/policy.mjs");
+  await probe(async db=>{
+    expect((await db.query(accountPolicy)).rows).toEqual([{allowed:true}]);
+  });
+});

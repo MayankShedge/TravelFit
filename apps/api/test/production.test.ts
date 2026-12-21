@@ -242,3 +242,53 @@ it("protects the weekend sequence route before parsing",async()=>{
   await http.post(path).set(edge).set("Origin","https://evil.example").send({}).expect(400);
   await http.post(path).set(edge).send({}).expect(422);
 });
+
+const enabled = {...env,TRAVELFIT_HOSTED_AUTH:"enabled",TRAVELFIT_ACCOUNTS_PASSWORD:"a".repeat(32),
+  TRAVELFIT_BREVO_API_KEY:"b".repeat(32),TRAVELFIT_BREVO_SENDER:"mail@example.invalid",
+  TRAVELFIT_BREVO_TRACKING_DISABLED:"true"};
+
+it("requires complete restricted opt-in, independent credentials and confirmed tracking settings",()=>{
+  expect(productionConfig(env).accounts).toBeUndefined();
+  for (const key of Object.keys(enabled).filter(k=>!(k in env))) {
+    const incomplete:NodeJS.ProcessEnv={...enabled};
+    delete incomplete[key];
+    expect(()=>productionConfig(incomplete)).toThrow("Invalid production settings");
+  }
+  for(const patch of [{TRAVELFIT_ACCESS_MODE:"public"},{TRAVELFIT_BREVO_TRACKING_DISABLED:"false"},
+    {TRAVELFIT_DB_PASSWORD:enabled.TRAVELFIT_ACCOUNTS_PASSWORD},{TRAVELFIT_BREVO_SENDER:"invalid"}]){
+    expect(()=>productionConfig({...enabled,...patch})).toThrow("Invalid production settings");
+  }
+});
+
+it("requires a verified writer TLS channel before checking account privileges",async()=>{
+  const {hostedAccountSettings}=await import("../src/accounts/database.js");
+  const settings=hostedAccountSettings(env.TRAVELFIT_DB_HOST,enabled.TRAVELFIT_ACCOUNTS_PASSWORD);
+  expect(settings).toMatchObject({database:"travelfit_preview",user:"travelfit_preview_accounts",
+    ssl:{rejectUnauthorized:true,servername:env.TRAVELFIT_DB_HOST,minVersion:"TLSv1.2"}});
+  const query=vi.fn().mockResolvedValue({rows:[{verified:false}]});
+  const check=(stream:unknown)=>settings.onConnect!({connection:{stream},query} as unknown as PoolClient);
+  await expect(check(socketDouble({authorized:false}))).rejects.toThrow("client_tls");
+  await expect(check(socketDouble({getPeerCertificate:()=>({subjectaltname:"DNS:other.example"})}))).rejects.toThrow("client_hostname");
+  expect(query).not.toHaveBeenCalled();
+  await expect(check(socketDouble())).rejects.toThrow("ACCOUNT_DATABASE_UNAVAILABLE");
+  query.mockResolvedValue({rows:[{verified:true}]});
+  await expect(check(socketDouble())).resolves.toBeUndefined();
+});
+
+it("keeps Basic and secure CSRF cookies, fails protected readiness during writer outage without sending mail",async()=>{
+  const {hostedAccounts}=await import("../src/accounts/hosted.js");
+  const transport=vi.fn();
+  const database={transaction:vi.fn().mockRejectedValue(Error("offline")),close:vi.fn()};
+  const accounts=hostedAccounts(config.ingress.origin,productionConfig(enabled).accounts!,transport,database);
+  const http=request(createApp({auth:accounts.handler,ingress,assets,ready:accounts.ready,log}));
+  try {
+    await http.get(probe).set(edge).unset("Authorization").expect(401);
+    await http.get("/api/v1/auth/session").set(edge).unset("Authorization").expect(401);
+    await http.get(probe).set(edge).expect(503);
+    await http.get(live).set("Host",edge.Host).expect(200);
+    await http.get("/").set(edge).expect(200);
+    const response=await http.get("/api/v1/auth/session").set(edge).set("Origin",env.RENDER_EXTERNAL_URL).expect(200);
+    expect(String(response.headers["set-cookie"])).toMatch(/__Host-travelfit_.*HttpOnly; Secure; SameSite=Lax/);
+    expect(transport).not.toHaveBeenCalled();
+  } finally {await accounts.close();}
+});

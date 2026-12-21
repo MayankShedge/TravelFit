@@ -2,28 +2,53 @@
 
 ## Phase 12 activation gate
 
-**Restricted only.** [Production config](../apps/api/src/production.ts) accepts an absent access mode or `TRAVELFIT_ACCESS_MODE=restricted`. Public, empty, unknown and local auth/web flags fail startup. Preserve Basic credentials, exact Host/Origin, HTTPS, validated ingress IP and forwarding chain, HSTS and CSP. Only exact GET/HEAD liveness bypasses Basic. Readiness stays protected. [Hosted entry](../apps/api/src/production-main.ts) has no account pool, auth or delivery. Do not remove the ingress middleware to enable a beta.
+**Restricted only.** [Production config](../apps/api/src/production.ts) accepts an absent access mode or `TRAVELFIT_ACCESS_MODE=restricted`. Public, empty, unknown and local auth/web flags fail startup. Preserve Basic credentials, exact Host/Origin, HTTPS, validated ingress IP and forwarding chain, HSTS and CSP. Only exact GET/HEAD liveness bypasses Basic. Readiness stays protected. [Hosted entry](../apps/api/src/production-main.ts) omits accounts and delivery unless all five account settings below are present and valid. Partial settings reject startup. Do not remove the ingress middleware to enable a beta.
 
 Before any transition require separate approval, 12.8B verification, a restricted rehearsal of the exact SHA, isolated PG18 account credentials and verified TLS, migrations 004–005, grants/RLS and restart tests under hosted load. Require free-only provider, sender, retention, tracking and quota isolation review. Complete F04 with independent clients, hostile headers, anonymous denial, sanitized logs, cold starts, guest availability and a tested restricted rollback.
 
 A later reviewed public composition must separate page access from ingress validation, retain independent authorization for readiness, preserve session-bound private operations and default to denial for unclassified paths. No public switch exists in this build. On failure restore the last verified restricted image and settings. Preserve the ledger and data. Historical deployment targets below cover the guest baseline only.
 
-### 12.8C activation order · pending approval
+### 12.8C.1 restricted provisioning · execution pending approval
 
-1. Pin the reviewed candidate and record the actual live restricted SHA, image, settings, recovery point and rollback procedure. Confirm free capacity. Keep Basic and protected readiness throughout rehearsal.
-2. Close the provisioning gap. [Provision](../db/preview/provision.sql) and [prepare](../db/preview/prepare.mjs) cover the original catalogue only. **Never replay them.** Review a separate PG18 upgrade against the existing 001–003 ledger. Require an empty accounts schema owned by travelfit_preview_migrator and a separate travelfit_preview_accounts login with CONNECT, NOINHERIT, no memberships, elevated attributes, CREATE, TEMP, catalogue or migration access.
-3. Only after approval, under the migration lock as migrator, apply [004](../db/migrations/004_accounts.sql) and [005](../db/migrations/005_auth_attempts.sql) in order with transactional SHA-256 checks and ledger writes. Revoke temporary SET access. Verify reader/writer separation, forced RLS, attempt grants, rollback and all five digests. Local reference hashes for the additions follow.
+**Existing preview only.** Do not run [provision.sql](../db/preview/provision.sql), [prepare.mjs](../db/preview/prepare.mjs), local migration commands or a new database setup against Neon. The local generator below only emits SQL. Both variants check the first three ledger entries and embed only [004](../db/migrations/004_accounts.sql) and [005](../db/migrations/005_auth_attempts.sql).
 
-```text
-6f0aedb744402dc1b1ba9dac6849b8302171fb22385767e1c8901e85b1636250  db/migrations/004_accounts.sql
-83eb80e02410c53e6e321d931fb580bb7311bac60d10569d40c82dea28367c69  db/migrations/005_auth_attempts.sql
+1. Record the actual live restricted image, SHA, configuration and recoverable database point. Confirm rollback availability and free capacity. Keep automatic deployments off. Review the exact candidate. From the repository root run offline
+
+```sh
+mkdir -p tmp
+node db/preview/prepare-accounts.mjs > tmp/accounts-check.sql
+node db/preview/prepare-accounts.mjs --commit > tmp/accounts-apply.sql
+diff -u tmp/accounts-check.sql tmp/accounts-apply.sql
 ```
 
-4. Require separately reviewed hosted integration before deploying accounts. The [account pool](../apps/api/src/accounts/database.ts) requires a local socket. Verify isolated secrets, verified TLS hostname and role checks, bounded pools, cleanup, exact link origin and server-only mail configuration. Approve free sender, tracking disabled, retention and independent quota protections before live delivery. Repeat affected checks on the actual candidate.
-5. Rehearse behind Basic. Verify F04 below, secure cookies, CSRF, registration through deletion, token replay, cross-account denial, stale writes, private clearing and fresh audits. Check durable quotas across restart using controlled mocks, resource use and guest survival during outages. Exercise rollback without reverting the ledger.
-6. Stop on any gap. Require separate public approval and a verified fail-closed access policy before changing exposure.
+2. Expect only the first comment and final ROLLBACK versus COMMIT to differ (diff exits 1). After separate hosted approval, select the existing Neon project travelfit-preview (polished-hat-21377102), branch br-divine-sound-bif46mok, PG18 travelfit_preview, neondb_owner. Execute the **entire check file** in SQL Editor as one selection. It creates the role and schema transactionally, takes the migration lock, verifies SHA-256 and the five-row ledger, exercises [writer permissions](../apps/api/src/accounts/policy.mjs) including forced RLS, removes temporary SET rights and rolls back. Confirm rollback in a new selection with the query below. Both values must be true. On any failure stop, issue ROLLBACK in the same session if needed and investigate. Never skip guards or run fragments.
 
-## Compact MVP handoff
+```sql
+SELECT to_regnamespace('accounts') IS NULL AS no_schema,
+       to_regrole('travelfit_preview_accounts') IS NULL AS no_writer;
+```
+
+3. Only after a clean rehearsal and authorization, run the entire apply file once on that same target. Require COMMIT and the five matching digests. If the outcome is uncertain, inspect it before any retry. Do not grant ledger access to either runtime. Set a unique random password for travelfit_preview_accounts through the private role password reset UI only. No plaintext in SQL, Git, logs or chat. Leave the catalogue reader unchanged.
+
+4. Before enabling mail, require approval for a dedicated free Brevo sender and key, no automatic billing, independent quota protection, acceptable log/preview retention and verified disabled tracking and URL rewriting. Do not change another application's settings. If isolation cannot be established keep accounts off. Local mocks cannot certify provider configuration.
+
+5. Deploy the approved image behind Basic with the existing guest settings first. Keep Docker defaults and liveness at /api/v1/health/live. Render supplies RENDER=true, PORT and RENDER_EXTERNAL_URL (verify the exact HTTPS origin). Set NODE_ENV=production, TRAVELFIT_ACCESS_MODE=restricted and TRAVELFIT_DB_HOST to the existing direct Neon hostname without scheme, port or pooler. Keep the existing TRAVELFIT_DB_PASSWORD for travelfit_preview_app and independent TRAVELFIT_PREVIEW_PASSWORD in the runtime-only secret file /etc/secrets/travelfit.env. No PG*, DATABASE_URL, local flags, build arguments or Vite secrets.
+
+6. Only when authorized for real mail, add **all five** lines together to that secret file and restart the restricted candidate. Replace placeholders privately. Use independent high-entropy values, dotenv-safe quoting for special characters and no duplicate environment overrides. The account password must be 16–1024 visible ASCII characters and the key 20–1024. The tracking flag is an operator attestation. No provider check or test message runs at boot.
+
+```dotenv
+TRAVELFIT_HOSTED_AUTH=enabled
+TRAVELFIT_ACCOUNTS_PASSWORD=<separate-writer-password>
+TRAVELFIT_BREVO_API_KEY=<dedicated-key>
+TRAVELFIT_BREVO_SENDER=<verified-sender-address>
+TRAVELFIT_BREVO_TRACKING_DISABLED=true
+```
+
+7. Verify no startup warning, liveness 200, anonymous readiness and account endpoints 401 and Basic-authenticated /api/v1/health/ready 200. Check both pools, secure cookies, CSRF, registration through deletion, mail links, replay, cross-account denial, stale saves, private clearing, durable limits across restart with controlled fixtures, guest audits and degraded availability. Complete F04 including independent client IP quotas, sanitized logs, cold starts and rollback. Readiness never proves delivery.
+
+**Rollback.** Remove all five account settings together and restore the recorded restricted image and configuration. Verify Basic, guest workflows, protected readiness and absence of account routes. After commit retain data, roles and migration history. Do not drop objects or replay migrations. Stop on any gap. Public exposure requires separate approval and a reviewed access policy. No public switch exists.
+
+## Compact MVP handoff · historical guest configuration
 
 **Restricted deployment target** · `ae189ad05fc1285c205302516ea972b683768a1c` (11.4). Its parent `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` is the approved feature implementation. Only documentation differs between them. The local 11.5 change isolates a browser test group and does not change the deployed application. Use the exact target above, never assume the tip of main or the currently live SHA.
 

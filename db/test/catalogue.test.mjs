@@ -241,3 +241,22 @@ fixture("row policies expose only published, available snapshots and cleared sou
   await db.query("UPDATE travelfit.release SET withdrawn_at='2026-12-16T00:00Z' WHERE version='fx_v1'");
   await visibility(0);
 });
+
+test("offline account upgrade defaults to rollback, checks history and embeds only 004–005",async()=>{
+  const {execFileSync}=await import("node:child_process");
+  const {fileURLToPath}=await import("node:url");
+  const script=fileURLToPath(new URL("../preview/prepare-accounts.mjs",import.meta.url));
+  const render=(...flags)=>execFileSync(process.execPath,[script,...flags],{encoding:"utf8"});
+  const sql=render();
+  assert.ok(sql.endsWith("ROLLBACK;\n"));
+  assert.equal(sql.replace("Ends with ROLLBACK","Ends with COMMIT").replace(/ROLLBACK;\n$/,"COMMIT;\n"),render("--commit"));
+  const files=readMigrations();
+  for(const [i,file] of files.entries()) assert.equal(sql.includes(file.sql),i>=3);
+  assert.equal((sql.match(/INSERT INTO travelfit.schema_migration/g)??[]).length,2);
+  const postflight=sql.match(/DO \$guard\$\nBEGIN\n  IF \(SELECT count\(\*\) FROM travelfit.schema_migration\)[^]*?END \$guard\$;/);
+  assert.ok(postflight);
+  await transaction("migrator",async db=>{
+    await db.query(postflight[0]);
+    await rejected(db,postflight[0].replace("83eb80e0","00000000"),"P0001");
+  });
+});

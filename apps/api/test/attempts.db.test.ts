@@ -141,3 +141,36 @@ it("denies a fresh identity at capacity without evicting live rules and purges o
     expect(await count()).toBe(8192-64);
   } finally {await db.query("ROLLBACK");}
 });
+
+it("restricted hosted registration spends durable quota before mock Brevo dispatch",async()=>{
+  const {hostedAccounts}=await import("../src/accounts/hosted.js");
+  const {createApp}=await import("../src/app.js");
+  const {ingressGuard}=await import("../src/production.js");
+  const {default:request}=await import("supertest");
+  const {db,email,bucket,global}=await isolated(true);
+  const ip="192.0.2.193";
+  bucket("registerIP",ip);
+  bucket("registerEmail",email);
+  const password=randomUUID();
+  const headers={Host:"accounts.example",Origin:origin,"X-Forwarded-Proto":"https",
+    "CF-Connecting-IP":ip,"X-Forwarded-For":ip,
+    Authorization:"Basic "+Buffer.from("preview:"+password).toString("base64")};
+  let sent=0, correct=false;
+  const accounts=hostedAccounts(origin,{host:"unused.invalid",password:randomUUID(),
+    sender:"sender@example.invalid",trackingDisabled:true,apiKey:randomUUID()},async(url,opts)=>{
+      sent++;
+      correct=url==="https://api.brevo.com/v3/smtp/email" && opts?.redirect==="error" &&
+        String(opts?.body).includes(origin+"/#verify=");
+      return new Response(null,{status:201});
+    },openAccountDatabase("test"));
+  try {
+    const http=request(createApp({auth:accounts.handler,ready:accounts.ready,
+      ingress:ingressGuard({origin,password}),log:()=>{}}));
+    await http.get("/api/v1/health/ready").set(headers).expect(200);
+    const csrf=proof(await http.get(base+"session").set(headers).expect(200));
+    await http.post(base+"register").set({...headers,...csrf}).send({...credentials,email}).expect(202);
+    expect(sent).toBe(1);
+    expect(correct).toBe(true);
+    expect((await db.query("SELECT 1 FROM accounts.auth_attempts WHERE bucket=$1",[global])).rowCount).toBe(1);
+  } finally {await accounts.close();}
+});
