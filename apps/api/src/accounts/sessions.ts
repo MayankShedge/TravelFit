@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import type { AccountDatabase } from "./database.js";
 import { verifyPassword } from "./password.js";
-import { digest, liveSession } from "./opaque.js";
+import { digest, liveSession, touchSession } from "./opaque.js";
+import { tripService } from "./trips.js";
 import { lifecycleService } from "./lifecycle.js";
 import type { emailDelivery } from "./email.js";
 
@@ -56,9 +57,7 @@ export function sessionService(database: AccountDatabase, delivery?: ReturnType<
         FROM accounts.sessions s JOIN accounts.users u ON u.id=s.user_id
         WHERE ${liveSession}
         FOR UPDATE OF s`, [key]);
-      if (user) await db.query(`UPDATE accounts.sessions SET last_seen_at=statement_timestamp()
-        WHERE session_digest=$1 AND last_seen_at <= statement_timestamp() - interval '5 minutes'
-          AND expires_at > statement_timestamp()`, [key]);
+      if (user) await touchSession(db, key);
       return user;
     });
   }
@@ -68,5 +67,5 @@ export function sessionService(database: AccountDatabase, delivery?: ReturnType<
       await db.query("DELETE FROM accounts.sessions WHERE session_digest=$1", [digest(token)]);
     });
   }
-  return { ...lifecycleService(database, delivery), login, logout, current };
+  return { ...lifecycleService(database, delivery), login, logout, current, trips: tripService(database) };
 }

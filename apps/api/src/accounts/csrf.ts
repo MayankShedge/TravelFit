@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
 const lifetime = 15 * 60_000;
 const opaque = /^[A-Za-z0-9_-]{43}$/;
@@ -53,7 +53,13 @@ export function browserSecurity(origin: string, clock = Date.now) {
     res.cookie(session, token, { ...options, maxAge: 30 * 86400_000 });
   }
   return {
-    host: url.host, read, accepts, anonymous, rotate,
+    sameOrigin(req: Request) {
+      const site = req.get("Sec-Fetch-Site");
+      const browserRead = req.method === "GET" && site === "same-origin" && req.get("Origin") === undefined;
+      return req.get("Host") === url.host && (site === undefined || site === "same-origin") &&
+        (browserRead || req.get("Origin") === origin);
+    },
+    read, accepts, anonymous, rotate,
     proof: (token: string) => sign("session:" + token, clock()),
     clear: (res: Response) => res.clearCookie(session, options),
     privateKey: (value: string) => createHmac("sha256", key).update("limit:" + value).digest("hex"),

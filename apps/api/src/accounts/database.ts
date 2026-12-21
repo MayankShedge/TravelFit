@@ -5,6 +5,10 @@ const unavailable = () => new Error("ACCOUNT_DATABASE_UNAVAILABLE");
 export type Transaction = Pick<PoolClient, "query">;
 export type AccountDatabase = Pick<ReturnType<typeof openAccountDatabase>, "transaction">;
 
+export async function bindOwner(db: Transaction, id: string | null) {
+  await db.query("SELECT set_config('travelfit.user_id', COALESCE($1::uuid::text, ''), true)", [id]);
+}
+
 // Local only. No pool, credential lookup or route registration at module load.
 export function openAccountDatabase(target: "test" | "dev") {
   let config;
@@ -47,7 +51,7 @@ export function openAccountDatabase(target: "test" | "dev") {
     client.on("error", lost);
     try {
       await client.query("BEGIN");
-      await client.query("SELECT set_config('travelfit.user_id', COALESCE($1::uuid::text, ''), true)", [userId]);
+      await bindOwner(client, userId);
       const result = await run(client);
       const end = await client.query("COMMIT");
       if (end.command !== "COMMIT") throw unavailable();

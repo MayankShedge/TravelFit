@@ -16,11 +16,11 @@ Relative to `/api/v1`. [Express registration](../apps/api/src/app.ts) and [share
 
 Selection and both sequencing routes share **five attempts per client per rolling minute**. Each sequencing route has its own ten/min validated admission counter. Together they can admit up to twenty/min across clients but share one busy reservation with no queue. [Implementation](../apps/api/src/audits/optimization-controller.ts). The protected preview uses [same-origin ingress](#shared-origin-preview). Loopback development uses socket identity. Per-process counters reset on restart.
 
-A valid audit returns 200 even for conflicts. A preview is stateless. There is no save, accept, routing or export endpoint. The browser verifies the revision and re-audits before replacing an optimized itinerary. It prints or downloads the current report locally. Extraction is experimental and unavailable for live use in the MVP.
+A valid audit returns 200 even for conflicts. A preview is stateless. Guest routes do not save trips. There is no accept, routing or export endpoint. The browser verifies the revision and re-audits before replacing an optimized itinerary. It prints or downloads the current report locally. Extraction is experimental and unavailable for live use in the MVP.
 
 ## Local authentication
 
-Tasks 12.3–12.4 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No public mailbox, live delivery, account UI or saved-trip API.
+Tasks 12.3–12.5 are disabled by default. Run `NODE_ENV=test TRAVELFIT_LOCAL_AUTH=1 npm start -w @travelfit/api` after [local database setup](../db/local/README.md). Use only synthetic accounts. The preview entry point does not mount these routes. Local startup discards mail. Only isolated tests capture fictional links in memory. No public mailbox, live delivery, account UI or dashboard.
 
 Use exact Host and Origin (default `http://127.0.0.1:3000`). Same-origin browser GET may omit Origin with `Sec-Fetch-Site: same-origin`. No cross-origin access or query strings. Strict [contracts](../packages/contracts/src/auth.ts), 2 KiB maximum uncompressed JSON for POST and DELETE. Keep cookies in the browser cookie jar. Use the current response's `csrfToken` in `X-CSRF-Token` for mutations. Refresh via GET after expiration, process restart or session change. Never place secrets in request URLs or browser storage.
 
@@ -52,14 +52,32 @@ Rolling windows. The original **12.1** policies and **additional owner decisions
 | 12.1 | Register | 3 attempts/hour | See addition below | Implemented |
 | 12.1 | Password recovery and verification resend | 5 requests/hour | 3 requests/hour per normalized email | Shared across both routes |
 | 12.1 | Verification/reset token consumption | 5 attempts/min | — | Shared across both routes |
-| 12.1 | Saved-trip reads / writes | — | 60 reads/min and 10 writes/min per account | Future |
+| 12.1 | Saved-trip reads / writes | — | 60 reads/min and 10 writes/min per account | Implemented locally across sessions |
 | Additional | Register | As above | 3 attempts/hour per normalized email | Implemented |
 | Additional | Session status | 60 requests/min | — | Implemented |
 | Additional | Logout | 10 requests/min | Idempotent, prioritize valid revocation | Implemented |
-| Proposed 12.4 | Change password | 5 attempts/15 min | 5 attempts/15 min per account | Enforced locally, pending approval |
-| Proposed 12.4 | Delete account | 3 attempts/hour | 3 attempts/hour per account | Enforced locally, pending approval |
+| Approved 12.4 | Change password | 5 attempts/15 min | 5 attempts/15 min per account | Enforced locally |
+| Approved 12.4 | Delete account | 3 attempts/hour | 3 attempts/hour per account | Enforced locally |
 
 IP counters run before parsing. Unknown and existing emails use identical rules. Pending logins reserve capacity, only invalid credentials consume failure allowance. No permanent lockout. An exhausted logout IP bucket still admits a fresh session-bound revocation so shared clients can sign out. Replays over quota are throttled. See [session design](LLD.md#authentication-and-session-management).
+
+**Global mail limits** are approved at 5/minute, 20/hour and 50/day across all authentication messages. Enforcement and restart-safe abuse review are pending and required before hosted activation.
+
+## Saved trips
+
+Local opt-in under `/api/v1/trips` with the [same origin and cookie policy](#local-authentication). Require a live verified session on every operation and session-bound CSRF on all writes. No owner field. No-store responses. See [strict schemas](../packages/contracts/src/trips.ts).
+
+| Method and suffix | Input | Success |
+|---|---|---|
+| GET collection | Optional `limit` 1–10 (default 10), URL-encoded `cursor` from the last response | 200 with metadata-only `items` and nullable `nextCursor`, newest creation first, UUID descending for ties |
+| POST collection | Trimmed title (1–120 characters) and `inputs` | 201 full record at revision 1 |
+| GET /:id | UUID only | 200 full record |
+| PUT /:id | Full replacement title and inputs of the same kind, plus `expectedRevision` | 200 full record with incremented revision |
+| DELETE /:id | JSON with `expectedRevision` only | 204 empty |
+
+Metadata includes id, title, kind, schemaVersion, synthetic, revision, createdAt and updatedAt. Full records add `inputs` and `requiresAudit: true`. Inputs require `schemaVersion: 1` and `kind` of `single_day` or `multi_day`. Use [editor conversion](../apps/web/src/savedDraft.ts) and [fictional fixtures](../packages/contracts/test/trips.fixture.ts). No audit results, previews or permissions.
+
+66 KiB maximum uncompressed JSON body including envelope and whitespace. Compact UTF-8 inputs and rendered PostgreSQL JSONB must each fit 64 KiB. No other query fields. Malformed request 400, missing/expired session 401, unverified or failed browser checks 403, missing or foreign UUID 404. On 409 distinguish `TRIP_CONFLICT` (reload before editing), `TRIP_LIMIT` (20 per owner) and `TRIP_VERSION` (unsupported format). Oversize 413, unsupported media 415, invalid itinerary 422, account throttling 429 with Retry-After and unavailable storage 503.
 
 ## Single-day sequencing
 

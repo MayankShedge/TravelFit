@@ -11,7 +11,7 @@
     "pretypecheck": "npm run contracts",
     "typecheck": "tsc && tsc -p tsconfig.test.json",
     "pretest": "npm run contracts",
-    "test": "vitest run test/client.test.ts test/editor.test.ts test/custom.test.ts test/report.test.ts test/repair.test.ts test/optimization.test.ts test/weekend.test.ts",
+    "test": "vitest run test/client.test.ts test/editor.test.ts test/custom.test.ts test/report.test.ts test/repair.test.ts test/optimization.test.ts test/weekend.test.ts test/savedDraft.test.ts",
     "prebrowser": "npm run build -w @travelfit/api",
     "browser": "playwright test --grep-invert \"(report|references|repair|optimization|weekend|weekend-sequence).spec.ts\" && playwright test report.spec.ts --output tmp/report-results && playwright test weekend-sequence.spec.ts --output tmp/weekend-sequence-results && playwright test weekend.spec.ts --output tmp/weekend-results && playwright test references.spec.ts --output tmp/reference-results && playwright test repair.spec.ts --output tmp/repair-results && playwright test optimization.spec.ts --grep-invert \"@coverage|@sequence\" --output tmp/optimization-results && playwright test optimization.spec.ts --grep @coverage --output tmp/coverage-results && playwright test optimization.spec.ts --grep @sequence --output tmp/sequence-results"
   },

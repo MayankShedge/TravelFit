@@ -7,6 +7,7 @@ import { fail } from "../errors.js";
 import { rollingLimiter } from "../rate-limit.js";
 import { browserSecurity } from "./csrf.js";
 import { loginFailures } from "./failures.js";
+import { tripHandler } from "./trip-controller.js";
 import { HashBusy } from "./password.js";
 import type { sessionService } from "./sessions.js";
 
@@ -40,7 +41,12 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
   const revoked = new Set<string>();
   const parse = express.json({ limit: bodyLimit, inflate: false });
   const router = express.Router();
+  const trips = tripHandler(service.trips,security,now);
   router.use((req, res, next) => {
+    if (req.baseUrl.toLowerCase() === "/api/v1/trips") {
+      trips(req,res,next);
+      return;
+    }
     res.locals.operation = "auth";
     const path = req.path;
     const deleting = path === "/api/v1/account";
@@ -54,10 +60,7 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
     }
     // Same-origin GET fetches can omit Origin. Never allow a foreign site or an
     // Origin-less mutation. No credentialed CORS or guest preflight on this router.
-    const site = req.get("Sec-Fetch-Site");
-    const browserRead = req.method === "GET" && site === "same-origin" && req.get("Origin") === undefined;
-    if (req.get("Host") !== security.host || (site !== undefined && site !== "same-origin") ||
-        (!browserRead && req.get("Origin") !== origin)) return fail(res, "AUTH_FORBIDDEN");
+    if (!security.sameOrigin(req)) return fail(res, "AUTH_FORBIDDEN");
     const cookies = security.read(req.get("Cookie"));
     if (!cookies) return fail(res, "AUTH_FORBIDDEN");
     res.locals.sessionToken = cookies.token;

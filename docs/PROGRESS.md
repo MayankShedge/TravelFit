@@ -1,12 +1,20 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.3 approved · 12.4 implemented locally, awaiting review**
+**21 December 2026 · 12.4 approved · 12.5 implemented locally, awaiting review**
+
+`feature/authentication` from `308177f`. D166–D167. [Verified-owner trip API](API.md#saved-trips) and [draft storage and restoration](LLD.md#saved-itinerary-persistence). Reused migration 004 and isolated account pool. No screens, dependencies, hosted changes or delivery. Authentication remains opt-in locally and disabled on the restricted preview.
+
+**235 distinct focused passes** across 36 contracts, 45 web, 112 API/security/guest and 42 database cases (9 isolation, 7 sessions, 14 lifecycle, 12 trips). Workspace typecheck, Git whitespace and 22 new internal links passed. Fixed test harness errors in streamed body construction and account recreation. Verified both ten-visit shapes, same-owner races, access denial, revision conflicts, expiry, restored evidence and guest outage isolation. Final local test users, sessions and tokens all zero. No release-suite rerun.
+
+**Stop before 12.6.** No live provider configuration. Global email ceilings approved but inactive. Require enforcement and restart-safe abuse-control assessment before 12.8 hosted activation. Carry forward process-local throttling, unresolved 12.3 cleanup root cause, tracking/retention, production TLS/roles, PG18, capacity and F04. Keep Basic restrictions, ₹0 mandatory cost and the 25 December freeze target.
+
+## 12.4 baseline · approved
 
 `feature/authentication` from `2b6ff6e`. D165. [Lifecycle routes and limits](API.md#local-authentication) and [security design](LLD.md#account-lifecycle). Local-only, disabled by default. Discard-only mail in startup, in-memory capture in tests. No real sends, credentials, hosted changes, migrations, dependencies or frontend work.
 
 **160 distinct focused passes** across 4 contract, 126 API/security/guest, 9 account isolation, 7 session DB and 14 lifecycle DB tests. Workspace typecheck and API build passed. Confirmed single-use races, replacement during hashing, obsolete login rejection, logout racing deletion, pre-registration revocation, expiry, cleanup, cascade deletion, mail timeout and outage isolation. Fixed a mock slot-release timing issue and an ambiguous timestamp in the test query. Final test users, sessions and tokens all zero. The full release suite was not rerun.
 
-**Stop before 12.5.** Review proposed change/deletion and global email limits. No provider authorization. Carry forward process-local counters, the unresolved root cause of the 12.3 cleanup regression, provider tracking and retention review, production credentials/TLS, PG18, hosted capacity and F04. Keep Basic restrictions and ₹0 mandatory cost. No public release or freeze signoff.
+At 12.4, change/deletion and global mail limits were proposals. D166 records subsequent approval. Provider and hosted gates remained closed.
 
 ## 12.3 baseline · approved
 

@@ -6,8 +6,8 @@
 
 The only scope extension is optional email/password accounts, dashboard and private saved trips. Maintain the 25 December 2026 freeze and ₹0 mandatory cost. Keep Basic protection and guest functionality. No OAuth without separate approval.
 
-- 12.1–12.3 approved. 12.4 [account lifecycle](LLD.md#account-lifecycle) implemented locally for review on `feature/authentication`. Disabled by default. Mock mail only. No hosted changes.
-- Stop before 12.5. Versioned saves with ownership checks, guest handoff, cross-device dashboard and final verification remain pending. Provider activation and public access require separate approval and hosted security acceptance including F04.
+- 12.1–12.4 approved. 12.5 [private saved itineraries](LLD.md#saved-itinerary-persistence) implemented locally for review on `feature/authentication`. Disabled by default. Mock mail only. No hosted changes.
+- Stop before 12.6. Guest handoff, dashboard and final verification remain pending. Task 12.8 must enforce approved global email quotas and assess restart-safe abuse controls before hosted activation. Provider activation and public access require separate approval and hosted security acceptance including F04.
 
 ## Phase 0 · Complete
 

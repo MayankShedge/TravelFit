@@ -20,7 +20,7 @@ const OPTIMIZATION_BODY = 24 * 1024;
 
 interface RequestLog {
   requestId: string;
-  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "sequence" | "extraction" | "auth" | "other";
+  operation: "live" | "ready" | "catalogue" | "references" | "audit" | "repair" | "optimization" | "sequence" | "extraction" | "auth" | "trips" | "other";
   status: number;
   elapsedMs: number;
 }
@@ -99,6 +99,7 @@ export function createApp({ ingress, auth, assets, references, ready, log, origi
   if (ingress) app.use(ingress);
   if (auth) {
     app.use("/api/v1/auth", auth);
+    app.use("/api/v1/trips", auth);
     app.delete("/api/v1/account", auth);
   }
   if (assets) app.get("/api/v1/health/ready", rateGuard("ready", now));

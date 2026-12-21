@@ -22,6 +22,11 @@ const errors = {
   INVALID_CREDENTIALS: [401, "Invalid email or password."],
   AUTH_FORBIDDEN: [403, "Request could not be authorized."],
   AUTH_BUSY: [503, "Authentication temporarily unavailable."],
+  SESSION_REQUIRED: [401, "Sign in to access saved trips."],
+  TRIP_LIMIT: [409, "Maximum of 20 saved trips reached."],
+  TRIP_CONFLICT: [409, "Trip changed. Reload before editing."],
+  TRIP_VERSION: [409, "Unsupported saved itinerary version."],
+  TRIP_TOO_LARGE: [413, "Saved itinerary exceeds 64 KiB."],
 } as const satisfies Record<ApiError["code"], readonly [number, string]>;
 
 export type Code = keyof typeof errors;
@@ -30,7 +35,8 @@ export function fail(res: Response, code: Code, field?: string) {
   if (res.destroyed || res.writableEnded) return;
   if (res.headersSent) { res.destroy(); return; }
   const [status, defaultMessage] = errors[code];
-  const message = code === "BODY_TOO_LARGE" && res.locals.operation === "auth"
+  const message = code === "BODY_TOO_LARGE" && res.locals.operation === "trips"
+    ? "Request body exceeds 66 KiB." : code === "BODY_TOO_LARGE" && res.locals.operation === "auth"
     ? "Request body exceeds 2 KiB." : code === "BODY_TOO_LARGE" && res.locals.operation === "sequence"
     ? "Request body exceeds 40 KiB." : code === "BODY_TOO_LARGE" && res.locals.operation === "optimization"
     ? "Request body exceeds 24 KiB." : defaultMessage;

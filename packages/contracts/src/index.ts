@@ -3,6 +3,7 @@ import { z } from "zod";
 import { catalogueId, connection, guestStop, leg, localTime, money, range, stop, times } from "./itinerary-fields.js";
 export { catalogueId } from "./itinerary-fields.js";
 export * from "./auth.js";
+export * from "./trips.js";
 export { multiDayItinerary, multiDayAuditResponse, type MultiDayItinerary, type MultiDayAuditResponse } from "./multi-day.js";
 
 export const catalogueQuery = z.strictObject({ version: catalogueId.optional() });
@@ -39,6 +40,7 @@ export const apiError = z.strictObject({
     "RELEASE_UNAVAILABLE", "RATE_LIMITED", "DATABASE_UNAVAILABLE", "INVALID_ITINERARY", "AUDIT_BUSY",
     "INVALID_EXTRACTION", "EXTRACTION_DISABLED", "EXTRACTION_BUSY", "EXTRACTION_FAILED",
     "INVALID_CREDENTIALS", "AUTH_FORBIDDEN", "AUTH_BUSY",
+    "SESSION_REQUIRED", "TRIP_LIMIT", "TRIP_CONFLICT", "TRIP_VERSION", "TRIP_TOO_LARGE",
   ]),
   message: label,
   requestId: z.uuid(),
