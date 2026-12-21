@@ -54,6 +54,7 @@ test("keyboard registration, unverified login, resend and logout preserve the mo
   await credentials(page);
   await button(page,"Sign in").click();
   await expect(dialog(page)).toContainText("Email unverified");
+  await expect(button(page,"Enter verification code")).toBeVisible();
   await button(page,"Resend verification").click();
   await button(page,"Resend verification").click();
   await button(page,"Back to account").click();
@@ -113,6 +114,29 @@ test("malformed fragment never submits and recovery is enumeration safe",async({
   expect(calls).toEqual(["forgot-password"]);
 });
 
+test("verified login preserves the current draft and keeps recovery accessible from Account",async({page})=>{
+  const {state,calls}=await mock(page);
+  state.verified=true;
+  await page.goto("/#audit");
+  await page.getByRole("button",{name:"Custom itinerary"}).click();
+  await page.getByLabel("Budget").fill("416.25");
+  const before=page.url();
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await credentials(page);
+  await button(page,"Sign in").click();
+  await expect(dialog(page)).toBeHidden();
+  expect(page.url()).toBe(before);
+  await expect(page.getByLabel("Budget")).toHaveValue("416.25");
+  await page.getByRole("button",{name:"Account",exact:true}).click();
+  await expect(dialog(page)).toContainText("Verified");
+  await dialog(page).locator("summary").click();
+  await expect(dialog(page)).not.toContainText("Enter verification code");
+  await expect(dialog(page)).not.toContainText("Resend verification");
+  await button(page,"Enter reset code").click();
+  await expect(dialog(page).getByLabel("Reset code")).toBeVisible();
+  expect(calls).toEqual(["login"]);
+});
+
 test("verified session change, reauthentication and explicit deletion",async({page})=>{
   const {calls,state}=await mock(page,true);
   state.verified=true;
@@ -125,6 +149,8 @@ test("verified session change, reauthentication and explicit deletion",async({pa
   await expect(dialog(page)).toContainText("Password updated");
   await credentials(page);
   await button(page,"Sign in").click();
+  await expect(dialog(page)).toBeHidden();
+  await page.getByRole("button",{name:"Account",exact:true}).click();
   await button(page,"Delete account").click();
   await dialog(page).getByLabel("Current password",{exact:true}).fill(password);
   await button(page,"Delete account").click();

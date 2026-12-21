@@ -96,7 +96,9 @@ export function Account({onSession,trigger}:Props) {
   }
   useImperativeHandle(trigger,()=>expired=>enter(expired ? "Your session expired or changed. Sign in again to access your trips." : ""));
   function close() {
-    if(busy) return;
+    if(!busy) dismiss();
+  }
+  function dismiss() {
     dialog.current?.querySelector("form")?.reset();
     setInvalid(""); setRevealed("");
     setOpen(false);
@@ -163,7 +165,9 @@ export function Account({onSession,trigger}:Props) {
         show(view==="forgot-password" ? "reset-password" : "verify",
           "If eligible, you’ll receive a code by email.");
       } else if(result.authenticated) {
-        setUser(result); onSession(result); channel.current?.postMessage("changed"); show("account","Signed in.");
+        setUser(result); onSession(result); channel.current?.postMessage("changed");
+        if(result.verified) dismiss();
+        else show("account","Signed in.");
       } else {
         onSession(undefined); channel.current?.postMessage('changed');
         setUser(undefined);
@@ -300,10 +304,10 @@ export function Account({onSession,trigger}:Props) {
           </Button>
         </form>}
         {(entry || view==="account") && <details key={"codes-"+view} className="auth-codes">
-          <summary><Glyph name="mail"/>{view==="account" && user.authenticated && !user.verified
+          <summary><Glyph name="mail"/>{view==="account"
             ? "Password reset code" : "Verification & reset codes"}<Icon name="down"/></summary>
           <div>
-            {(view!=="account" || user.authenticated && user.verified) && <>
+            {entry && <>
               {go("verify","Enter verification code")}{go("resend-verification","Resend verification")}
             </>}
             {go("reset-password","Enter reset code")}

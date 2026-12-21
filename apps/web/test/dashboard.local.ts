@@ -31,8 +31,8 @@ async function login(p:Page,account:Awaited<ReturnType<typeof owner>>){
   await modal(p).getByLabel("Email address").fill(account.email);
   await modal(p).locator('[name="password"]').fill(account.password);
   await modal(p).getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(modal(p)).toContainText("Verified");
-  await button(p,"Close").click();
+  await expect(modal(p)).toBeHidden();
+  await expect(button(p,"My trips")).toBeVisible();
 }
 async function save(p:Page,title:string){
   await button(p,"Save trip").click();

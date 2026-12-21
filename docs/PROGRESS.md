@@ -1,6 +1,10 @@
 # TravelFit session handoff
 
-**22 December 2026 · Navbar authentication button awaiting review**
+**22 December 2026 · Sign-in behaviour awaiting review**
+
+Verified login closes the dialog in place. Account retains recovery, while unverified users keep verification and resend actions. Passed 10 local authentication and 5 compiled saved-trip browser tests, frontend typecheck, production frontend build and whitespace checks. Await owner review before hosted acceptance.
+
+## Navbar authentication button
 
 Forest-green Sign in and Account trigger only. Frontend typecheck, production build and 9 authentication browser tests passed. Checked both states at 320, 375, 390 and 1280 px with mocked sessions. Existing navbar wrapping retained. Hosted acceptance remains pending.
 
