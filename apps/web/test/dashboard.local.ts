@@ -17,7 +17,8 @@ async function owner(){
   let link="";
   const email=randomUUID()+"@example.invalid", password=randomUUID();
   accounts.push(email);
-  const service=sessionService(pool,emailDelivery("http://127.0.0.1:16348",mockMail(m=>{link=m.link;})));
+  const service=sessionService(pool,emailDelivery("http://127.0.0.1:16348",mockMail(m=>{link=m.link;})),
+    {reserve:async()=>0,login:async()=>async()=>{},mail:async()=>true});
   const signal=new AbortController().signal;
   await service.register(email,randomUUID(),signal);
   expect(await service.consume("verify_email",link.split("=")[1]!,password,signal)).toBe(true);
@@ -85,12 +86,19 @@ test("explicit guest handoff, two devices, stale writes, deletion and private lo
     await button(other,"Delete").click();
     await expect(modal(other)).toContainText("No trips saved yet");
     await button(other,"Close").click();
+    const tab=await device.newPage();
+    await tab.goto("/dashboard");
+    await button(tab,"New weekend").click();
+    await button(tab,"Load synthetic weekend example").click();
+    await expect(tab.getByLabel("Daily budget").first()).toBeVisible();
     await button(other,"Account").click();
     await button(other,"Sign out").click();
     await button(other,"Confirm sign out").click();
     await expect(modal(other)).toContainText("Signed out");
     await button(other,"Close").click();
     await expect(button(other,"My trips")).toHaveCount(0);
+    await expect(button(tab,"My trips")).toHaveCount(0);
+    await expect(tab.getByLabel("Daily budget")).toHaveCount(0);
     await expect(other.getByText(/Private day/)).toHaveCount(0);
     await expect(other.getByLabel("Budget")).toHaveCount(0);
   } finally {await device.close();}
@@ -163,4 +171,45 @@ test("private new drafts and cursor pages keep exact account usage",async({page}
   await button(page,"Previous page").click();
   await expect(modal(page).getByRole("article")).toHaveCount(5);
   await expect(modal(page)).toContainText("Weekend 6");
+});
+
+test("failed session discovery cannot leave a private editor behind the account dialog",async({page})=>{
+  const {email,password}=await owner();
+  const signed=await sessionService(pool).login(email,password,undefined,new AbortController().signal);
+  await page.context().addCookies([{url:"http://127.0.0.1:16348",name:"travelfit_local_session",
+    value:signed!.token,httpOnly:true,sameSite:"Lax"}]);
+  await page.goto("/");
+  await button(page,"My trips").click();
+  await button(page,"New weekend").click();
+  await button(page,"Load synthetic weekend example").click();
+  await expect(page.getByLabel("Daily budget").first()).toBeVisible();
+  await page.context().clearCookies();
+  await page.route("**/auth/session",r=>r.fulfill({status:503,json:{}}));
+  await button(page,"Account").click();
+  await expect(modal(page)).toContainText("unavailable");
+  await button(page,"Close").click();
+  await expect(button(page,"My trips")).toHaveCount(0,{timeout:1000});
+  await expect(page.getByLabel("Daily budget")).toHaveCount(0);
+});
+
+test("lost logout acknowledgement clears the private workspace without claiming success",async({page})=>{
+  const {email,password}=await owner();
+  const signed=await sessionService(pool).login(email,password,undefined,new AbortController().signal);
+  await page.context().addCookies([{url:"http://127.0.0.1:16348",name:"travelfit_local_session",
+    value:signed!.token,httpOnly:true,sameSite:"Lax"}]);
+  await page.goto("/dashboard");
+  await button(page,"New weekend").click();
+  await button(page,"Load synthetic weekend example").click();
+  await page.route("**/auth/logout",async route=>{
+    const response=await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.abort();
+  });
+  await button(page,"Account").click();
+  await button(page,"Sign out").click();
+  await button(page,"Confirm sign out").click();
+  await expect(modal(page).getByRole("alert")).toContainText("Could not confirm");
+  await button(page,"Close").click();
+  await expect(page.getByLabel("Daily budget")).toHaveCount(0,{timeout:1000});
+  await expect(button(page,"My trips")).toHaveCount(0);
 });

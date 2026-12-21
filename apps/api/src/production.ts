@@ -25,6 +25,10 @@ const production = z.object({
   NODE_ENV: z.literal("production"),
   PORT: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.int().max(65535)),
   RENDER: z.literal("true"),
+  // No public mode until a separately verified composition exists.
+  TRAVELFIT_ACCESS_MODE: z.literal("restricted").default("restricted"),
+  TRAVELFIT_LOCAL_AUTH: z.never().optional(),
+  TRAVELFIT_LOCAL_WEB: z.never().optional(),
   RENDER_EXTERNAL_URL: z.string().max(261).regex(/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)
     .refine(s => URL.canParse(s) && new URL(s).origin === s && !s.endsWith(".localhost")),
   TRAVELFIT_PREVIEW_PASSWORD: z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/),

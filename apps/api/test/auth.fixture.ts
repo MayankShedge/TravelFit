@@ -4,6 +4,11 @@ import type { sessionService } from "../src/accounts/sessions.js";
 import { createApp } from "../src/app.js";
 import { asOf } from "./repair.fixture.js";
 
+// Clock-controlled controller tests isolate the in-memory layer. Real shared
+// reservations run separately in attempts.db.test and the compiled browser app.
+export const mockLimits = {
+  reserve:async()=>0, login:async()=>async()=>{}, mail:async()=>true,
+};
 export const origin = "https://accounts.example";
 export const headers = { Host: "accounts.example", Origin: origin };
 export const base = "/api/v1/auth/";

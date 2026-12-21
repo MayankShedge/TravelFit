@@ -5,7 +5,7 @@ import { openAccountDatabase, type AccountDatabase } from "../src/accounts/datab
 import { accountCleanup } from "../src/accounts/cleanup.js";
 import { emailDelivery, mockMail, type MailAdapter } from "../src/accounts/email.js";
 import { sessionService } from "../src/accounts/sessions.js";
-import { base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
+import { mockLimits, base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
 import { example } from "./repair.fixture.js";
 
 const pool = openAccountDatabase("test");
@@ -33,7 +33,7 @@ function fixture(provider?: MailAdapter, database: AccountDatabase = pool) {
   const mail = emailDelivery(origin, provider ?? mockMail(message => {
     links.push(message.link);
   }));
-  const service = sessionService(database, mail);
+  const service = sessionService(database, mail,mockLimits);
   const token = () => new URL(links.at(-1)!).hash.split("=")[1]!;
   const register = () => service.register(email, credentials.password,signal);
   const login = (password = ownerPassword) => service.login(email,password,undefined,signal);

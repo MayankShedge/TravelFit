@@ -1,4 +1,12 @@
-# Restricted preview readiness · 21 December 2026 IST
+# Restricted preview readiness · 22 December 2026 IST
+
+## Phase 12 activation gate
+
+**Restricted only.** [Production config](../apps/api/src/production.ts) accepts an absent access mode or `TRAVELFIT_ACCESS_MODE=restricted`. Public, empty, unknown and local auth/web flags fail startup. Preserve Basic credentials, exact Host/Origin, HTTPS, validated ingress IP and forwarding chain, HSTS and CSP. Only exact GET/HEAD liveness bypasses Basic. Readiness stays protected. [Hosted entry](../apps/api/src/production-main.ts) has no account pool, auth or delivery. Do not remove the ingress middleware to enable a beta.
+
+Before any transition require separate approval, 12.8B verification, a restricted rehearsal of the exact SHA, isolated PG18 account credentials and verified TLS, migrations 004–005, grants/RLS and restart tests under hosted load. Require free-only provider, sender, retention, tracking and quota isolation review. Complete F04 with independent clients, hostile headers, anonymous denial, sanitized logs, cold starts, guest availability and a tested restricted rollback.
+
+A later reviewed public composition must separate page access from ingress validation, retain independent authorization for readiness, preserve session-bound private operations and default to denial for unclassified paths. No public switch exists in this build. On failure restore the last verified restricted image and settings. Preserve the ledger and data. Historical deployment targets below cover the guest baseline only.
 
 ## Compact MVP handoff
 

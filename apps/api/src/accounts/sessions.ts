@@ -1,3 +1,4 @@
+import { attemptLimits } from "./attempts.js";
 import { randomBytes } from "node:crypto";
 import type { AccountDatabase } from "./database.js";
 import { verifyPassword } from "./password.js";
@@ -9,7 +10,8 @@ import type { emailDelivery } from "./email.js";
 type User = { email: string; verified: boolean };
 
 // Keep native hashing outside the pool and outside all row locks.
-export function sessionService(database: AccountDatabase, delivery?: ReturnType<typeof emailDelivery>) {
+export function sessionService(database: AccountDatabase, delivery?: ReturnType<typeof emailDelivery>,
+  limits=attemptLimits(database)) {
   async function login(email: string, password: string, previous: string | undefined, signal: AbortSignal) {
     const record = await database.transaction(null, async db => {
       const result = await db.query<{ id: string; password_hash: string }>(
@@ -67,5 +69,5 @@ export function sessionService(database: AccountDatabase, delivery?: ReturnType<
       await db.query("DELETE FROM accounts.sessions WHERE session_digest=$1", [digest(token)]);
     });
   }
-  return { ...lifecycleService(database, delivery), login, logout, current, trips: tripService(database) };
+  return { limits, ...lifecycleService(database, limits, delivery), login, logout, current, trips: tripService(database) };
 }

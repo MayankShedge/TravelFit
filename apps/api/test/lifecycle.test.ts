@@ -2,13 +2,13 @@ import { it, expect, vi } from "vitest";
 import { setImmediate } from "node:timers/promises";
 import { brevoMail, emailDelivery, mockMail } from "../src/accounts/email.js";
 import { sessionService } from "../src/accounts/sessions.js";
-import { base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
+import { mockLimits, base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
 import { example } from "./repair.fixture.js";
 
 const message = { to: credentials.email, purpose:"verify_email" as const, token:"x".repeat(43) };
 const config = { sender: "sender@example.invalid", apiKey:"fixture", trackingDisabled:true };
 const offline = (client=()=>"192.0.2.1") => {
-  const service = sessionService({transaction: async () => { throw Error("Unavailable"); }});
+  const service = sessionService({transaction: async () => { throw Error("Unavailable"); }},undefined,mockLimits);
   const requestLink = vi.spyOn(service,"requestLink").mockResolvedValue(undefined);
   const consume = vi.spyOn(service,"consume").mockResolvedValue(false);
   return { ...setup(service,()=>0,client), requestLink, consume };

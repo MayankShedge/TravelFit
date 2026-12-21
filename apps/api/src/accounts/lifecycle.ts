@@ -1,3 +1,4 @@
+import type { Limits } from "./attempts.js";
 import { randomBytes } from "node:crypto";
 import type { AccountDatabase, Transaction } from "./database.js";
 import type { emailDelivery, Purpose } from "./email.js";
@@ -26,7 +27,7 @@ async function replacePassword(db: Transaction, id: string, encoded: string, ver
   await db.query("DELETE FROM accounts.account_tokens WHERE user_id=$1", [id]);
 }
 
-export function lifecycleService(database: AccountDatabase, delivery?: Delivery) {
+export function lifecycleService(database: AccountDatabase, limits: Limits, delivery?: Delivery) {
   // Initial registration and explicit resends share issuance. Duplicate registrations
   // must never replace the password or the outstanding link.
   async function prepareLink(email: string, purpose: Purpose, signal: AbortSignal, registrationHash?: string) {
@@ -41,7 +42,7 @@ export function lifecycleService(database: AccountDatabase, delivery?: Delivery)
               AND (verified_at IS NOT NULL)=$2
               AND (verified_at IS NOT NULL OR created_at > statement_timestamp()-interval '168 hours')
               FOR UPDATE`, [email, purpose === "reset_password"]);
-        const result = owner && finish ? await issue(db,owner.id,purpose) : undefined;
+        const result = owner && finish && await limits.mail(db) ? await issue(db,owner.id,purpose) : undefined;
         signal.throwIfAborted();
         return result;
       });
@@ -100,7 +101,7 @@ export function lifecycleService(database: AccountDatabase, delivery?: Delivery)
       SELECT u.id,u.password_hash FROM accounts.sessions s JOIN accounts.users u ON u.id=s.user_id
       WHERE ${liveSession}`, [key])).rows[0]);
     if (!record) return false;
-    const delay = admit(record.id);
+    const delay = admit(record.id) || await limits.reserve(action.kind==="change"?"changeOwner":"deleteOwner",record.id);
     if (delay) return delay;
     signal.throwIfAborted();
     if (!await verifyPassword(currentPassword,record.password_hash)) return false;

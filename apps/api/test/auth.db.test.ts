@@ -3,10 +3,10 @@ import { afterAll, expect, it, onTestFinished } from "vitest";
 import { connect } from "../../../db/migrations.mjs";
 import { openAccountDatabase } from "../src/accounts/database.js";
 import { sessionService } from "../src/accounts/sessions.js";
-import { base, cookie, credentials, headers, proof, setup } from "./auth.fixture.js";
+import { mockLimits, base, cookie, credentials, headers, proof, setup } from "./auth.fixture.js";
 
 const pool = openAccountDatabase("test");
-const service = sessionService(pool);
+const service = sessionService(pool,undefined,mockLimits);
 const signal = new AbortController().signal;
 afterAll(() => pool.close());
 const digest = (token: string) => createHash("sha256").update(token).digest();
@@ -152,6 +152,9 @@ it("limits cross-account expired cleanup to a batch of sixteen", async () => {
   expect(await count()).toBe(17);
   expect(await login(email)).toBeDefined();
   expect(await count()).toBe(1);
+  // Two independent successful logins may legitimately remove all 17.
+  expect(await login(email)).toBeDefined();
+  expect(await count()).toBe(0);
 });
 
 it("serializes two verified logins racing to take the fifth slot", async () => {
@@ -182,4 +185,26 @@ it("serializes two verified logins racing to take the fifth slot", async () => {
   expect(rows).toHaveLength(5);
   for (const result of results) expect(rows).toContainEqual({session_digest:digest(result!.token)});
   expect(await service.current(oldest)).toBeUndefined();
+});
+
+it("measures the login batch separately from a second cleanup pass and skips locked sessions",async()=>{
+  const {id}=await registered(), {email}=await registered();
+  const held=await seed(id,"730 hours","24 hours");
+  await seed(id,"722 hours","12 hours",17);
+  const live=await seed(id,"2 hours","1 hour");
+  const lock=await connect("test","accounts");
+  const count=()=>pool.transaction(null,async db=>(await db.query(
+    "SELECT 1 FROM accounts.sessions WHERE user_id=$1 AND expires_at<=now()",[id])).rowCount);
+  try {
+    await lock.query("BEGIN");
+    await lock.query("SELECT 1 FROM accounts.sessions WHERE session_digest=$1 FOR UPDATE",[digest(held)]);
+    expect(await count()).toBe(18);
+    expect(await login(email)).toBeDefined();
+    expect(await count()).toBe(2);
+    expect(await login(email)).toBeDefined();
+    expect(await count()).toBe(1);
+  } finally {await lock.query("ROLLBACK");await lock.end();}
+  expect(await login(email)).toBeDefined();
+  expect(await count()).toBe(0);
+  expect(await service.current(live)).toBeDefined();
 });

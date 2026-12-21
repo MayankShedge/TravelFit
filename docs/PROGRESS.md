@@ -1,12 +1,20 @@
 # TravelFit session handoff
 
-**21 December 2026 · 12.6 approved · 12.7 implemented locally, awaiting review**
+**22 December 2026 · 12.7 approved · 12.8A awaiting review**
+
+`feature/authentication` from `e167ff1`. D170. Features frozen. High severity gaps closed locally in [durable email and credential quotas](LLD.md#durable-abuse-controls) and [private state clearing](../apps/web/src/Account.tsx). Chrome reproduced both failed session discovery and a lost logout acknowledgement leaving private fields visible. Both regressions pass. Approval covered 005 only on travelfit_test. Replay returned no pending changes. SHA-256 `83eb80e02410c53e6e321d931fb580bb7311bac60d10569d40c82dea28367c69`.
+
+**166 distinct focused passes** across 46 web/contracts, 44 API, 50 account DB, 14 SQL and 12 Chrome cases. Workspace typecheck, API and preview builds passed. The initial expired-attempt query required UPDATE privileges. Removed the unnecessary row lock without granting UPDATE. Verified independent quota reservations and delivery recovery using mocks. Cleanup stayed bounded per login, with no proof of the original 12.3 anomaly's cause.
+
+**Stop before 12.8B.** No full suite, development migration, hosted work or live provider. [Activation gates](DEPLOYMENT.md#phase-12-activation-gate) remain closed. Preserve ₹0 mandatory cost and 25 December target.
+
+## 12.7 baseline · approved
 
 `feature/authentication` from `8885820`. D169. [Private dashboard and local checks](LLD.md#private-dashboard), [list contract](API.md#saved-trips). Explicit guest saves, day/weekend CRUD, quota and pagination, restored evidence and fresh audit. No new dependencies, migrations, hosted changes or real mail.
 
 **119 distinct focused passes** across 59 contract/web, 36 HTTP, 12 trip database and 12 Chrome cases. Three compiled dashboard workflows exercised independent browser contexts, stale update preservation, cancellation, deletion, account switching, expiry, fresh audits and six trips across two pages. Nine authentication/guest browser regressions passed. Both builds and workspace typecheck passed. Enabled JS resolution in web test types for the existing local test DB helper. No full release run.
 
-**Stop before 12.8.** Keep Basic restrictions and hosted accounts disabled. Require global email quota enforcement, restart-safe abuse assessment, cleanup review, provider privacy, hosted role/TLS, capacity and F04 verification before activation. Keep ₹0 mandatory cost and the 25 December freeze target.
+At 12.7, Keep Basic restrictions and hosted accounts disabled. Require global email quota enforcement, restart-safe abuse assessment, cleanup review, provider privacy, hosted role/TLS, capacity and F04 verification before activation. Keep ₹0 mandatory cost and the 25 December freeze target.
 
 ## 12.6 baseline · approved
 

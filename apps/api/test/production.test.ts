@@ -47,6 +47,20 @@ it("selects only explicit production settings and ignores AI variables", () => {
   }
 });
 
+it("fails closed on premature public or local auth settings and keeps readiness private",async()=>{
+  expect(productionConfig({...env,TRAVELFIT_ACCESS_MODE:"restricted"})).toEqual(config);
+  for(const flags of [{TRAVELFIT_ACCESS_MODE:"public"},{TRAVELFIT_ACCESS_MODE:""},
+    {TRAVELFIT_LOCAL_AUTH:"1"},{TRAVELFIT_LOCAL_WEB:"1"}]){
+    expect(()=>productionConfig({...env,...flags})).toThrow("Invalid production settings");
+  }
+  const http=request(createApp({ingress,assets,ready,log}));
+  for(const path of [probe,"/dashboard","/api/v1/auth/session","/api/v1/trips",live+"?other=1"]){
+    await http.get(path).set(edge).unset("Authorization").expect(401);
+  }
+  await http.get("/api/v1/auth/session").set(edge).expect(404);
+  await http.get(live).set("Host",edge.Host).expect(200);
+});
+
 it("refuses incomplete builds and symlinked assets", () => {
   const dir = mkdtempSync(join(tmpdir(),"tf-incomplete-"));
   expect(() => webAssets(dir)).toThrow(/^Missing or invalid React build/);

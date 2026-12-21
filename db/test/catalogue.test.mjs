@@ -40,6 +40,9 @@ test("history rejects a changed checksum and missing file without editing disk",
   const accounts = readMigrations();
   accounts[3].sql += "\n-- simulated edit";
   await assert.rejects(migrate("test", accounts), /checksum mismatch: 004_accounts/);
+  const limits = readMigrations();
+  limits[4].sql += "\n-- simulated edit";
+  await assert.rejects(migrate("test", limits), /checksum mismatch: 005_auth_attempts/);
 });
 
 test("a second session cannot migrate while the advisory lock is held", async () => {

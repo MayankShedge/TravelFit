@@ -53,7 +53,7 @@ export function Account({onSession,trigger}:Props) {
       if(id!==generation.current) return;
       setDisabled(e instanceof AccountFailure && e.status===404);
       setUser(undefined);
-      if(e instanceof AccountFailure && e.status===404) onSession(undefined);
+      onSession(undefined);
       setError(message(e));
     } finally {
       if(id===generation.current) setBusy(false);
@@ -79,6 +79,13 @@ export function Account({onSession,trigger}:Props) {
       const incoming=takeLink();
       if(incoming) enter(incoming);
     };
+    const restore=(e:PageTransitionEvent)=>{
+      if(e.persisted) {
+        onSession(undefined); setUser(undefined);
+        void refresh();
+      }
+    };
+    window.addEventListener("pageshow",restore);
     window.addEventListener("hashchange",hash);
     const bus=typeof BroadcastChannel==="function" ? new BroadcastChannel("travelfit-session") : null;
     channel.current=bus;
@@ -94,7 +101,7 @@ export function Account({onSession,trigger}:Props) {
       if(incoming || location.pathname==="/account") enter(incoming);
       else void refresh();
     });
-    return ()=>{ bus?.close(); active=false; generation.current++; window.removeEventListener("hashchange",hash); };
+    return ()=>{ window.removeEventListener("pageshow",restore); bus?.close(); active=false; generation.current++; window.removeEventListener("hashchange",hash); };
   },[]);
   useEffect(()=>{
     if(!open) return;
@@ -138,7 +145,14 @@ export function Account({onSession,trigger}:Props) {
       }
     } catch(e) {
       if(id!==generation.current) return;
-      if(e instanceof AccountFailure && e.status===403) {
+      // A response can be lost after revocation commits. Never leave the old
+      // workspace visible or claim that a network failure signed the user out.
+      const uncertain=!(e instanceof AccountFailure) || e.status>=500;
+      if(view==="logout" || (uncertain && ["change-password","delete","verify","reset-password"].includes(view))){
+        setUser(undefined); onSession(undefined);
+        channel.current?.postMessage("changed");
+        setError("Could not confirm the account action. Check your session before leaving this device.");
+      } else if(e instanceof AccountFailure && e.status===403) {
         await refresh(link.current ? "Link or security check rejected. Use the latest link and a different password." :
           "Session expired or changed. Please try again.");
       } else setError(message(e));

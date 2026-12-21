@@ -6,7 +6,7 @@ import { dayInputs, weekendInputs } from "../../../packages/contracts/test/trips
 import { openAccountDatabase } from "../src/accounts/database.js";
 import { emailDelivery, mockMail } from "../src/accounts/email.js";
 import { sessionService } from "../src/accounts/sessions.js";
-import { base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
+import { mockLimits, base, credentials, headers, origin, proof, setup } from "./auth.fixture.js";
 import { example } from "./repair.fixture.js";
 import { createApp } from "../src/app.js";
 import request from "supertest";
@@ -21,7 +21,7 @@ const next={...day,title:"Revised",expectedRevision:1};
 
 function fixture() {
   let now=0,link="";
-  const service=sessionService(pool,emailDelivery(origin,mockMail(message=>{link=message.link;})));
+  const service=sessionService(pool,emailDelivery(origin,mockMail(message=>{link=message.link;})),mockLimits);
   const f=setup(service,()=>now);
   async function account(verified=true,email=randomUUID()+"@example.invalid") {
     onTestFinished(async()=>{

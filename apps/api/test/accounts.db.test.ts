@@ -40,7 +40,7 @@ const token = `INSERT INTO accounts.account_tokens(token_digest,user_id,purpose,
   VALUES ($1,$2,$3,statement_timestamp()+$4::interval)`;
 
 test("catalogue reader cannot access any account table even in a write transaction", () => probe(async db => {
-  for (const table of ["users", "saved_trips", "account_tokens", "sessions"]) {
+  for (const table of ["users", "saved_trips", "account_tokens", "sessions", "limit_key", "auth_attempts"]) {
     await denied(db, "SELECT 1 FROM accounts." + table);
   }
 }, "app"));
@@ -54,6 +54,7 @@ test("writer has no catalogue, ledger, DDL, role escalation or cross-database pr
   for (const sql of ["SELECT * FROM travelfit.destination", "SELECT * FROM travelfit.schema_migration",
     "SET ROLE travelfit_test_migrator", "SET ROLE travelfit_test_app", "CREATE TABLE accounts.probe(id int)",
     "ALTER TABLE accounts.saved_trips DISABLE ROW LEVEL SECURITY",
+    "UPDATE accounts.limit_key SET secret=secret","UPDATE accounts.auth_attempts SET attempted_at=now()",
     "UPDATE accounts.users SET id = id", "UPDATE accounts.users SET email = email",
     "UPDATE accounts.sessions SET expires_at = expires_at", "UPDATE accounts.account_tokens SET user_id=user_id"]) {
     await denied(db, sql);

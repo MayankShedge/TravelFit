@@ -93,6 +93,12 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
     const previous: string | undefined = res.locals.sessionToken;
     const { signal, expired } = res.locals;
     const start = performance.now();
+    const ip=res.locals.client ?? req.socket.remoteAddress ?? "unknown";
+    function reject(retry:number) {
+      if(expired()) return;
+      res.set("Retry-After",String(retry));
+      fail(res,"RATE_LIMITED");
+    }
     async function accepted() {
       // Provider latency never controls this response. Mask ordinary lookup/insert differences.
       await wait(Math.max(0, 100 - (performance.now() - start)), undefined, { signal });
@@ -134,6 +140,9 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
           res.set("Retry-After", String(delay));
           return fail(res, "RATE_LIMITED");
         }
+        const retry=await service.limits.reserve("requestIP",ip) ||
+          await service.limits.reserve("requestEmail",input.data.email);
+        if(retry) return reject(retry);
         await service.requestLink(input.data.email,
           req.path === "/forgot-password" ? "reset_password" : "verify_email",signal);
         return await accepted();
@@ -141,6 +150,8 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
       if (req.path === "/verify" || req.path === "/reset-password") {
         const input = consumeAccountLink.safeParse(req.body);
         if (!input.success) return fail(res, "MALFORMED_REQUEST");
+        const retry=await service.limits.reserve("consumeIP",ip);
+        if(retry) return reject(retry);
         const ok = await service.consume(req.path === "/verify" ? "verify_email" : "reset_password",
           input.data.token, input.data.newPassword, signal);
         if (expired()) return;
@@ -154,6 +165,8 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
         const action = "newPassword" in input.data
           ? { kind: "change" as const, password: input.data.newPassword } : { kind: "delete" as const };
         const limit = action.kind === "change" ? changeAccount : deleteOwner;
+        const retry=await service.limits.reserve(action.kind==="change"?"changeIP":"deleteIP",ip);
+        if(retry) return reject(retry);
         const ok = await service.confirm(previous, input.data.currentPassword, action,
           id => limit(security.privateKey(id)), signal);
         if (expired()) return;
@@ -174,16 +187,25 @@ export function authHandler(origin: string, service: Sessions, now?: () => numbe
         return fail(res, "RATE_LIMITED");
       }
       if (typeof admission === "number") {
+        const retry=await service.limits.reserve("registerIP",ip) ||
+          await service.limits.reserve("registerEmail",email);
+        if(retry) return reject(retry);
         await service.register(email, password, signal);
         return await accepted();
       }
       let result;
       let failed = false;
+      let refund:(()=>Promise<void>)|undefined;
       try {
+        const retry=await service.limits.reserve("loginIP",ip) ||
+          await service.limits.login(email);
+        if(typeof retry==="number") return reject(retry);
+        refund=retry;
         result = await service.login(email, password, previous, signal);
         failed = !result;
       } finally {
         admission(failed);
+        if(!failed && refund) await refund().catch(()=>{});
       }
       if (expired()) return;
       if (!result) return fail(res, "INVALID_CREDENTIALS");

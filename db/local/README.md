@@ -55,17 +55,16 @@ On a fresh local installation, provision the original roles above first. For an 
 3. Use administrator psql `\password travelfit_test_accounts` with a fresh generated password and SCRAM. Use the same file protections above for `~/.config/travelfit/travelfit_test_accounts.env`. Only then run `ALTER ROLE travelfit_test_accounts LOGIN;`. Never put a password in SQL, command arguments or the repository.
 4. Run the test migration and suite below. Only after success, repeat steps 2–3 replacing `test` with `dev`, using an independent password, then migrate dev. Check both catalogue logins. No demo accounts or development test fixtures.
 
-The [account suite](../../apps/api/test/accounts.db.test.ts) runs with the real test role. The migration runner on older branches that know only 001–003 will reject a four-row ledger. Do not remove ledger rows or edit applied SQL to switch branches. The historical [preview generator](../preview/prepare.mjs) includes only 001–003.
+The [account suite](../../apps/api/test/accounts.db.test.ts) runs with the real test role. Older branches reject a ledger with newer migrations. Task 12.8A applied 005 only to travelfit_test. Account operations require the new ledger. Development and hosted migrations remain unapproved. Do not remove ledger rows or edit applied SQL to switch branches. The historical [preview generator](../preview/prepare.mjs) includes only 001–003.
 
 ## Catalogue migrations · Task 2.2
 
-The same runner now includes account migration 004. Complete the account prerequisites above for each target. Never repeat provisioning on an existing cluster. Run from the project root, test first.
+The same runner includes account migrations 004 and 005. Complete the account prerequisites above for each target. Never repeat provisioning on an existing cluster. Run from the project root, test first.
 
 ```sh
 npm run db:migrate -- test
 npm run db:test
-# Only after reviewing the passing tests
-npm run db:migrate -- dev
+# Development migration requires separate approval.
 ```
 
 The [runner](../migrations.mjs) accepts only explicit local targets, checks the session and schema owner, then takes a transaction-scoped advisory lock. A second runner fails fast. The ordered files and SHA-256 checksums must match the prefix recorded in `travelfit.schema_migration`. Pending SQL and ledger inserts commit together or roll back together. Use consecutive three-digit filenames. Preserve applied files byte-for-byte, including line endings. Never put transaction control or nontransactional statements in a migration. Add corrections as new migrations. A checksum detects drift against the database ledger, which remains under control of the trusted schema owner.

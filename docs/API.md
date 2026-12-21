@@ -68,9 +68,11 @@ Rolling windows. The original **12.1** policies and **additional owner decisions
 | Approved 12.4 | Change password | 5 attempts/15 min | 5 attempts/15 min per account | Enforced locally |
 | Approved 12.4 | Delete account | 3 attempts/hour | 3 attempts/hour per account | Enforced locally |
 
-IP counters run before parsing. Unknown and existing emails use identical rules. Pending logins reserve capacity, only invalid credentials consume failure allowance. No permanent lockout. An exhausted logout IP bucket still admits a fresh session-bound revocation so shared clients can sign out. Replays over quota are throttled. See [session design](LLD.md#authentication-and-session-management).
+IP counters run before parsing. Unknown and existing emails use identical rules. Pending logins reserve capacity. Invalid credentials consume failure allowance. A crash or failed refund can leave a reservation until expiry. No permanent lockout. An exhausted logout IP bucket still admits a fresh session-bound revocation so shared clients can sign out. Replays over quota are throttled. See [session design](LLD.md#authentication-and-session-management).
 
-**Global mail limits** are approved at 5/minute, 20/hour and 50/day across all authentication messages. Enforcement and restart-safe abuse review are pending and required before hosted activation.
+**Global mail attempts** share rolling limits of 5/minute, 20/hour and 50/day. [Durable reservations](LLD.md#durable-abuse-controls) cover registration, resend and recovery. A denied delivery preserves existing links and the generic 202 response. Failed deliveries consume capacity. No live mail.
+
+Validated credential, token and link requests have database-backed limits in addition to early process counters. Session status, logout noise, saved-trip throughput and guest limits remain process-local. Session revocation, the five-session cap, trip ownership and the 20-trip storage cap are enforced in PostgreSQL.
 
 ## Saved trips
 

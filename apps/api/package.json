@@ -12,7 +12,7 @@
     "pretest": "npm run build -w @travelfit/contracts",
     "test": "vitest run test/auth.test.ts test/lifecycle.test.ts test/production.test.ts test/references.test.ts test/evidence.test.ts test/snapshot.test.ts test/guest.test.ts test/repair.test.ts test/optimization.test.ts test/optimization-http.test.ts test/multi-day-http.test.ts test/weekend-sequence.test.ts test/extraction test/guest-http.test.ts test/repair-http.test.ts test/http.test.ts test/server.test.ts test/catalogue-http.test.ts test/audits.test.ts",
     "pretest:db": "npm run build -w @travelfit/contracts",
-    "test:db": "vitest run test/accounts.db.test.ts test/references.db.test.ts test/catalogue.test.ts test/audit.db.test.ts test/health.db.test.ts test/catalogue-http.db.test.ts test/audits.db.test.ts test/workflow.db.test.ts test/demo.db.test.ts && vitest run test/auth.db.test.ts && vitest run test/lifecycle.db.test.ts && vitest run test/trips.db.test.ts",
+    "test:db": "vitest run test/accounts.db.test.ts test/references.db.test.ts test/catalogue.test.ts test/audit.db.test.ts test/health.db.test.ts test/catalogue-http.db.test.ts test/audits.db.test.ts test/workflow.db.test.ts test/demo.db.test.ts && vitest run test/auth.db.test.ts && vitest run test/lifecycle.db.test.ts && vitest run test/trips.db.test.ts && vitest run test/attempts.db.test.ts",
     "predemo": "npm run build",
     "demo": "NODE_ENV=test node dist/apps/api/src/demo-main.js"
   },

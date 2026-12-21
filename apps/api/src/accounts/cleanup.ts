@@ -1,3 +1,4 @@
+import { purgeAttempts } from "./attempts.js";
 import type { AccountDatabase } from "./database.js";
 
 // Page by the existing UUID primary key. No full age scan or new index is needed.
@@ -10,6 +11,7 @@ export function accountCleanup(database: AccountDatabase) {
     running = true;
     try {
       after = await database.transaction(null, async db => {
+        await purgeAttempts(db);
         const page = await db.query<{ id: string }>(
           "SELECT id FROM accounts.users WHERE id>$1 ORDER BY id LIMIT 64", [after]);
         const ids = page.rows.map(row => row.id);
