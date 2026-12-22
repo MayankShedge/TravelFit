@@ -1,6 +1,20 @@
 # TravelFit session handoff
 
-**22 December 2026 · Sign-in behaviour awaiting review**
+**22 December 2026 · D176 · Feature freeze · hosted acceptance pending**
+
+The [homepage](../apps/web/src/Home.tsx) at `/` introduces both original examples and routes into `/audit`. History navigation preserves editor state within the tab. Public [ingress](../apps/api/src/production.ts) requires explicit opt-in, complete account settings and independent Basic readiness. Restricted remains the default. No hosted operations, new dependencies, migrations or changes to deterministic evaluation.
+
+Focused local verification on the working tree based on `6ab9ea4` passed 64 distinct API/database cases (56 production, auth, guest and trip cases plus 8 durable controls) and 21 Chrome cases (4 homepage widths, 10 account, 2 guest acceptance, 5 compiled dashboard). Counts exclude reruns. Corrected a missing test service reference, ambiguous browser locator and TypeScript middleware return. Verified workspace types, API and preview builds, internal documentation links and Git whitespace. Vite reports a 503.89 kB minified JS bundle warning. Visually reviewed desktop and mobile. No consolidated rerun.
+
+Next gate is owner review, then separately authorized exact-SHA restricted rehearsal, provider inspection, F04 and [hosted acceptance](DEPLOYMENT.md#hosted-acceptance). Require explicit approval before switching access. No public tag until accepted. Earlier evidence below remains historical.
+
+## D175 · Pre-implementation review
+
+D175 · [v1.0.0-beta notes](RELEASE_NOTES.md) separate implementation, local history, owner reports and pending hosted acceptance. Reviewed main at `6ab9ea48dba20d5f6abddf21f3b436e5eb0f4bd4`. No environment-only public switch. [Production](../apps/api/src/production.ts) accepts restricted only and Basic remains mandatory. Keep the existing restriction. Next decision requires separate authorization for a public access policy and implementation before exact-SHA [hosted acceptance](DEPLOYMENT.md#hosted-acceptance). No tag or public sign-off.
+
+Documentation-only pass. Internal links, source references and Git whitespace checked. No new runtime tests, hosted operations or provider calls. Historical tests below apply to their original revisions.
+
+## Sign-in behaviour
 
 Verified login closes the dialog in place. Account retains recovery, while unverified users keep verification and resend actions. Passed 10 local authentication and 5 compiled saved-trip browser tests, frontend typecheck, production frontend build and whitespace checks. Await owner review before hosted acceptance.
 

@@ -4,10 +4,13 @@
 
 ## Phase 12
 
-The only scope extension is optional email/password accounts, dashboard and private saved trips. Maintain the 25 December 2026 freeze and ₹0 mandatory cost. Keep Basic protection and guest functionality. No OAuth without separate approval.
+The final scope includes optional email/password accounts, dashboard, private saved trips and the D176 homepage. Maintain the 25 December 2026 freeze and ₹0 mandatory cost. Keep restricted defaults and guest functionality. No OAuth without separate approval.
 
-- 12.1–12.8A approved, including [security corrections](LLD.md#durable-abuse-controls). Feature implementation frozen on `feature/authentication`. Disabled by default. Mock mail only. No hosted changes.
-- 12.8B [local release verification](PROGRESS.md) passed. 12.8B approved. 12.8C.1 restricted integration and offline incremental provisioning prepared for review. [Deployment gates](DEPLOYMENT.md#phase-12-activation-gate) remain closed. Provider activation and public access require separate approval and hosted security acceptance including F04.
+**Feature development frozen.** [Beta candidate](RELEASE_NOTES.md) includes account lifecycle, manual codes, verified-owner persistence, cross-device dashboard and the complete deterministic guest workflows. The 25 December freeze target does not override release gates.
+
+- 12.8A security corrections and 12.8B consolidated local verification preceded restricted account integration and subsequent focused checks. See [evidence by revision](PROGRESS.md).
+- 12.8C.1 implemented restricted opt-in and offline provisioning. D176 adds explicit public access and the homepage with existing editor shortcuts. [Activation, rollback and hosted acceptance](DEPLOYMENT.md#phase-12-activation-gate) require separate authorization. No beta tag until the accepted public SHA is recorded.
+- Deferred beyond beta are LangGraph, live extraction, automated routing and timetables, broader verified destination coverage, OAuth, group budgets, booking and flexible scheduling. The schedules below are historical.
 
 ## Phase 0 · Complete
 

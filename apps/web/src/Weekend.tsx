@@ -16,6 +16,7 @@ function replace<T>(rows:T[],i:number,patch:Partial<T>) {
 export function Weekend({api,visible,restored,capture}:{api:ReturnType<typeof createClient>;visible:boolean;
   restored?:WeekendDraft; capture?:(draft:WeekendDraft)=>void}) {
   const [d,set]=useState(()=>restored ?? blankWeekend());
+  const initialDraft=useRef(d);
   useLayoutEffect(()=>{ if(visible) capture?.(d); },[visible,capture,d]);
   const [optimization,setOptimization]=useState<string>();
   const [revision,advance]=useState(0);
@@ -171,8 +172,7 @@ export function Weekend({api,visible,restored,capture}:{api:ReturnType<typeof cr
   return <div ref={root} className="wrap editor weekend">
     <div className="row-title"><h2>Multi-day itinerary</h2>
       <button id="weekend-example" className="outline-action" onClick={()=>{
-        if((d.stops.length || d.date || d.budget || d.deadline || d.days.some(v=>v.budget || v.extras.low) ||
-          d.nights.some(n=>n.kind!=="unknown")) && !confirm("Replace this multi-day draft with the synthetic example?")) return;
+        if((restored || d!==initialDraft.current) && !confirm("Replace this multi-day draft with the synthetic example?")) return;
         check(false); edit(weekendExample());
       }}>Load synthetic weekend example</button>
     </div>

@@ -1,6 +1,6 @@
 # TravelFit product requirements
 
-**Compact portfolio MVP · D157–D160 and D162.** Phase 11 is the guest baseline. [Phase 12](ROADMAP.md#phase-12) adds optional accounts and private day/weekend saves. Local opt-in covers authentication, lifecycle and [private trip APIs](API.md#saved-trips) with offline email tests. Saved drafts preserve unknown and invalidated estimates and require re-auditing. A local account dialog supports registration, sign-in, recovery and account management. Verified users can explicitly save guest inputs and resume through My trips. Reopening requires a fresh audit. Live delivery and hosted security acceptance remain pending. Earlier personas and journeys describe needs beyond this build. Primary validation remains pending.
+**Compact portfolio MVP · D157–D160 and D162.** Phase 11 is the guest baseline. [Phase 12](ROADMAP.md#phase-12) adds optional accounts and private day/weekend saves. Local and hosted account configurations cover authentication, lifecycle and [private trip APIs](API.md#saved-trips) with offline email tests. Saved drafts preserve unknown and invalidated estimates and require re-auditing. The homepage explains verdicts and opens the original day and weekend examples without requiring an account. The account dialog supports registration, sign-in, recovery and account management. Verified users can explicitly save guest inputs and resume through My trips. Reopening requires a fresh audit. Live delivery and hosted security acceptance remain pending. Earlier personas and journeys describe needs beyond this build. Primary validation remains pending.
 
 ## Problem and audience
 
@@ -26,6 +26,7 @@ One traveller, one in-memory draft per editor, Asia/Kolkata, INR. Use the [ficti
 
 | Workflow | Acceptance boundary |
 |---|---|
+| Save and resume | Verified owners explicitly save up to 20 versioned private inputs. Require a fresh audit after restoration and reject stale updates and deletes. |
 | Enter and audit | One day or 2–3 consecutive days, 1–10 ordered visits. Show known spending, timing, dated restrictions, uncertainty and return. Include one overnight arrangement per boundary and daily caps on weekends. |
 | Correct | For one day, permit a bounded delay to one visit. Preserve locked commitments and request a fresh audit. |
 | Compare | Up to eight visits. Select an ordered subset on one day or move explicitly permitted mandatory occurrences among fixed slots. Preserve days and overnight commitments. Report incomplete search and missing evidence separately. |
@@ -33,7 +34,7 @@ One traveller, one in-memory draft per editor, Asia/Kolkata, INR. Use the [ficti
 | Share | Print or download only the current successful audit, including conflicts, gaps, assumptions and accepted search limitations. Label synthetic examples. Clear controls on edits. |
 | Reference | Show limited South Mumbai names, sources and straight-line separation. No inferred route, journey time, verified access or opening guarantee. |
 
-FR06–07 and FR12 inform implemented checks. FR01–04 and FR08–10 have narrower implementations than originally proposed. Group accounting (FR05), profiles (FR11) and FR13–15 are outside this release.
+FR06–07 and FR12 inform implemented checks. FR01–04 and FR08–10 have narrower implementations than originally proposed. FR11 includes private saved trips and accounts only. Reusable preference profiles, group accounting (FR05) and FR13–15 remain deferred.
 
 ## Requirements and traceability
 

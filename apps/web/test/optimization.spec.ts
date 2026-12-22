@@ -14,7 +14,7 @@ async function capture(p:Page,file:string,selector=".optimizer") {
   if (process.env.TRAVELFIT_REVIEW) await p.locator(selector).screenshot({path:process.env.TRAVELFIT_REVIEW+"/"+file+".png"});
 }
 async function setup(p:Page, exactOutbound=false, repeat=false) {
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   if (repeat) {
@@ -438,7 +438,7 @@ for (const width of [320,1280]) test("@coverage real partial evidence to accepte
 });
 
 async function sequenceSetup(p:Page) {
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   await p.locator(".visit").nth(1).locator("summary").first().click();
@@ -522,7 +522,7 @@ test("@sequence editing the itinerary while a preview is pending keeps the lates
 });
 
 test("@sequence eight visits explain the real search cap and missing evidence separately",async({page:p})=>{
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   for (let i=4;i<8;i++) {

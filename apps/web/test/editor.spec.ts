@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { auditRequest, auditResponse } from "@travelfit/contracts";
 
 async function loadExample(page: Page) {
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByRole("button", { name: "Load four-stop demo" }).click();
 }
 
@@ -38,7 +38,7 @@ for (const width of [1366, 390]) {
 }
 
 test("keyboard controls, required inputs, repeated visits and reordering", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByRole("button", { name: "Check my trip" }).click();
   await expect(page.getByLabel("Travel date")).toBeFocused();
   const add = page.getByRole("button", { name: /Add visit/ });
@@ -112,13 +112,13 @@ test("real catalogue never enables demo loading", async ({ page }) => {
     const response = await route.fetch();
     await route.fulfill({ json: { ...await response.json(), dataset: "real" } });
   });
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByLabel("Budget")).toBeVisible();
   await expect(page.getByText("Load four-stop demo")).toHaveCount(0);
 });
 
 test("submits a manually entered single visit and preserves the draft after a timeout", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByLabel("Travel date").fill("2026-12-20");
   await page.getByLabel("Departure").fill("09:00");
   await page.getByLabel("Return by").fill("14:00");

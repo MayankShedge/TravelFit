@@ -4,7 +4,7 @@ const endpoint="**/api/v1/guest-multi-day-audits";
 const check=(p:Page)=>p.getByRole("button",{name:"Check multi-day trip"}).click();
 const report=(p:Page)=>p.getByRole("region",{name:"Multi-day audit"});
 async function load(p:Page) {
-  await p.goto("/");
+  await p.goto("/audit");
   await p.getByRole("button",{name:"2–3 days"}).click();
   await p.getByRole("button",{name:"Load synthetic weekend example"}).click();
 }
@@ -60,7 +60,7 @@ test("three days with a stay, explicit zero, unknown fare and navigation into co
 });
 
 test("manual entry, missing field focus and recoverable 413",async({page:p})=>{
-  await p.goto("/");
+  await p.goto("/audit");
   await p.getByRole("button",{name:"2–3 days"}).click();
   await check(p);
   await expect(p.getByLabel("First date")).toBeFocused();

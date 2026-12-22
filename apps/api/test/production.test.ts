@@ -292,3 +292,51 @@ it("keeps Basic and secure CSRF cookies, fails protected readiness during writer
     expect(transport).not.toHaveBeenCalled();
   } finally {await accounts.close();}
 });
+
+const betaEnv:NodeJS.ProcessEnv={...enabled,TRAVELFIT_ACCESS_MODE:"public",
+  TRAVELFIT_READINESS_PASSWORD:"r".repeat(32)};
+delete betaEnv.TRAVELFIT_PREVIEW_PASSWORD;
+const beta=ingressGuard(productionConfig(betaEnv).ingress);
+const {Authorization:previewAuth,...visitor}=edge;
+
+it("requires explicit public mode, isolated diagnostics and all hosted account settings",()=>{
+  for(const key of ["TRAVELFIT_ACCESS_MODE","TRAVELFIT_READINESS_PASSWORD",
+    ...Object.keys(enabled).filter(k=>!(k in env))]){
+    const incomplete={...betaEnv};
+    delete incomplete[key];
+    expect(()=>productionConfig(incomplete)).toThrow("Invalid production settings");
+  }
+  for(const patch of [{TRAVELFIT_PREVIEW_PASSWORD:env.TRAVELFIT_PREVIEW_PASSWORD},
+    {TRAVELFIT_READINESS_PASSWORD:enabled.TRAVELFIT_ACCOUNTS_PASSWORD},{TRAVELFIT_ACCESS_MODE:"restricted"}]){
+    expect(()=>productionConfig({...betaEnv,...patch})).toThrow("Invalid production settings");
+  }
+});
+
+it("opens only reviewed public routes and keeps readiness independently gated",async()=>{
+  const http=request(createApp({ingress:beta,assets,ready,log,guestClock:()=>asOf}));
+  for(const path of ["/","/audit","/account","/dashboard","/trips/12345678-1234-4123-8123-123456789012",js,css]){
+    await http.get(path).set(visitor).expect(200).expect("Strict-Transport-Security",/max-age/);
+  }
+  await http.get(live).set("Host",edge.Host).expect(200);
+  await http.get(probe).set(visitor).expect(401);
+  await http.get(probe).set(edge).expect(401);
+  await http.get(probe).set(visitor).auth("readiness",betaEnv.TRAVELFIT_READINESS_PASSWORD!).expect(200);
+  for(const path of [probe+"/",probe.toUpperCase(),"/api/v1/debug","/audit/other","/api/v1/extractions"])
+    await http.get(path).set(visitor).expect(404);
+  await http.post("/api/v1/guest-audits").set(visitor).send(example().itinerary).expect(200);
+  await http.post("/api/v1/guest-optimizations").set(visitor).send(selection()).expect(200);
+  await http.post("/api/v1/guest-sequences").set(visitor).send(sequencing()).expect(200);
+  await http.post("/api/v1/guest-audits").set(visitor).send({x:"a".repeat(17000)}).expect(413);
+});
+
+it("validates public ingress before per-client limits",async()=>{
+  const http=request(createApp({ingress:beta,ready,log,guestClock:()=>asOf}));
+  for(const patch of [{Host:"invalid.example"},{Origin:"https://other.example"},
+    {"X-Forwarded-For":"192.0.2.99"},{"X-Forwarded-Proto":"http"},{"CF-Connecting-IP":"invalid"}]){
+    await http.get("/").set({...visitor,...patch}).expect(400);
+  }
+  const repair=()=>http.post("/api/v1/guest-repairs").set(visitor).send(example());
+  for(let n=0;n<5;n++) await repair().expect(200);
+  await repair().set("X-Forwarded-For","192.0.2.10, 192.0.2.4").expect(429);
+  await repair().set("CF-Connecting-IP","192.0.2.5").set("X-Forwarded-For","192.0.2.5").expect(200);
+});

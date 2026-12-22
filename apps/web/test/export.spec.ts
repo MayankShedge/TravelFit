@@ -17,7 +17,7 @@ async function report(p:Page) {
 
 test("keyboard day example exports identical print and text, then removes stale controls",async({page:p})=>{
   await p.setViewportSize({width:320,height:800});
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Four-stop day trip").press("Enter");
   await expect(button(p,"Load illustrative example")).toBeFocused();
   await p.keyboard.press("Enter");
@@ -44,7 +44,7 @@ test("keyboard day example exports identical print and text, then removes stale 
 });
 
 test("catalogue export keeps partial totals and excludes evidence identifiers and diagnostics",async({page:p})=>{
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Load four-stop demo").click();
   await button(p,"Check my trip").click();
   const text=await report(p);
@@ -57,7 +57,7 @@ test("catalogue export keeps partial totals and excludes evidence identifiers an
 });
 
 test("weekend export includes overnight projections, daily conflicts and unresolved costs",async({page:p})=>{
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Overnight weekend").click();
   await expect(button(p,"Load synthetic weekend example")).toBeFocused();
   await p.keyboard.press("Enter");

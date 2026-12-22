@@ -34,7 +34,7 @@ function fixture() {
       .send({email,password}).expect(200),"session");
     return {h:await login(),login,email,password};
   }
-  return {...f,account,advance:()=>{now+=60001;}};
+  return {...f,service,account,advance:()=>{now+=60001;}};
 }
 
 it("round-trips maximum single and multi-day JSONB, lists metadata only and deletes by revision",async()=>{
@@ -218,4 +218,35 @@ it("sanitizes storage failures while guest evaluation works",async()=>{
   const res=await f.http.get(path).set(headers).set("Cookie","__Host-travelfit_session="+"x".repeat(43)).expect(503);
   expect(JSON.stringify([f.logs,res.body])).not.toContain("private database detail");
   await f.http.post("/api/v1/guest-audits").send(example().itinerary).expect(200);
+});
+
+it("retains private ownership, CSRF and saved data across public to restricted rollback",async()=>{
+  const {ingressGuard}=await import("../src/production.js");
+  const {authHandler}=await import("../src/accounts/controller.js");
+  const f=fixture(), a=await f.account(), b=await f.account();
+  const ip="192.0.2.55";
+  const edge={...headers,"CF-Connecting-IP":ip,"X-Forwarded-For":ip,"X-Forwarded-Proto":"https"};
+  const app=(mode:"restricted"|"public")=>request(createApp({
+    ingress:ingressGuard({origin,mode,password:"synthetic"}),auth:authHandler(origin,f.service),
+    ready:async()=>true,log:()=>{},
+  }));
+  const http=app("public");
+  await http.get(path).set(edge).expect(401);
+  await http.post(base+"login").set(edge).send(credentials).expect(403);
+  const enter=async(client:typeof http,owner:typeof a,basic={})=>{
+    const pre=await client.get(base+"session").set({...edge,...basic}).expect(200);
+    const logged=await client.post(base+"login").set({...edge,...proof(pre),...basic})
+      .send({email:owner.email,password:owner.password}).expect(200);
+    return {...edge,...proof(logged,"session"),...basic};
+  };
+  const h=await enter(http,a);
+  await http.post(path).set(h).unset("X-CSRF-Token").send(day).expect(403);
+  const created=await http.post(path).set(h).send(day).expect(201);
+  const url=path+"/"+created.body.id;
+  await http.get(url).set(await enter(http,b)).expect(404);
+  const rolled=app("restricted");
+  await rolled.get(url).set(h).expect(401);
+  const basic={Authorization:"Basic "+Buffer.from("preview:synthetic").toString("base64")};
+  const restored=await rolled.get(url).set(await enter(rolled,a,basic)).expect(200);
+  expect(restored.body).toEqual(created.body);
 });

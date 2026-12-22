@@ -29,17 +29,18 @@ const hostedAuth = z.object({
   TRAVELFIT_BREVO_POLICY_ACK: z.literal("manual-codes-tracking-and-content-access"),
 });
 
+const gatePassword = z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/);
 const production = z.object({
   NODE_ENV: z.literal("production"),
   PORT: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).pipe(z.int().max(65535)),
   RENDER: z.literal("true"),
-  // No public mode until a separately verified composition exists.
-  TRAVELFIT_ACCESS_MODE: z.literal("restricted").default("restricted"),
+  TRAVELFIT_ACCESS_MODE: z.enum(["restricted","public"]).default("restricted"),
   TRAVELFIT_LOCAL_AUTH: z.never().optional(),
   TRAVELFIT_LOCAL_WEB: z.never().optional(),
   RENDER_EXTERNAL_URL: z.string().max(261).regex(/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/)
     .refine(s => URL.canParse(s) && new URL(s).origin === s && !s.endsWith(".localhost")),
-  TRAVELFIT_PREVIEW_PASSWORD: z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/),
+  TRAVELFIT_PREVIEW_PASSWORD: gatePassword.optional(),
+  TRAVELFIT_READINESS_PASSWORD: gatePassword.optional(),
   TRAVELFIT_DB_HOST: z.string().max(253).regex(/^ep-[a-z0-9-]+(?:\.[a-z0-9-]+)+\.neon\.tech$/)
     .refine(s => !s.includes("-pooler.")),
   TRAVELFIT_DB_PASSWORD: z.string().min(1).max(1024).regex(/^[^\s\x00]+$/),
@@ -54,7 +55,10 @@ export function productionConfig(env: NodeJS.ProcessEnv) {
   const cfg = result.data;
   const requested = Object.keys(env).some(k => Object.hasOwn(hostedAuth.shape,k));
   const auth = requested ? hostedAuth.safeParse(env) : undefined;
-  if (env.TRAVELFIT_BREVO_TRACKING_DISABLED !== undefined || (auth && (!auth.success || new Set([cfg.TRAVELFIT_DB_PASSWORD,cfg.TRAVELFIT_PREVIEW_PASSWORD,
+  const beta = cfg.TRAVELFIT_ACCESS_MODE === "public";
+  const password = beta ? cfg.TRAVELFIT_READINESS_PASSWORD : cfg.TRAVELFIT_PREVIEW_PASSWORD;
+  if (!password || (beta ? !auth || cfg.TRAVELFIT_PREVIEW_PASSWORD : cfg.TRAVELFIT_READINESS_PASSWORD) ||
+      env.TRAVELFIT_BREVO_TRACKING_DISABLED !== undefined || (auth && (!auth.success || new Set([cfg.TRAVELFIT_DB_PASSWORD,password,
       auth.data.TRAVELFIT_ACCOUNTS_PASSWORD,auth.data.TRAVELFIT_BREVO_API_KEY]).size !== 4))) {
     throw new StartupFailure("Invalid production settings. Check restricted account and mail configuration.");
   }
@@ -65,16 +69,44 @@ export function productionConfig(env: NodeJS.ProcessEnv) {
       policyAcknowledged:true as const,
     }} : {}),
     host: "0.0.0.0", port: cfg.PORT,
-    ingress: { origin: cfg.RENDER_EXTERNAL_URL, password: cfg.TRAVELFIT_PREVIEW_PASSWORD },
+    ingress: { origin: cfg.RENDER_EXTERNAL_URL, password, ...(beta ? {mode:"public" as const} : {}) },
     database: { host: cfg.TRAVELFIT_DB_HOST, password: cfg.TRAVELFIT_DB_PASSWORD },
   } as const;
 }
 
-// Render Free only. No direct/private ingress and no additional proxy in front.
-export function ingressGuard({origin,password}: {origin:string; password:string}): RequestHandler {
-  const host = new URL(origin).host;
+const tripPath = /^\/trips\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+function pagePath(path:string) {
+  return ["/audit","/account","/dashboard"].includes(path) || tripPath.test(path);
+}
+
+// Default deny. Readiness and future internal routes never fall through to guest access.
+function betaPath(path:string) {
+  return path==="/" || path==="/index.html" || pagePath(path) ||
+    /^\/assets\/index-[\w-]{8,}\.(js|css)$/.test(path) ||
+    /^\/api\/v1\/(catalogue|references|audits|guest-(audits|multi-day-audits|repairs|optimizations|sequences|multi-day-sequences)|account)$/.test(path) ||
+    /^\/api\/v1\/auth\/(session|login|logout|register|verify|resend-verification|forgot-password|reset-password|change-password)$/.test(path) ||
+    path==="/api/v1/trips" || (path.startsWith("/api/v1/") && tripPath.test(path.slice(7)));
+}
+
+function basicGate(username:string,password:string): RequestHandler {
   const hash = (value:string) => createHash("sha256").update(value).digest();
-  const expected = hash("Basic " + Buffer.from("preview:" + password).toString("base64"));
+  const expected = hash("Basic " + Buffer.from(username+":"+password).toString("base64"));
+  return (req,res,next) => {
+    if (!timingSafeEqual(expected,hash(req.get("Authorization") ?? ""))) {
+      res.set("WWW-Authenticate",'Basic realm="TravelFit '+username+'"');
+      res.status(401).end();
+      return;
+    }
+    next();
+  };
+}
+
+// Render Free only. No direct/private ingress and no additional proxy in front.
+export function ingressGuard({origin,password,mode="restricted"}: {
+  origin:string; password:string; mode?:"restricted"|"public"
+}): RequestHandler {
+  const host = new URL(origin).host;
+  const gate = basicGate(mode==="public" ? "readiness" : "preview", password);
   return (req,res,next) => {
     if (req.get("Host") !== host || (req.get("Origin") !== undefined && req.get("Origin") !== origin)) {
       return fail(res,"MALFORMED_REQUEST");
@@ -90,12 +122,9 @@ export function ingressGuard({origin,password}: {origin:string; password:string}
     }
     res.set("Strict-Transport-Security","max-age=86400");
     res.set("Cache-Control","private, no-store");
-    if (!timingSafeEqual(expected,hash(req.get("Authorization") ?? ""))) {
-      res.set("WWW-Authenticate",'Basic realm="TravelFit preview"');
-      res.status(401).end();
-      return;
-    }
     res.locals.client = client;
+    if (mode!=="public" || req.path==="/api/v1/health/ready") { gate(req,res,next); return; }
+    if (!betaPath(req.path)) return fail(res,"NOT_FOUND");
     next();
   };
 }
@@ -127,8 +156,7 @@ export function webAssets(root: string): RequestHandler {
       return res.type(req.path.endsWith(".js") ? "js" : "css").send(file);
     }
     if (req.path !== "/" && req.path !== "/index.html" &&
-        !((["/audit","/account","/dashboard"].includes(req.path) ||
-          /^\/trips\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(req.path)) && req.accepts("html"))) return next();
+        !(pagePath(req.path) && req.accepts("html"))) return next();
     res.set({
       "Cache-Control":"private, no-cache",
       "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",

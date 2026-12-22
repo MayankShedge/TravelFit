@@ -1,16 +1,16 @@
 # TravelFit — Master Project Context and Development Instructions
 
-## Current agreement · 21 December 2026
+## Current agreement · 22 December 2026
 
 Read [decisions](DECISIONS.md) for approved changes and [progress](PROGRESS.md) for the next task. The current agreement and decision history take precedence over earlier proposals in sections 1–16. Section 12 incorporates the exclusive Codex workflow.
 
 ## Product and audience
 
-The approved product is a deterministic travel feasibility and itinerary optimization platform for a traveller planning short trips from Mumbai or Navi Mumbai. It evaluates a supplied itinerary. The owner has approved all feature work through 11.3. Participant validation and hosted acceptance remain open. Do not claim superiority, verified transport coverage or guaranteed feasibility.
+The approved product is a deterministic travel feasibility and itinerary optimization platform for a traveller planning short trips from Mumbai or Navi Mumbai. It evaluates a supplied itinerary. Feature development is frozen at the Phase 12 scope. See the [candidate and verification record](RELEASE_NOTES.md). Participant validation and hosted acceptance remain open. Do not claim superiority, verified transport coverage or guaranteed feasibility.
 
 ## Approved release direction
 
-D157 supersedes conflicting flagship milestones. The [compact MVP](PRD.md#release-scope) includes structured day and weekend audits, one-visit repair, separate selection and sequencing, limited geographic references and local report export. D162 adds only email/password accounts, a dashboard and private saved itineraries under [Phase 12](ROADMAP.md#phase-12). Keep the restricted demo, zero mandatory recurring cost and **25 December 2026 development freeze**. Security and hosted acceptance gate any public beta.
+D157 supersedes conflicting flagship milestones. The [compact MVP](PRD.md#release-scope) includes structured day and weekend audits, one-visit repair, separate selection and sequencing, limited geographic references and local report export. D162 adds only email/password accounts, a dashboard and private saved itineraries under [Phase 12](ROADMAP.md#phase-12). Keep the restricted demo, zero mandatory recurring cost and **25 December 2026 development freeze**. The account integration uses manual codes, PostgreSQL sessions and explicit saves. D176 adds the homepage and [explicit public mode](DEPLOYMENT.md#public-beta-decision). Keep restricted defaults until hosted gates and authorization. Tag only the accepted public revision.
 
 The original master brief in sections 1–16 is preserved for context. Its generation, group budgets, profile storage, routing, destination counts, AI extraction and stateful LangGraph objectives are future possibilities outside this release. Do not resume them automatically.
 

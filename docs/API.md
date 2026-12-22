@@ -76,7 +76,7 @@ Validated credential, token and code requests have database-backed limits in add
 
 ## Saved trips
 
-Local opt-in under `/api/v1/trips` with the [same origin and cookie policy](#local-authentication). Require a live verified session on every operation and session-bound CSRF on all writes. Dashboard reads also send the session proof in `X-CSRF-Token`. When present it must match the active cookie. No owner field. No-store responses. See [strict schemas](../packages/contracts/src/trips.ts).
+Local or hosted account activation under `/api/v1/trips` with the [same origin and cookie policy](#local-authentication). Require a live verified session on every operation and session-bound CSRF on all writes. Dashboard reads also send the session proof in `X-CSRF-Token`. When present it must match the active cookie. No owner field. No-store responses. See [strict schemas](../packages/contracts/src/trips.ts).
 
 | Method and suffix | Input | Success |
 |---|---|---|
@@ -477,7 +477,7 @@ Guest visit duration accepts one positive whole-minute value or blank. Catalogue
 
 ## Shared-origin preview
 
-[Production settings and gates](DEPLOYMENT.md#future-manual-service-settings). Relative /api/v1 only. Render acceptance uses Basic authentication and same-origin browser credentials. Invalid forwarding, host or supplied origin returns 400. Only exact GET/HEAD liveness skips forwarding and authentication. No CORS grants. Rate keys use CF-Connecting-IP checked against XFF with canonical IPv6 and mapped IPv4 normalization. Local API uses socket identity. Existing per-route and process limits remain. Preview readiness adds six/client and twelve/process per rolling minute, returning 429 with Retry-After. Live makes no SQL calls. Unavailable dependencies return 503. Guest audit, repair and optimization are memory-only.
+[Production settings and gates](DEPLOYMENT.md#phase-12-activation-gate). Relative /api/v1 only. Restricted mode adds Basic authentication. Public mode keeps Basic on readiness and same-origin browser credentials on account requests. Invalid forwarding, host or supplied origin returns 400. Only exact GET/HEAD liveness skips forwarding and authentication. No CORS grants. Rate keys use CF-Connecting-IP checked against XFF with canonical IPv6 and mapped IPv4 normalization. Local API uses socket identity. Existing per-route and process limits remain. Preview readiness adds six/client and twelve/process per rolling minute, returning 429 with Retry-After. Live makes no SQL calls. Unavailable dependencies return 503. Guest audit, repair and optimization are memory-only.
 
 GET/HEAD /, /index.html and HTML-compatible /audit serve no-cache HTML. Only the referenced JS and CSS have one-year immutable caching. CSP permits same-origin script, style, images and connections on HTML. API responses retain deny-all CSP and no-store, including unknown routes. All responses deny framing, sniffing, referrer disclosure and unused camera, microphone, location and payment capabilities. Trusted HTTPS responses set one-day HSTS.
 

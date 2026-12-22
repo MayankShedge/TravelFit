@@ -7,7 +7,7 @@ async function exact(group: Locator, label: string, value: string) {
 
 test("manual trip at 320px handles a real conflict, correction, failed refresh and recovery", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByRole("status")).toHaveText("Connected");
   await page.getByLabel("Travel date").fill("2026-12-20");
   await page.getByLabel("Departure").fill("09:00");
@@ -63,7 +63,7 @@ test("manual trip at 320px handles a real conflict, correction, failed refresh a
 
 test("recovers from offline startup, malformed audit JSON and busy service without duplicating POST", async ({ page }) => {
   await page.route("**/catalogue", route => route.abort(), { times: 1 });
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByRole("alert")).toContainText("connection");
   await page.getByRole("button", { name: "Try again" }).click();
   await page.getByText("Load four-stop demo").click();

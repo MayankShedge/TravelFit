@@ -12,7 +12,7 @@ async function capture(p:Page,name:string,selector=".repair") {
 }
 
 async function conflict(p:Page,kind:"complete"|"partial"|"repeat"="complete") {
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await button(p,"Load illustrative example").click();
   await field(p,"depart").fill("07:15");
@@ -194,7 +194,7 @@ function barrier() {
 
 test("ten locked occurrences support keyboard selection, literal names and replacement",async ({page:p}) => {
   await p.setViewportSize({width:320,height:800});
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await field(p,"date").fill("2026-12-20");
   await field(p,"depart").fill("06:00");

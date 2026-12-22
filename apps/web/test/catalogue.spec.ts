@@ -7,7 +7,7 @@ for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const errors: Error[] = [];
     page.on("pageerror", error => errors.push(error));
-    await page.goto("/");
+    await page.goto("/audit");
     await expect(page.getByRole("status")).toHaveText("Connected");
     await expect(page.getByText("Synthetic demo")).toBeVisible();
     await expect(page.getByText("tf23_demo", { exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test("loading, empty, dependency failure, retry and persistent demo label", asyn
     } });
     return route.continue();
   });
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByText("Loading destinations…")).toBeVisible();
   const refresh = page.getByRole("button", { name: "Refresh" });
   await expect(refresh).toBeDisabled();

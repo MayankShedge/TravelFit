@@ -41,7 +41,7 @@ async function credentials(p:Page) {
 test("keyboard registration, unverified login, resend and logout preserve the mobile guest draft",async({page})=>{
   await page.setViewportSize({width:320,height:740});
   const {calls}=await mock(page);
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByRole("button",{name:"Custom itinerary"}).click();
   await page.getByLabel("Budget").fill("416.25");
   await page.getByRole("button",{name:"Sign in"}).press("Enter");
@@ -185,7 +185,7 @@ test("expired session refreshes without replay, throttling and outage stay priva
 test("session service outage leaves guest controls accessible and retry recovers",async({page})=>{
   await mock(page);
   await page.route("**/auth/session",r=>r.fulfill({status:503,json:{message:"private diagnostic"}}));
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByRole("button",{name:"2–3 days"}).click();
   await page.getByRole("button",{name:"Account",exact:true}).click();
   await expect(dialog(page).getByRole("alert")).toContainText("continue planning as a guest");
@@ -201,7 +201,7 @@ for(const width of [320,1280]){
     await page.setViewportSize({width,height:640});
     await page.emulateMedia({reducedMotion:"reduce"});
     const {calls}=await mock(page);
-    await page.goto("/");
+    await page.goto("/audit");
     const opener=page.getByRole("button",{name:"Sign in",exact:true});
     await opener.press("Enter");
     const panel=dialog(page);

@@ -1,10 +1,10 @@
 # TravelFit · Compact MVP demo
 
-**Illustrative only.** All stops, prices, times, windows and transport below are fictional. One traveller, all times IST. Allow five minutes for the day trip and another five for the weekend. Both shortcuts focus the existing loader. Confirm replacement only if you want to discard that editor’s draft. No AI, external maps or populated catalogue required.
+**Illustrative only.** All stops, prices, times, windows and transport below are fictional. One traveller, all times IST. Allow five minutes for the day trip and another five for the weekend. Homepage shortcuts invoke the existing example loaders. Confirm replacement only if you want to discard that editor’s draft. No AI, external maps or populated catalogue required.
 
 ## Start locally
 
-Follow the [local setup](../README.md#local-quick-start) and [ordinary API and web commands](../README.md#choose-a-local-server). Open the local app on port 5173. A blank catalogue is expected. The examples live in the editors, independent of catalogue fixtures. Start each scenario with a fresh draft. Use fictional inputs only.
+Follow the [local setup](../README.md#local-quick-start) and [ordinary API and web commands](../README.md#choose-a-local-server). Open the local app on port 5173. Choose **Explore a demo** for either example or visit `/audit` directly for the editor steps below. The TravelFit logo returns home without a reload. A blank catalogue is expected. The examples live in the editors, independent of catalogue fixtures. Start each scenario with a fresh draft. Use fictional inputs only.
 
 ## Demonstrate
 

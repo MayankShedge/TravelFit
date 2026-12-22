@@ -52,17 +52,19 @@ test("explicit guest handoff, two devices, stale writes, deletion and private lo
   const device=await browser.newContext({baseURL:baseURL!,viewport:{width:320,height:760}});
   const other=await device.newPage();
   try {
-    await page.goto("/");
+    await page.goto("/audit");
     await button(page,"Custom itinerary").click();
     await button(page,"Load illustrative example").click();
     await button(page,"Check my trip").click();
     await expect(page.locator(".guest-summary")).toBeVisible();
     await login(page,account);
-    await button(page,"My trips").press("Enter");
+    await page.getByRole("link",{name:"TravelFit home"}).click();
+    await expect(page.locator(".landing")).not.toContainText("Create account");
+    await page.locator(".landing").getByRole("button",{name:"My trips"}).press("Enter");
     await expect(modal(page)).toContainText("No trips saved yet");
     await button(page,"Close").click();
     await save(page,"Private day");
-    await other.goto("/");
+    await other.goto("/audit");
     await login(other,account);
     await resume(other,"Private day");
     await expect(other.locator(".guest-summary")).toHaveCount(0);
@@ -106,7 +108,7 @@ test("explicit guest handoff, two devices, stale writes, deletion and private lo
 
 test("weekend reload, cancelled restore, expired session and different owner",async({page})=>{
   const account=await owner();
-  await page.goto("/");
+  await page.goto("/audit");
   await login(page,account);
   await button(page,"2–3 days").click();
   await button(page,"Load synthetic weekend example").click();
@@ -150,7 +152,7 @@ test("weekend reload, cancelled restore, expired session and different owner",as
 });
 
 test("private new drafts and cursor pages keep exact account usage",async({page})=>{
-  await page.goto("/");
+  await page.goto("/audit");
   await login(page,await owner());
   await button(page,"My trips").click();
   await button(page,"New weekend").click();
@@ -178,7 +180,7 @@ test("failed session discovery cannot leave a private editor behind the account 
   const signed=await sessionService(pool).login(email,password,undefined,new AbortController().signal);
   await page.context().addCookies([{url:"http://127.0.0.1:16348",name:"travelfit_local_session",
     value:signed!.token,httpOnly:true,sameSite:"Lax"}]);
-  await page.goto("/");
+  await page.goto("/audit");
   await button(page,"My trips").click();
   await button(page,"New weekend").click();
   await button(page,"Load synthetic weekend example").click();

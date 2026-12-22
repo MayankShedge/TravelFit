@@ -47,7 +47,7 @@ function message(error:unknown) {
   return "Account service unavailable. You can continue planning as a guest.";
 }
 
-type Props={ onSession:(value:Session|undefined)=>void; trigger:React.RefObject<((expired?:boolean)=>void)|null> };
+type Props={ onSession:(value:Session|undefined)=>void; trigger:React.RefObject<((expired?:boolean,register?:boolean)=>void)|null> };
 export function Account({onSession,trigger}:Props) {
   const channel=useRef<BroadcastChannel|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -68,7 +68,7 @@ export function Account({onSession,trigger}:Props) {
     setInvalid(""); setRevealed("");
     setError(""); setNotice(info); setView(next);
   }
-  async function refresh(info="", retryView?:"verify"|"reset-password") {
+  async function refresh(info="", retryView?:"verify"|"reset-password"|"register") {
     const id=++generation.current;
     setBusy(true);
     setError("");
@@ -77,7 +77,7 @@ export function Account({onSession,trigger}:Props) {
       if(id!==generation.current) return;
       setDisabled(false);
       setUser(current); onSession(current);
-      show(retryView ?? (current.authenticated ? "account" : "login"),info);
+      show(retryView==="register" && current.authenticated ? "account" : retryView ?? (current.authenticated ? "account" : "login"),info);
     } catch(e) {
       if(id!==generation.current) return;
       setDisabled(e instanceof AccountFailure && e.status===404);
@@ -88,13 +88,13 @@ export function Account({onSession,trigger}:Props) {
       if(id===generation.current) setBusy(false);
     }
   }
-  function enter(info="") {
+  function enter(info="",register=false) {
     setOpen(true);
     setNotice("");
     setUser(undefined);
-    void refresh(info);
+    void refresh(info,register ? "register" : undefined);
   }
-  useImperativeHandle(trigger,()=>expired=>enter(expired ? "Your session expired or changed. Sign in again to access your trips." : ""));
+  useImperativeHandle(trigger,()=>(expired,register)=>enter(expired ? "Your session expired or changed. Sign in again to access your trips." : "",register));
   function close() {
     if(!busy) dismiss();
   }

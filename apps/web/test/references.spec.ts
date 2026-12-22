@@ -9,7 +9,7 @@ async function capture(p:Page,name:string) {
 
 for (const width of [320,1280]) test("reference visits stay independent and unknown at "+width,async({page:p})=>{
   await p.setViewportSize({width,height:900});
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").press("Enter");
   await p.getByLabel("Travel date").fill("2026-12-20");
   await p.getByLabel("Departure").fill("07:00");
@@ -70,7 +70,7 @@ test("closing a delayed lookup and failing a new one leaves manual editing avail
       await route.fulfill({response});
     } else await route.abort();
   });
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   await browse(p).click();
   await expect.poll(()=>count).toBe(1);
@@ -87,7 +87,7 @@ test("closing a delayed lookup and failing a new one leaves manual editing avail
 
 test("missing details shortcuts preserve zero, absent restrictions and the audited draft",async({page:p})=>{
   await p.setViewportSize({width:375,height:860});
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   const field=(key:string)=>p.locator('[data-field="'+key+'"]');
   await field("date").fill("2026-12-20");
@@ -120,7 +120,7 @@ test("missing details shortcuts preserve zero, absent restrictions and the audit
 });
 
 test("illustrative user inputs on a reference remain uncertain through repair and optimization",async({page:p})=>{
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"Custom itinerary").click();
   const field=(key:string)=>p.locator('[data-field="'+key+'"]');
   await field("date").fill("2026-12-20");

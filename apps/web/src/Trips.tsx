@@ -12,7 +12,7 @@ import { Weekend } from "./Weekend";
 
 export type Editable=Draft|WeekendDraft;
 type Props={
-  user:Session; api:ReturnType<typeof createClient>; draft:RefObject<Editable|null>;
+  listButton:RefObject<HTMLButtonElement|null>; user:Session; api:ReturnType<typeof createClient>; draft:RefObject<Editable|null>;
   capture:(d:Editable)=>void; slot:string; available:boolean;
   onPrivate:(open:boolean)=>void; signIn:(expired?:boolean)=>void; onSession:(s:Session|undefined)=>void;
 };
@@ -40,7 +40,7 @@ function problem(e:unknown){
   return "Could not confirm the result. Refresh your list before retrying.";
 }
 
-export function Trips({user,api,draft,capture,onPrivate,onSession,slot,available,signIn}:Props) {
+export function Trips({listButton,user,api,draft,capture,onPrivate,onSession,slot,available,signIn}:Props) {
   const [opened,setOpened]=useState<{initial:Editable;key:number}>();
   const [bindings,bind]=useState<Record<string,Binding>>({});
   const [note,setNote]=useState("");
@@ -65,7 +65,7 @@ export function Trips({user,api,draft,capture,onPrivate,onSession,slot,available
   },[!!opened,draft]);
   function close(){
     active.current?.abort(); active.current=null;
-    if(dashboard && location.pathname!=="/") history.replaceState(null,"","/");
+    if(location.pathname==="/dashboard" || location.pathname.startsWith("/trips/")) history.replaceState(null,"","/audit");
     setBusy(false); setPanel(undefined); setPage(undefined); setCursors([]); setError(""); setTitle("");
     dialog.current?.close();
   }
@@ -136,7 +136,7 @@ export function Trips({user,api,draft,capture,onPrivate,onSession,slot,available
     });
   }
   useEffect(()=>{
-    if(!dashboard || location.pathname==="/" || !authorized) return;
+    if(!dashboard || !(location.pathname==="/dashboard" || location.pathname.startsWith("/trips/")) || !authorized) return;
     let mounted=true;
     queueMicrotask(()=>{if(mounted) route ? resume(route) : list();});
     return ()=>{mounted=false;};
@@ -176,7 +176,7 @@ export function Trips({user,api,draft,capture,onPrivate,onSession,slot,available
   </div>;
   return <>
     <div className="wrap trip-bar" ref={toolbar} tabIndex={-1}>
-      <Button onClick={()=>list()}>My trips</Button>
+      <Button ref={listButton} onClick={()=>list()}>My trips</Button>
       {(opened || available) && <button className="account-link" onClick={()=>open("save")}>{current?"Update trip":"Save trip"}</button>}
       {opened && <button className="account-link" onClick={()=>replace()}>Return to guest draft</button>}
       {current && <strong>{current.title} · revision {current.revision}</strong>}

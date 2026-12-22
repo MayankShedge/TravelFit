@@ -1,14 +1,54 @@
-# Restricted preview readiness · 22 December 2026 IST
+# TravelFit deployment · 22 December 2026 IST
 
 ## Phase 12 activation gate
 
-**Restricted only.** [Production config](../apps/api/src/production.ts) accepts an absent access mode or `TRAVELFIT_ACCESS_MODE=restricted`. Public, empty, unknown and local auth/web flags fail startup. Preserve Basic credentials, exact Host/Origin, HTTPS, validated ingress IP and forwarding chain, HSTS and CSP. Only exact GET/HEAD liveness bypasses Basic. Readiness stays protected. [Hosted entry](../apps/api/src/production-main.ts) omits accounts and delivery unless all five account settings below are present and valid. Partial settings reject startup. Do not remove the ingress middleware to enable a beta.
+**Restricted by default. Public activation needs owner approval.** [Production config and ingress](../apps/api/src/production.ts) and the [hosted entry](../apps/api/src/production-main.ts) always check Host and any Origin. Only exact GET/HEAD liveness bypasses forwarding checks. Both modes require HTTPS and a valid client IP in the forwarding chain for other requests. The provider must overwrite untrusted headers. Application consistency checks alone cannot prove that.
 
-Before any transition require separate approval, 12.8B verification, a restricted rehearsal of the exact SHA, isolated PG18 account credentials and verified TLS, migrations 004–005, grants/RLS and restart tests under hosted load. Require free-only provider, sender, retention, tracking and quota isolation review. Complete F04 with independent clients, hostile headers, anonymous denial, sanitized logs, cold starts, guest availability and a tested restricted rollback.
+### Public beta decision
 
-A later reviewed public composition must separate page access from ingress validation, retain independent authorization for readiness, preserve session-bound private operations and default to denial for unclassified paths. No public switch exists in this build. On failure restore the last verified restricted image and settings. Preserve the ledger and data. Historical deployment targets below cover the guest baseline only.
+1. First complete [restricted settings](#restricted-settings) and [hosted acceptance](#hosted-acceptance) on the exact candidate. Verify 004–005, writer privileges, mail handling, headroom, independent clients and rollback. Preserve the restricted deployment ID, SHA and secret version privately. Do not open access if any gate fails.
+2. After separate approval, stage **one coordinated configuration change** on the same Free Docker service. Set Render environment variable `TRAVELFIT_ACCESS_MODE=public`. In runtime file `/etc/secrets/travelfit.env` remove the entire `TRAVELFIT_PREVIEW_PASSWORD` line and add `TRAVELFIT_READINESS_PASSWORD=<fresh-independent-secret>` (32–128 characters A–Z, a–z, 0–9, underscore or hyphen). Generate privately with a password manager. Remove duplicate variables from other sources. Never leave the old key empty. If changes cannot be staged together, suspend traffic until the configuration is complete.
+3. Keep `NODE_ENV=production`, Render-managed `RENDER=true`, `PORT`, `RENDER_EXTERNAL_URL`, direct `TRAVELFIT_DB_HOST`, reader `TRAVELFIT_DB_PASSWORD`, all five account settings below, Docker commands, HTTPS origin and health path unchanged. No local flags or obsolete tracking setting. Restart the same reviewed SHA. Unknown modes, absent gate credentials, opposite-mode secrets or incomplete public account settings fail startup. Configuration validity cannot prove delivery or live DB permissions.
+4. Public access opens the listed HTML shells, hashed assets and reviewed API paths. Other paths are denied. Readiness requires its own Basic user `readiness`. Guest calculations remain available without a session. Private data still requires verified ownership. Keep signed-in browser CSRF, quotas, request bounds and CSP. No database operation accompanies the switch.
 
-### 12.8C.1 restricted provisioning · execution pending approval
+### Hosted acceptance
+
+Pending separate authorization. Record the restricted rollback ID, exact SHA, configuration version and database recovery point before any change. Use synthetic trips, controlled mailboxes and two private browser profiles. Record only sanitized results and timings.
+
+1. Verify the deployed SHA, startup, two role identities, TLS, five ledger digests, forced RLS and no writer warnings. Confirm the service remains free. Under restricted access run the following in a private terminal. Curl prompts for the preview password. Do not paste it into commands or capture headers.
+
+```sh
+base=https://travelfit-preview.onrender.com
+for endpoint in /api/v1/health/live / /api/v1/health/ready /api/v1/auth/session /api/v1/trips; do
+  curl -q -sS -o /dev/null -w "$endpoint %{http_code}\n" "$base$endpoint"
+done
+curl -q -sS -u preview -o /dev/null -w 'ready %{http_code}\n' "$base/api/v1/health/ready"
+curl -q -sS -H 'Origin: https://invalid.example' -o /dev/null -w 'foreign %{http_code}\n' "$base/api/v1/health/ready"
+```
+
+2. Expect 200, then four 401s. Authenticated readiness must return 200 and foreign origin must be rejected (application 400). Verify HTTPS, HSTS, CSP, no credentialed cross-origin access, edge overwrite evidence and protected assets. After a quiet minute, client A makes six authenticated ready calls, then receives 429 and Retry-After. Client B on another network still gets 200. Stay within 12 global ready calls per minute. Check recovery after expiry.
+3. Behind Basic without a TravelFit session, run [guest fixtures](#fictional-hosted-fixtures), repair, selection, sequencing, explicit acceptance, evidence invalidation and export. With approved mail inspection below, register A, verify unverified saves fail, verify with a different password and reject replay. Check login, protected cookie flags, missing CSRF rejection, reset, password change, prior session revocation and logout.
+4. Save day and weekend drafts as A. Resume in a second profile, re-audit and race two edits (409, preserve local work). Switch to verified B and confirm A’s private state clears, list excludes A and foreign read/update/delete return 404 using controlled fixtures. Verify explicit deletion and cascade using disposable accounts only.
+5. Verify restart-safe abuse controls using controlled mock delivery, no real quota flooding. Check cold and warm latency, CPU, memory, pool contention, sanitized logs, sender retention and rollback. Leave unobserved checks pending. After an approved switch repeat the browser and client-isolation checks on the public SHA using the readiness credential for probes. Require public guest UI and sign-in without Basic, private trips denied without a session, protected readiness and no change to F04 ingress isolation.
+
+#### Public probes after approval
+
+Use a fresh client with no cookies. Expect 200 for liveness, both pages and anonymous session bootstrap, 401 for private trips and anonymous readiness, 200 with the readiness credential and 400 for foreign Origin. Check status only. Curl prompts privately.
+
+```sh
+base=https://travelfit-preview.onrender.com
+for endpoint in /api/v1/health/live / /audit /api/v1/auth/session /api/v1/trips /api/v1/health/ready; do
+  curl -q -sS -H "Origin: $base" -o /dev/null -w "$endpoint %{http_code}\n" "$base$endpoint"
+done
+curl -q -sS -u readiness -o /dev/null -w 'ready %{http_code}\n' "$base/api/v1/health/ready"
+curl -q -sS -H 'Origin: https://invalid.example' -o /dev/null -w 'foreign %{http_code}\n' "$base/audit"
+```
+
+Open both fictional demos from the homepage, check sign-in and verified My trips, confirm cross-account denial and recheck public assets, CSP and F04. [Restore restriction](#restore-restricted-access) immediately on failure. Record owner sign-off separately.
+
+### Restricted settings
+
+**12.8C.1 · Execution pending approval.**
 
 **Existing preview only.** Do not run [provision.sql](../db/preview/provision.sql), [prepare.mjs](../db/preview/prepare.mjs), local migration commands or a new database setup against Neon. The local generator below only emits SQL. Both variants check the first three ledger entries and embed only [004](../db/migrations/004_accounts.sql) and [005](../db/migrations/005_auth_attempts.sql).
 
@@ -50,11 +90,16 @@ TRAVELFIT_BREVO_POLICY_ACK=manual-codes-tracking-and-content-access
 
 **Required inspection before broader use.** Only after separate live-test approval, use a controlled mailbox behind Basic for verification, resend and reset. Inspect decoded raw MIME and rendered mail privately, including any generated HTML, pixels and redirect targets. Verify the complete code appears as selectable text only, never in a subject, URL, clickable target, image request, tracking parameter or provider event URL. Inspect provider logs and previews for access and retention. Confirm opening alone changes nothing, replacement invalidates the prior code, manual POST succeeds once and replay fails. Record only pass/fail. Stop and disable accounts if the provider leaks codes into links or the privacy review fails. Readiness and mocks cannot establish this.
 
-**Rollback.** Remove all five account settings together and restore the recorded restricted image and configuration. Verify Basic, guest workflows, protected readiness and absence of account routes. After commit retain data, roles and migration history. Do not drop objects or replay migrations. Stop on any gap. Public exposure requires separate approval and a reviewed access policy. No public switch exists.
+### Restore restricted access
+
+1. If exposure is unsafe, suspend the service until restriction can be guaranteed. Keep auto-deploy off. In the existing Render service restore the recorded known-good restricted configuration and runtime secret version, including the independent preview password. Set `TRAVELFIT_ACCESS_MODE=restricted`. Delete TRAVELFIT_READINESS_PASSWORD entirely and restore TRAVELFIT_PREVIEW_PASSWORD in the same change. Keep the same Neon endpoint and reader.
+2. Keep the same image for a mode-only rollback. If the image itself is suspect restore the recorded restricted deployment or its exact known-good commit. Restore the matching configuration separately. For an account incident or guest-only fallback, omit all five account settings together. Otherwise use the previously verified restricted account configuration. Restart and check the running SHA.
+3. Repeat the restricted probes with username preview. Anonymous root and readiness must return 401. Behind Basic, expect account session 404 when disabled or 200 when enabled. Recheck guest audit and a controlled saved draft when enabled. If a check fails keep the service suspended. Disabling routes does not revoke existing database sessions.
+4. Preserve the database, account role, sessions, saved trips, attempt ledger and migration history. Do not roll back schemas, replay migrations or restore a database snapshot as part of application rollback. Record the rollback result before reopening restricted access.
 
 ## Compact MVP handoff · historical guest configuration
 
-**Restricted deployment target** · `ae189ad05fc1285c205302516ea972b683768a1c` (11.4). Its parent `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` is the approved feature implementation. Only documentation differs between them. The local 11.5 change isolates a browser test group and does not change the deployed application. Use the exact target above, never assume the tip of main or the currently live SHA.
+**Restricted deployment target** · `ae189ad05fc1285c205302516ea972b683768a1c` (11.4). Its parent `93f50f19223ebb16946c4e2b5fd239ff62afbf0e` is the approved feature implementation. Only documentation differs between them. The local 11.5 change isolates a browser test group and does not change the deployed application. Historical record only. Use the current acceptance procedure above for beta decisions.
 
 **Owner-reported history** · Docker startup, Neon connection, liveness and authenticated use succeeded on earlier builds. The owner later deployed Phase 10. No live SHA, F04 acceptance or rollback target was independently checked in 11.5. No public release. No hosted deployment was executed by Codex.
 
@@ -63,7 +108,7 @@ TRAVELFIT_BREVO_POLICY_ACK=manual-codes-tracking-and-content-access
 Pending separate authorization. Keep the existing Singapore Render Free Docker service, manual deploys, direct Neon Free endpoint and server-only secret file. No migrations, new services, paid fallback, keepalive or live extraction. Use fictional inputs and private sessions. Stop if the service is unrestricted, billing safety changes or evidence is unavailable.
 
 - [ ] **Rollback checkpoint first.** In the existing Render service's deployment history, record the working deploy ID, full SHA, time and non-secret configuration version. Verify it can be restored. The local Phase 10 checkpoint `9f7e65a22e2853a477fe160109222741e7c83bb6` is a reference only. Do not deploy until the actual working rollback target is known.
-- [ ] **Deploy and start.** Choose Manual Deploy → Deploy a specific commit and select the exact target above. Confirm the displayed SHA, Docker build and listening state. Check for startup, TLS, role or permission failures. Require successful readiness even if transient database failure allowed guest-only startup.
+- [ ] **Deploy and start.** Choose Manual Deploy → Deploy a specific commit and select the separately approved SHA. Confirm the displayed SHA, Docker build and listening state. Check for startup, TLS, role or permission failures. Require successful readiness even if transient database failure allowed guest-only startup.
 - [ ] **Anonymous session.** GET /api/v1/health/live returns 200 live. Exact HEAD also succeeds without SQL. Before signing in, check /, a built asset, /api/v1/health/ready and /api/v1/catalogue challenge with 401. Only exact GET/HEAD liveness is exempt. Stop on unexpected access.
 - [ ] **Authenticated session.** Use the browser password prompt over HTTPS. Require 200 ready from /api/v1/health/ready, working assets, catalogue and references. Verify the expected restricted read identity, schema guards and TLS connection using startup status and authorized provider records. No SQL or secrets in browser tooling.
 - [ ] **Functional evidence.** Run the [day and weekend demo](PREVIEW.md) plus [sequencing](#hosted-sequencing-acceptance--pending) and [weekend fixtures](#fictional-hosted-fixtures). Check conflict precedence, delayed repair, accepted selection, slot permissions, dated windows, daily caps and overnight fare deduplication. Verify F01–F03 and the three-day return. Respect Retry-After between groups.

@@ -20,7 +20,7 @@ async function submit(page: Page) {
 test("empty catalogue allows a mobile manual guest trip with keyboard controls", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.route("**/catalogue", r => r.fulfill({ json: { dataset: "real", version: null, items: [] } }));
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByText("No attractions available yet")).toBeVisible();
   await custom(page).press("Enter");
   await page.getByLabel("Travel date").fill("2026-12-20");
@@ -53,7 +53,7 @@ test("empty catalogue allows a mobile manual guest trip with keyboard controls",
 test("catalogue outage still allows a real conflict, correction and resubmission", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.route("**/catalogue", r => r.abort());
-  await page.goto("/");
+  await page.goto("/audit");
   await expect(page.getByRole("alert")).toContainText("catalogue");
   await custom(page).click();
   await example(page).click();
@@ -77,7 +77,7 @@ test("catalogue outage still allows a real conflict, correction and resubmission
 });
 
 test("keeps separate drafts, surfaces errors in collapsed limits and preserves a failed submission", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/audit");
   await button(page, "Load four-stop demo").click();
   await custom(page).click();
   await expect(page.locator(".banner")).toHaveCount(0);
@@ -101,7 +101,7 @@ test("keeps separate drafts, surfaces errors in collapsed limits and preserves a
 
 for (const action of ["switch", "edit"]) {
   test("rejects a delayed response after " + action, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/audit");
     await custom(page).click();
     await example(page).click();
     let resume!: () => void;
@@ -137,7 +137,7 @@ test.describe("Submitted guest reports", () => {
   test.use({ timezoneId: "America/Los_Angeles" });
 
   test("navigates independent operating findings and rechecks every correction in IST", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/audit");
     await custom(page).click();
     await example(page).click();
     const report = page.locator(".report");
@@ -183,7 +183,7 @@ test.describe("Submitted guest reports", () => {
   });
 
   test("shows an exact minimum overrun and a next-day return without hiding the cutoff gap", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/audit");
     await custom(page).click();
     await example(page).click();
     await page.getByLabel("Budget").fill("1374.99");
@@ -203,7 +203,7 @@ test.describe("Submitted guest reports", () => {
 
   test("ten manual visits keep repeated names, unknowns, zero and ranges separate on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto("/");
+    await page.goto("/audit");
     await custom(page).click();
     await page.getByLabel("Travel date").fill("2026-12-20");
     await page.getByLabel("Departure").fill("06:00");
@@ -245,7 +245,7 @@ test.describe("Submitted guest reports", () => {
   });
 
   test("retains the guest draft after invalid data, rejected requests and timeout", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/audit");
     await custom(page).click();
     await example(page).click();
     for (const [status, code, message] of [[200, "bad", "could not be verified"], [422, "INVALID_ITINERARY", "Check the times"],
@@ -268,7 +268,7 @@ test.describe("Submitted guest reports", () => {
 });
 
 test("keyboard entry keeps range drafts separate from submitted single values", async ({page})=>{
-  await page.goto("/");
+  await page.goto("/audit");
   await custom(page).click();
   await example(page).click();
   const field=(key:string)=>page.locator('[data-field="'+key+'"]');

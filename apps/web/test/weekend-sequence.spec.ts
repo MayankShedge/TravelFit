@@ -4,7 +4,7 @@ import { multiDayItinerary } from "@travelfit/contracts";
 const button=(p:Page,name:string)=>p.getByRole("button",{name,exact:true});
 const audit="**/api/v1/guest-multi-day-audits";
 async function prepare(p:Page,three=false) {
-  await p.goto("/");
+  await p.goto("/audit");
   await button(p,"2–3 days").click();
   await button(p,"Load synthetic weekend example").click();
   await button(p,"+ Add visit on day 1").click();

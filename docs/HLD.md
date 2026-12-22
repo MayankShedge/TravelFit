@@ -1,10 +1,10 @@
 # TravelFit · High-level design
 
-**Implemented compact MVP · 21 December 2026.** [D157–D159](DECISIONS.md) supersede earlier release targets. The [engineering guide](ENGINEERING_GUIDE.md) maps this design to source. The first slice and numbered tasks below are design history.
+**Frozen beta scope · 22 December 2026.** [D157–D159](DECISIONS.md) supersede earlier release targets. The [engineering guide](ENGINEERING_GUIDE.md) maps this design to source. The first slice and numbered tasks below are design history.
 
 ## System boundary
 
-A traveller submits an itinerary for deterministic feasibility checks. The restricted preview serves React and the API from one Express process. A browser draft is transient. Only the traveller can choose to save a local report.
+A traveller submits an itinerary for deterministic feasibility checks. The Docker service serves React and the API from one Express process. A guest draft is transient. Verified users can separately save private inputs. Report export stays in the browser.
 
 ```mermaid
 flowchart LR
@@ -12,6 +12,9 @@ flowchart LR
   UI -->|HTTPS| API[Ingress and bounded JSON requests]
   API --> G[Guest services]
   API --> C[Catalogue and reference reads]
+  API --> A[Optional accounts and saved trips]
+  A -->|Separate writer pool| DB
+  A -->|Post-commit codes| M[Brevo or mock]
   C --> DB[(PostgreSQL and PostGIS)]
   C --> S[Resolved evidence snapshot]
   S --> E[Pure audit engine]
@@ -25,11 +28,13 @@ flowchart LR
 - The engine receives explicit evidence and time inputs. Directed estimates have no automatic reverse. Unknown evidence limits projections and proof. Supplied estimates do not establish operator availability.
 - The database supports catalogue and spatial lookups. A running guest workflow needs no SQL, inference, geocoder or routing service. See [failure boundaries](DEPLOYMENT.md#release-gates).
 
-## Account boundary · D162–D169
+## Account boundary · Phase 12
 
-The approved extension keeps the same Express service and PostgreSQL database. [Local authentication](API.md#local-authentication) is opt-in through the loopback entry point only. Express dispatches the separate auth router after ingress and before guest CORS. Only account operations open the [local account pool](../apps/api/src/accounts/database.ts). The restricted preview keeps the Basic gate and has no account routes. Catalogue reads retain their original read-only role. Guest evaluation remains independent of accounts.
+The [Docker entry](../apps/api/src/production-main.ts) composes the API with a read-only catalogue pool and an optional [account service](../apps/api/src/accounts/hosted.ts). Render Basic access and TravelFit sessions are independent. The shared ingress precedes account authorization. Restricted mode challenges visitors. Explicit public mode allows reviewed paths after ingress and keeps readiness under independent Basic credentials. The homepage and auditor share one React root. [Local opt-in](API.md#local-authentication) uses a Unix socket and mock mail. [Hosted opt-in](DEPLOYMENT.md#phase-12-activation-gate) requires separate verified TLS connections to the same Neon database. Protected readiness checks enabled pools. Guest computation needs neither pool.
 
-The [account dialog](LLD.md#authentication-frontend) runs independently of the mounted guest editors. Opaque server sessions allow central revocation. The [lifecycle service](../apps/api/src/accounts/lifecycle.ts) changes credentials and revokes sessions in one transaction. Mail is dispatched only after commit using an injected adapter. The local entry point discards mock messages and never constructs a live provider. The local [trip service](LLD.md#saved-itinerary-persistence) uses verified session ownership, transaction-local row security and optimistic revisions. Save only versioned editor inputs. Reopening requires fresh evidence checks and a new audit. The local [dashboard](LLD.md#private-dashboard) opens a fresh private editor while retaining the original guest workspace. Account storage grants no catalogue rights. See [database safeguards](LLD.md#account-database-foundation).
+Passwords use bounded Argon2id. Registration and recovery reserve durable delivery capacity before issuing single-use manual codes. Verification replaces the registrant’s password and revokes prior sessions. Session-bound CSRF proofs protect private writes. [Ownership guide](ENGINEERING_GUIDE.md#accounts-and-private-trips) traces these controls.
+
+The [account dialog](LLD.md#authentication-frontend) runs independently of the mounted guest editors. Opaque server sessions allow central revocation. The [lifecycle service](../apps/api/src/accounts/lifecycle.ts) changes credentials and revokes sessions in one transaction. Mail is dispatched only after commit using an injected adapter. The local entry point discards mock messages and never constructs a live provider. The [trip service](LLD.md#saved-itinerary-persistence) uses verified session ownership, transaction-local row security and optimistic revisions. Save only versioned editor inputs. Reopening requires fresh evidence checks and a new audit. The [dashboard](LLD.md#private-dashboard) opens a fresh private editor while retaining the original guest workspace. Account storage grants no catalogue rights. See [database safeguards](LLD.md#account-database-foundation).
 
 ## Temporary guest path · D76
 

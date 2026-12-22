@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ timezoneId: "America/Los_Angeles" });
 
 async function example(page: Page) {
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByText("Load four-stop demo").click();
 }
 
@@ -62,7 +62,7 @@ test("real edge release distinguishes free, unknown, conflicting, expired and ab
     const response = await route.fetch({ url: route.request().url() + "?version=tf23_edges" });
     await route.fulfill({ response });
   });
-  await page.goto("/");
+  await page.goto("/audit");
   await page.getByLabel("Travel date").fill("2026-12-20");
   await page.getByLabel("Departure").fill("09:00");
   await page.getByLabel("Return by").fill("14:00");
